@@ -73,13 +73,20 @@ decisions and conventions.
   tagged with the full version, `major.minor`, `major`, and `latest` (via
   `docker/metadata-action`, with `images:` listing both targets and
   `flavor: latest=auto` so a pre-release tag like `v1.3.0-rc1` never
-  clobbers `latest`). The existing `docker-build` job (build-only, no push,
-  tagged `:ci`) still runs on ordinary branch pushes/PRs but is skipped on
-  tag pushes so the image isn't built twice. Docker Hub requires
-  `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (a Docker Hub access token, not
-  the account password) as repo secrets — not something CI can
-  self-configure; GHCR needs no extra secrets, it logs in with the
-  workflow's own `GITHUB_TOKEN` under the job's `packages: write`
+  clobbers `latest`). **Images are multi-arch** (`linux/amd64,linux/arm64`,
+  via `docker/setup-qemu-action` + `platforms:` on `docker/build-push-
+  action`) — the base `python:3.12-slim` image and every pinned dependency
+  in `requirements.txt` (`psycopg2-binary`, `Pillow`, `argon2-cffi`,
+  `WeasyPrint`/`pydyf`) ship manylinux aarch64 wheels, so no Dockerfile
+  changes were needed, only the workflow build step; arm64 is emulated via
+  QEMU in CI so the pip-install layer builds noticeably slower than amd64,
+  which is expected. The existing `docker-build` job (build-only, no push,
+  tagged `:ci`) also builds both platforms now (for early cross-arch
+  breakage detection) but is skipped on tag pushes so the image isn't built
+  twice. Docker Hub requires `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (a
+  Docker Hub access token, not the account password) as repo secrets — not
+  something CI can self-configure; GHCR needs no extra secrets, it logs in
+  with the workflow's own `GITHUB_TOKEN` under the job's `packages: write`
   permission. To cut a release: `git tag v1.2.3 && git push origin v1.2.3`.
 
 ## Frontend / look & feel

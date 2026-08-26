@@ -1,3 +1,4 @@
+from flask_babel import lazy_gettext as _l
 from flask_wtf import FlaskForm
 from wtforms import (
     BooleanField,
@@ -13,16 +14,16 @@ from app.constants import CATALOG_CATEGORIES
 
 
 class ServiceCatalogItemForm(FlaskForm):
-    name = StringField("Name", validators=[DataRequired(), Length(max=128)])
-    category = SelectField("Category", choices=CATALOG_CATEGORIES, validators=[DataRequired()])
-    description = TextAreaField("Description", validators=[Optional()])
+    name = StringField(_l("Name"), validators=[DataRequired(), Length(max=128)])
+    category = SelectField(_l("Category"), choices=CATALOG_CATEGORIES, validators=[DataRequired()])
+    description = TextAreaField(_l("Description"), validators=[Optional()])
     default_price = DecimalField(
-        "Default price (EUR)", places=2, validators=[InputRequired(), NumberRange(min=0)]
+        _l("Default price (EUR)"), places=2, validators=[InputRequired(), NumberRange(min=0)]
     )
     default_vat_rate = DecimalField(
-        "VAT rate (%)", places=2, validators=[InputRequired(), NumberRange(min=0, max=100)], default=21
+        _l("VAT rate (%)"), places=2, validators=[InputRequired(), NumberRange(min=0, max=100)], default=21
     )
     estimated_minutes = IntegerField(
-        "Estimated minutes", validators=[InputRequired(), NumberRange(min=1)], default=15
+        _l("Estimated minutes"), validators=[InputRequired(), NumberRange(min=1)], default=15
     )
-    active = BooleanField("Active", default=True)
+    active = BooleanField(_l("Active"), default=True)

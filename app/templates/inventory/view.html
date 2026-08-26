@@ -4,11 +4,11 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
     <div>
-        <a href="{{ url_for('inventory.list_items') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> Back to inventory</a>
+        <a href="{{ url_for('inventory.list_items') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ _('Back to inventory') }}</a>
         <h1 class="h3 fw-bold mt-1 mb-1">
             {{ item.name }}
-            {% if item.is_low_stock %}<span class="badge-soft badge-soft-danger"><i class="bi bi-exclamation-triangle"></i> Low stock</span>{% endif %}
-            {% if not item.active %}<span class="badge-soft badge-soft-secondary">Inactive</span>{% endif %}
+            {% if item.is_low_stock %}<span class="badge-soft badge-soft-danger"><i class="bi bi-exclamation-triangle"></i> {{ _('Low stock') }}</span>{% endif %}
+            {% if not item.active %}<span class="badge-soft badge-soft-secondary">{{ _('Inactive') }}</span>{% endif %}
         </h1>
         <p class="mb-0 text-secondary-custom">
             <span class="badge-soft badge-soft-info">{{ inventory_category_label(item.category) }}</span>
@@ -16,7 +16,7 @@
         </p>
     </div>
     {% if current_user.is_admin %}
-    <a href="{{ url_for('inventory.edit', item_id=item.id) }}" class="btn btn-outline-secondary">Edit material</a>
+    <a href="{{ url_for('inventory.edit', item_id=item.id) }}" class="btn btn-outline-secondary">{{ _('Edit material') }}</a>
     {% endif %}
 </div>
 
@@ -26,7 +26,7 @@
             <div class="stat-icon tint-primary"><i class="bi bi-boxes"></i></div>
             <div>
                 <div class="stat-value">{{ item.quantity_on_hand }} {{ inventory_unit_label(item.unit) }}</div>
-                <div class="stat-label">On hand</div>
+                <div class="stat-label">{{ _('On hand') }}</div>
             </div>
         </div>
     </div>
@@ -35,7 +35,7 @@
             <div class="stat-icon tint-accent"><i class="bi bi-cash"></i></div>
             <div>
                 <div class="stat-value">&euro;{{ "%.2f"|format(item.default_price) }}</div>
-                <div class="stat-label">Default price ({{ "%.0f"|format(item.default_vat_rate) }}% VAT)</div>
+                <div class="stat-label">{{ _('Default price (%(rate)s%% VAT)', rate=("%.0f"|format(item.default_vat_rate))) }}</div>
             </div>
         </div>
     </div>
@@ -44,7 +44,7 @@
             <div class="stat-icon tint-info"><i class="bi bi-exclamation-triangle"></i></div>
             <div>
                 <div class="stat-value">{{ item.effective_low_stock_threshold }} {{ inventory_unit_label(item.unit) }}</div>
-                <div class="stat-label">Low-stock threshold{{ ' (shop default)' if item.low_stock_threshold is none else '' }}</div>
+                <div class="stat-label">{{ _('Low-stock threshold') }}{{ (' ' + _('(shop default)')) if item.low_stock_threshold is none else '' }}</div>
             </div>
         </div>
     </div>
@@ -52,7 +52,7 @@
 
 {% if item.description %}
 <div class="card-sds p-3 mb-4">
-    <div class="eyebrow mb-1">Description</div>
+    <div class="eyebrow mb-1">{{ _('Description') }}</div>
     <p class="mb-0">{{ item.description }}</p>
 </div>
 {% endif %}
@@ -61,7 +61,7 @@
 <div class="row g-3 mb-4">
     <div class="col-md-6">
         <div class="card-sds p-4 h-100">
-            <div class="eyebrow mb-2">Receive stock</div>
+            <div class="eyebrow mb-2">{{ _('Receive stock') }}</div>
             <form method="post" action="{{ url_for('inventory.receive', item_id=item.id) }}" class="row g-2 align-items-end">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="col-6">
@@ -73,14 +73,14 @@
                     {{ receive_form.note(class_="form-control form-control-sm") }}
                 </div>
                 <div class="col-12">
-                    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i> Receive</button>
+                    <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i> {{ _('Receive') }}</button>
                 </div>
             </form>
         </div>
     </div>
     <div class="col-md-6">
         <div class="card-sds p-4 h-100">
-            <div class="eyebrow mb-2">Adjust stock</div>
+            <div class="eyebrow mb-2">{{ _('Adjust stock') }}</div>
             <form method="post" action="{{ url_for('inventory.adjust', item_id=item.id) }}" class="row g-2 align-items-end">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="col-4">
@@ -96,7 +96,7 @@
                     {{ adjust_form.note(class_="form-control form-control-sm") }}
                 </div>
                 <div class="col-12">
-                    <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-sliders me-1"></i> Adjust</button>
+                    <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="bi bi-sliders me-1"></i> {{ _('Adjust') }}</button>
                 </div>
             </form>
         </div>
@@ -104,18 +104,18 @@
 </div>
 {% endif %}
 
-<h2 class="h5 fw-bold mb-3">Stock history</h2>
+<h2 class="h5 fw-bold mb-3">{{ _('Stock history') }}</h2>
 {% if movements %}
 <div class="table-responsive">
     <table class="table table-sds mb-0">
         <thead>
             <tr>
-                <th>Date</th>
-                <th>Reason</th>
-                <th>Change</th>
-                <th>Order</th>
-                <th>Note</th>
-                <th>By</th>
+                <th>{{ _('Date') }}</th>
+                <th>{{ _('Reason') }}</th>
+                <th>{{ _('Change') }}</th>
+                <th>{{ _('Order') }}</th>
+                <th>{{ _('Note') }}</th>
+                <th>{{ _('By') }}</th>
             </tr>
         </thead>
         <tbody>
@@ -142,8 +142,8 @@
 <div class="card-sds">
     <div class="empty-state">
         <img src="{{ url_for('static', filename='images/empty-state.svg') }}" alt="" width="140" height="105">
-        <h2 class="h5">No stock movements yet</h2>
-        <p class="mb-0">Receive stock or use this material on an order to see history here.</p>
+        <h2 class="h5">{{ _('No stock movements yet') }}</h2>
+        <p class="mb-0">{{ _('Receive stock or use this material on an order to see history here.') }}</p>
     </div>
 </div>
 {% endif %}

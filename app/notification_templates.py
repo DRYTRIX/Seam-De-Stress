@@ -13,6 +13,7 @@ NOTIFICATION_TEMPLATES = {
                 "Met vriendelijke groeten,\n"
                 "{shop_name}"
             ),
+            "sms_body": "{shop_name}: uw bestelling {order_code} is klaar en kan worden opgehaald.",
         },
         "fr": {
             "subject": "Votre vêtement est prêt - {order_code}",
@@ -23,6 +24,7 @@ NOTIFICATION_TEMPLATES = {
                 "Cordialement,\n"
                 "{shop_name}"
             ),
+            "sms_body": "{shop_name} : votre commande {order_code} est prête et peut être récupérée.",
         },
         "en": {
             "subject": "Your garment is ready - {order_code}",
@@ -33,6 +35,7 @@ NOTIFICATION_TEMPLATES = {
                 "Kind regards,\n"
                 "{shop_name}"
             ),
+            "sms_body": "{shop_name}: your order {order_code} is ready for pickup.",
         },
     },
 }

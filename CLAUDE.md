@@ -68,15 +68,19 @@ decisions and conventions.
 - **Versioned releases**: pushing a semver-shaped git tag (`v1.2.3`, matched
   by `.github/workflows/ci.yml`'s `on.push.tags` filter) runs `lint-and-test`
   as usual and then a `docker-release` job that builds and pushes
-  `drytrix/seamdestress` to Docker Hub tagged with the full version,
-  `major.minor`, `major`, and `latest` (via `docker/metadata-action`, with
+  `drytrix/seamdestress` to **both Docker Hub and the GitHub Container
+  Registry** (`ghcr.io/drytrix/seamdestress` — the repo's own Packages tab)
+  tagged with the full version, `major.minor`, `major`, and `latest` (via
+  `docker/metadata-action`, with `images:` listing both targets and
   `flavor: latest=auto` so a pre-release tag like `v1.3.0-rc1` never
   clobbers `latest`). The existing `docker-build` job (build-only, no push,
   tagged `:ci`) still runs on ordinary branch pushes/PRs but is skipped on
-  tag pushes so the image isn't built twice. Requires `DOCKERHUB_USERNAME`
-  and `DOCKERHUB_TOKEN` (a Docker Hub access token, not the account
-  password) as repo secrets — not something CI can self-configure. To cut a
-  release: `git tag v1.2.3 && git push origin v1.2.3`.
+  tag pushes so the image isn't built twice. Docker Hub requires
+  `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (a Docker Hub access token, not
+  the account password) as repo secrets — not something CI can
+  self-configure; GHCR needs no extra secrets, it logs in with the
+  workflow's own `GITHUB_TOKEN` under the job's `packages: write`
+  permission. To cut a release: `git tag v1.2.3 && git push origin v1.2.3`.
 
 ## Frontend / look & feel
 
@@ -544,3 +548,113 @@ decisions and conventions.
      `catalog_by_name` resolves catalog items — this bootstrap path
      intentionally skips the `StockMovement`/`quantity_on_hand` side effect
      (it isn't going through `orders.create_line`).
+9. ✅ Staff user management, SMS notifications, configurable invoice
+   numbering, planning drag-and-drop, extended i18n coverage, and
+   concurrency hardening. Added after the original spec at the user's
+   request (everything except Peppol/e-invoicing, which stays explicitly
+   out of scope). Notable decisions:
+   - **User management** (`app/blueprints/users/`, admin-only): list/
+     create/edit/deactivate staff+admin accounts, plus a "set password"
+     action where the admin types the new password directly (confirmed
+     with the user — no email-a-link flow for admin-created accounts).
+     Every mutating route has a **self-lockout guard**
+     (`_self_edit_guard`): an admin can't edit their own role/active-state/
+     password from this screen, only from the existing `/auth/account`
+     self-service page — otherwise an admin could accidentally deactivate
+     or demote themselves with no other admin to undo it.
+   - **Forgot/reset password** is a separate, unauthenticated flow in the
+     existing `auth` blueprint (not the admin-only `users` blueprint):
+     `User.reset_token`/`reset_token_expires_at` (nullable, 1-hour expiry)
+     follow the same random-token shape as `Order.portal_token` from
+     Milestone 5. The request endpoint always flashes the same generic
+     "if that account exists…" message regardless of whether the email
+     matched, to avoid leaking which addresses are registered, and reuses
+     `CHANNELS["email"]` directly rather than the client-facing
+     `NOTIFICATION_TEMPLATES` dict (that dict is keyed by a client's
+     language preference; a reset email is addressed to staff, so it's
+     built with `flask_babel.gettext` like any other UI string instead).
+   - **SMS channel**: `SmsChannel` in `app/services/notifications.py` calls
+     Twilio's REST API directly via `requests` (confirmed with the user —
+     chosen over the `twilio` SDK to avoid its transitive dependencies for
+     one HTTP call). `notify_order_ready(order, channel=...)` was
+     generalized from its previous email-only hardcoding;
+     `NotificationLog.channel` already supported an arbitrary string so no
+     schema change was needed there. `TWILIO_ACCOUNT_SID` empty is the
+     "not configured" signal, mirroring `SMTP_HOST`.
+   - **Notification templates are now Settings-editable**: nine nullable
+     columns on `Settings` (`notify_email_subject_{nl,fr,en}`,
+     `notify_email_body_{nl,fr,en}`, `notify_sms_body_{nl,fr,en}`) — a flat
+     per-language/per-channel set of columns rather than a generic
+     template table, since `"order_ready"` is still the only notification
+     template key that exists (same "don't generalize before a second real
+     use case" reasoning as everywhere else in this file). Blank means
+     "use the shipped default from `app/notification_templates.py`".
+     `render_notification()` catches `KeyError` from a typo'd custom
+     placeholder and falls back to the shipped default rather than
+     breaking the "notify client" button in production.
+   - **Configurable invoice numbering**: `Invoice` gained real `year`/
+     `sequence_number` integer columns instead of deriving the sequence by
+     string-splitting `invoice_number` — the old approach broke as soon as
+     the format became configurable. `Settings.invoice_number_format`
+     (default `"{year}-{seq:04d}"`) is validated at save time (must contain
+     `{seq}`, must not raise on a real `.format()` call) so a bad format is
+     caught in Settings, not at invoice-creation time. Migration
+     `327ad5c73730` backfills `year`/`sequence_number` for existing
+     invoices by parsing their `invoice_number` — safe because every row
+     ever written used the original fixed format.
+   - **Concurrency hardening**, done alongside the numbering change since
+     it touches the same code: `invoices.create()` now retries (5 attempts)
+     on an `IntegrityError` from `Invoice.generate_number`'s unique
+     constraint, instead of the previously-documented "a genuine race
+     would just error" behavior. `app/services/inventory.py:
+     record_movement` replaced its Python read-modify-write of
+     `quantity_on_hand` with a single atomic SQL
+     `UPDATE ... SET quantity_on_hand = quantity_on_hand + :delta`
+     (`db.session.execute(update(...), execution_options=
+     {"synchronize_session": False})` + an explicit `db.session.refresh
+     (item)` afterward) — correct under concurrent writers on both SQLite
+     and Postgres with no explicit row locking needed.
+   - **Planning drag-and-drop**: dragging an order card to a different day
+     on `/planning/` calls a new `POST /orders/<id>/reschedule` endpoint —
+     the **first JSON/`fetch()` endpoint in the app** (every other mutating
+     route is a form POST + redirect + flash). This needed new CSRF
+     plumbing: a `<meta name="csrf-token">` tag in `base.html`, read by
+     `app/static/js/planning.js` and sent as the `X-CSRFToken` header,
+     since no prior JS in the app had ever needed to send a CSRF token.
+     On success the page does a full `location.reload()` rather than
+     patching the DOM in place — keeps the day-grid/load-bar rendering
+     logic in one place (`get_daily_loads`, server-side) instead of
+     duplicating it in JavaScript. Verified against a real running dev
+     server via direct HTTP calls replicating what the JS sends (no
+     browser-automation tool was available in this environment) —
+     confirmed the reschedule actually persists and the load bars update.
+   - **i18n coverage extended to the back-office CRUD screens**
+     (clients/orders/catalog/planning/settings/invoices/inventory) that
+     Milestone 7 had deliberately left English-only — forms now use
+     `flask_babel.lazy_gettext`, routes wrap `flash()` calls in
+     `gettext`, and templates wrap remaining literal text, following the
+     exact pattern already established by `auth`/`portal`. Print-only
+     documents (tickets, the receipt, the invoice PDF) were already
+     translated in Milestone 7 and were left alone. ~315 new/changed
+     msgids were translated into nl and fr (all previously-fuzzy and
+     blank entries cleared, `pybabel compile` runs clean). Caught one real
+     bug in the process: Jinja's `{{ _(...) }}` gettext alias **always**
+     runs the result through `%`-style string formatting, even with zero
+     variables (unlike calling `flask_babel.gettext()` directly in Python,
+     which only does so when variables are passed) — a bare `%` in any
+     translatable template string must be written `%%` or it raises
+     `ValueError: incomplete format` at render time.
+   - Two new migrations (`8fc75df3abd5`, `327ad5c73730`) were verified with
+     a real `flask db upgrade`/`downgrade`/`upgrade` round trip against
+     both a throwaway SQLite file and a throwaway Postgres container (not
+     the project's real `seam-de-stress-db-1` container) seeded with
+     `flask seed`'s demo data. Downgrading either migration against a
+     *populated* SQLite database hits a pre-existing SQLite-only
+     limitation also present in `94e0f9b7a670`: batch-mode column drops
+     force a full table recreate, which fails under `PRAGMA
+     foreign_keys=ON` (enabled engine-wide since Milestone 8) when other
+     tables hold FKs into the table being recreated. Not fixed here — it's
+     a downgrade-only, SQLite-only, pre-existing gap, and per this file's
+     own migration-testing convention Postgres (where both migrations
+     round-trip cleanly with real data) is the backend that actually
+     matters.

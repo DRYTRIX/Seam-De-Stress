@@ -1,4 +1,5 @@
 from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask_babel import gettext as _
 from flask_login import current_user, login_required
 
 from app.blueprints.inventory.forms import InventoryItemForm, StockAdjustForm, StockReceiveForm
@@ -40,7 +41,7 @@ def create():
         form.populate_obj(item)
         db.session.add(item)
         db.session.commit()
-        flash(f"Material “{item.name}” created.", "success")
+        flash(_("Material “%(name)s” created.", name=item.name), "success")
         return redirect(url_for("inventory.list_items"))
     return render_template("inventory/form.html", form=form, item=None)
 
@@ -53,7 +54,7 @@ def edit(item_id):
     if form.validate_on_submit():
         form.populate_obj(item)  # quantity_on_hand untouched: not a form field
         db.session.commit()
-        flash(f"Material “{item.name}” updated.", "success")
+        flash(_("Material “%(name)s” updated.", name=item.name), "success")
         return redirect(url_for("inventory.list_items"))
     return render_template("inventory/form.html", form=form, item=item)
 
@@ -64,7 +65,12 @@ def toggle_active(item_id):
     item = db.get_or_404(InventoryItem, item_id)
     item.active = not item.active
     db.session.commit()
-    flash(f"“{item.name}” is now {'active' if item.active else 'inactive'}.", "info")
+    flash(
+        _("“%(name)s” is now active.", name=item.name)
+        if item.active
+        else _("“%(name)s” is now inactive.", name=item.name),
+        "info",
+    )
     return redirect(url_for("inventory.list_items", category=request.form.get("category", "")))
 
 
@@ -91,7 +97,10 @@ def receive(item_id):
             item, form.quantity.data, STOCK_MOVEMENT_REASON_RECEIVED, current_user, note=form.note.data
         )
         db.session.commit()
-        flash(f"Received {form.quantity.data} {item.unit} of “{item.name}”.", "success")
+        flash(
+            _("Received %(quantity)s %(unit)s of “%(name)s”.", quantity=form.quantity.data, unit=item.unit, name=item.name),
+            "success",
+        )
     else:
         for _field_name, errors in form.errors.items():
             for error in errors:
@@ -109,10 +118,15 @@ def adjust(item_id):
         db.session.commit()
         if item.quantity_on_hand < 0:
             flash(
-                f"Warning: “{item.name}” stock is now negative ({item.quantity_on_hand} {item.unit}).",
+                _(
+                    "Warning: “%(name)s” stock is now negative (%(quantity)s %(unit)s).",
+                    name=item.name,
+                    quantity=item.quantity_on_hand,
+                    unit=item.unit,
+                ),
                 "warning",
             )
-        flash(f"Stock adjusted for “{item.name}”.", "info")
+        flash(_("Stock adjusted for “%(name)s”.", name=item.name), "info")
     else:
         for _field_name, errors in form.errors.items():
             for error in errors:

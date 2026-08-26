@@ -39,6 +39,9 @@
         <a class="nav-link-sds {{ 'active' if request.blueprint == 'settings' }}" href="{{ url_for('settings.edit') }}">
             <i class="bi bi-gear"></i> {{ _('Settings') }}
         </a>
+        <a class="nav-link-sds {{ 'active' if request.blueprint == 'users' }}" href="{{ url_for('users.list_users') }}">
+            <i class="bi bi-person-badge"></i> {{ _('Users') }}
+        </a>
         {% endif %}
     </div>
 </nav>

@@ -14,6 +14,8 @@ from flask import (
     request,
     url_for,
 )
+from flask_babel import gettext as _
+from sqlalchemy.exc import IntegrityError
 
 from app.blueprints.invoices.forms import InvoiceCreateForm
 from app.constants import INVOICE_STATUSES, ROLE_ADMIN
@@ -76,17 +78,38 @@ def create():
         order_ids = {int(value) for value in request.form.getlist("order_ids")}
         orders = [o for o in eligible_orders if o.id in order_ids]
         if not selected_client or not orders:
-            flash("Select at least one order to invoice.", "warning")
+            flash(_("Select at least one order to invoice."), "warning")
         else:
-            invoice = Invoice(
-                invoice_number=Invoice.generate_number(date.today().year),
-                client_id=selected_client.id,
-                due_date=form.due_date.data,
-                notes=form.notes.data,
-                status="draft",
-            )
-            db.session.add(invoice)
-            db.session.flush()
+            settings = Settings.get_solo()
+            year = date.today().year
+            invoice = None
+            # generate_number is a plain read-then-format, not locked — retry
+            # on a unique-constraint collision instead of erroring out, since
+            # a genuine concurrent create can race between the two.
+            for _attempt in range(5):
+                invoice_number, seq = Invoice.generate_number(year, settings.invoice_number_format)
+                candidate = Invoice(
+                    invoice_number=invoice_number,
+                    year=year,
+                    sequence_number=seq,
+                    client_id=selected_client.id,
+                    due_date=form.due_date.data,
+                    notes=form.notes.data,
+                    status="draft",
+                )
+                db.session.add(candidate)
+                try:
+                    db.session.flush()
+                except IntegrityError:
+                    db.session.rollback()
+                    continue
+                invoice = candidate
+                break
+
+            if invoice is None:
+                flash(_("Could not generate a unique invoice number, please try again."), "danger")
+                return redirect(url_for("invoices.create", client_id=selected_client.id))
+
             for order in orders:
                 order.invoice_id = invoice.id
                 for garment in order.garments:
@@ -101,7 +124,7 @@ def create():
                             )
                         )
             db.session.commit()
-            flash(f"Invoice {invoice.invoice_number} created.", "success")
+            flash(_("Invoice %(number)s created.", number=invoice.invoice_number), "success")
             return redirect(url_for("invoices.view", invoice_id=invoice.id))
 
     return render_template(
@@ -129,7 +152,10 @@ def update_status(invoice_id):
         abort(400)
     invoice.status = new_status
     db.session.commit()
-    flash(f"Invoice {invoice.invoice_number} marked as {dict(INVOICE_STATUSES)[new_status]}.", "success")
+    flash(
+        _("Invoice %(number)s marked as %(status)s.", number=invoice.invoice_number, status=dict(INVOICE_STATUSES)[new_status]),
+        "success",
+    )
     return redirect(url_for("invoices.view", invoice_id=invoice.id))
 
 

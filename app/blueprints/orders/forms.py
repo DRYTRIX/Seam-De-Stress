@@ -1,3 +1,4 @@
+from flask_babel import lazy_gettext as _l
 from flask_wtf import FlaskForm
 from flask_wtf.file import FileAllowed, FileField
 from wtforms import (
@@ -28,36 +29,36 @@ def _optional_int(value):
 
 
 class OrderForm(FlaskForm):
-    client_id = SelectField("Client", coerce=int, validators=[DataRequired()])
-    promised_date = DateField("Promised date", validators=[Optional()])
-    express = BooleanField("Express / priority")
-    internal_notes = TextAreaField("Internal notes", validators=[Optional()])
+    client_id = SelectField(_l("Client"), coerce=int, validators=[DataRequired()])
+    promised_date = DateField(_l("Promised date"), validators=[Optional()])
+    express = BooleanField(_l("Express / priority"))
+    internal_notes = TextAreaField(_l("Internal notes"), validators=[Optional()])
 
 
 class GarmentForm(FlaskForm):
-    garment_type = SelectField("Type", choices=GARMENT_TYPES, validators=[DataRequired()])
-    color = StringField("Color", validators=[Optional(), Length(max=64)])
-    brand = StringField("Brand", validators=[Optional(), Length(max=64)])
-    description = TextAreaField("Description", validators=[Optional()])
+    garment_type = SelectField(_l("Type"), choices=GARMENT_TYPES, validators=[DataRequired()])
+    color = StringField(_l("Color"), validators=[Optional(), Length(max=64)])
+    brand = StringField(_l("Brand"), validators=[Optional(), Length(max=64)])
+    description = TextAreaField(_l("Description"), validators=[Optional()])
     measurements_notes = TextAreaField(
-        "Measurements / notes", validators=[Optional()], render_kw={"placeholder": "e.g. inseam 78 cm"}
+        _l("Measurements / notes"), validators=[Optional()], render_kw={"placeholder": _l("e.g. inseam 78 cm")}
     )
-    photo = FileField("Photo", validators=[Optional(), FileAllowed(["jpg", "jpeg", "png", "webp"], "Images only.")])
+    photo = FileField(_l("Photo"), validators=[Optional(), FileAllowed(["jpg", "jpeg", "png", "webp"], "Images only.")])
 
 
 class OrderLineForm(FlaskForm):
-    catalog_item_id = SelectField("Alteration", coerce=_optional_int, validators=[Optional()])
-    inventory_item_id = SelectField("Material", coerce=_optional_int, validators=[Optional()])
-    description = StringField("Description", validators=[DataRequired(), Length(max=255)])
-    quantity = IntegerField("Qty", validators=[InputRequired(), NumberRange(min=1)], default=1)
+    catalog_item_id = SelectField(_l("Alteration"), coerce=_optional_int, validators=[Optional()])
+    inventory_item_id = SelectField(_l("Material"), coerce=_optional_int, validators=[Optional()])
+    description = StringField(_l("Description"), validators=[DataRequired(), Length(max=255)])
+    quantity = IntegerField(_l("Qty"), validators=[InputRequired(), NumberRange(min=1)], default=1)
     unit_price = DecimalField(
-        "Unit price (EUR)", places=2, validators=[InputRequired(), NumberRange(min=0)]
+        _l("Unit price (EUR)"), places=2, validators=[InputRequired(), NumberRange(min=0)]
     )
     vat_rate = DecimalField(
-        "VAT rate (%)", places=2, validators=[InputRequired(), NumberRange(min=0, max=100)], default=21
+        _l("VAT rate (%)"), places=2, validators=[InputRequired(), NumberRange(min=0, max=100)], default=21
     )
-    notes = StringField("Notes", validators=[Optional(), Length(max=255)])
+    notes = StringField(_l("Notes"), validators=[Optional(), Length(max=255)])
 
     def validate_inventory_item_id(self, field):
         if field.data is not None and self.catalog_item_id.data is not None:
-            raise ValidationError("Choose either an alteration or a material, not both.")
+            raise ValidationError(_l("Choose either an alteration or a material, not both."))

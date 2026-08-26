@@ -9,6 +9,8 @@ from app.services.revenue import monthly_revenue
 def _make_invoice(client_id, issue_date, status, amount):
     invoice = Invoice(
         invoice_number=f"TEST-{issue_date.isoformat()}-{status}-{amount}",
+        year=issue_date.year,
+        sequence_number=1,
         client_id=client_id,
         issue_date=issue_date,
         status=status,

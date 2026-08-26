@@ -79,33 +79,41 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up
   separate client receipt with a QR code to the online tracking page.
 - **Workload planning** — a weekly calendar that charges each order's
   estimated minutes against a configurable daily capacity, with an overdue
-  panel, an express lane, and a workload preview right on the intake form
-  so you never promise a day that's already full.
+  panel, an express lane, a workload preview right on the intake form so
+  you never promise a day that's already full, and drag-and-drop to
+  reschedule an order to a different day directly on the calendar.
 - **Dashboard** — today's pickups, due-soon and overdue counts, one-click
   status advances, and a recent-activity feed.
 - **Client portal** — a tokenized, no-login tracking page per order: shop
   branding, a status timeline, a "ready for pickup" banner, itemized
   alterations (prices optional), and shop address/hours. Links are
   revocable and regenerable at any time.
-- **Notifications** — a one-click "notify client" action emails the client
-  when their order is ready, in their own language, with consent
-  respected and every attempt logged — the app keeps working even if SMTP
-  isn't configured yet.
+- **Notifications** — a one-click "notify client" action reaches the
+  client by email or SMS (Twilio) when their order is ready, in their own
+  language, with consent respected and every attempt logged — the app
+  keeps working even if SMTP/Twilio aren't configured yet. Both channels'
+  message templates are editable per language from Settings.
 - **Invoicing** — combine one or more orders into a sequentially-numbered
-  (`2026-0001`) invoice, download a branded WeasyPrint PDF with a VAT
-  breakdown, track draft/sent/paid/overdue status, see a monthly revenue
-  overview, and export the invoice list to CSV. Invoicing is admin-only,
-  matching a typical shop's separation between counter staff and the books.
+  invoice (format configurable from Settings, e.g. `2026-0001`), download
+  a branded WeasyPrint PDF with a VAT breakdown, track draft/sent/paid/
+  overdue status, see a monthly revenue overview, and export the invoice
+  list to CSV. Invoicing is admin-only, matching a typical shop's
+  separation between counter staff and the books.
 - **Settings & branding** — shop name, address, phone, opening hours, logo,
-  VAT number and IBAN, daily planning capacity, and whether the client
-  portal shows prices — all editable from the app, no redeploy needed.
+  VAT number and IBAN, daily planning capacity, invoice numbering format,
+  notification templates, and whether the client portal shows prices — all
+  editable from the app, no redeploy needed.
+- **User management** — admins can create, edit, and deactivate staff and
+  admin accounts from the app (no shell/database access needed), and any
+  user can reset a forgotten password via an emailed link.
 - **Search** — the topbar search box looks across client name/phone/email,
   order codes (and the client name on an order), and garment description/
   brand/color in one go.
-- **Multilingual** — the client portal, printed documents, and the core
-  staff shell (dashboard, sidebar, login, account page) are available in
-  Dutch (default), French, and English, with documents rendered in the
-  *client's* language regardless of which staff member is logged in.
+- **Multilingual** — the client portal, printed documents, the core staff
+  shell, and the back-office screens (clients, orders, catalog, planning,
+  settings, invoices, inventory) are available in Dutch (default), French,
+  and English, with documents rendered in the *client's* language
+  regardless of which staff member is logged in.
 
 *(Feature list tracks the original build spec; see [CLAUDE.md](CLAUDE.md)
 for the milestone-by-milestone log of what shipped and the reasoning
@@ -113,7 +121,13 @@ behind each scope decision.)*
 
 ## 📸 Screenshots
 
-_Coming soon — screenshots will be added here as the UI takes shape._
+| | |
+|---|---|
+| **Dashboard**<br>![Dashboard](screenshots/dashboard.png) | **Orders**<br>![Orders](screenshots/orders.png) |
+| **Clients**<br>![Clients](screenshots/clients.png) | **Planning**<br>![Planning](screenshots/planning.png) |
+| **Catalog**<br>![Catalog](screenshots/catalog.png) | **Inventory**<br>![Inventory](screenshots/inventory.png) |
+| **Invoices**<br>![Invoices](screenshots/invoices.png) | **Settings**<br>![Settings](screenshots/settings.png) |
+| **Client portal tracking**<br>![Client portal tracking](screenshots/tracking.png) | **Login**<br>![Login](screenshots/login.png) |
 
 ## ⚙️ Configuration
 
@@ -133,12 +147,14 @@ and adjust. Key variables:
 | `DEFAULT_VAT_RATE` | `21` | Belgian standard rate; each catalog item can override it (e.g. 6% for repairs). |
 | `LOGIN_RATE_LIMIT` | `10 per minute` | Login attempts allowed per IP. |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` / `ADMIN_EMAIL` / `ADMIN_FULL_NAME` | `admin` / `changeme123` / ... | Initial admin user created by `flask seed`. |
-| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USERNAME` / `SMTP_PASSWORD` / `SMTP_USE_TLS` / `SMTP_FROM_ADDRESS` | _(empty)_ | Outgoing mail for "your garment is ready" notifications. Leave `SMTP_HOST` empty to run without email — notify attempts are logged as failed instead of erroring. |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USERNAME` / `SMTP_PASSWORD` / `SMTP_USE_TLS` / `SMTP_FROM_ADDRESS` | _(empty)_ | Outgoing mail for "your garment is ready" notifications and password resets. Leave `SMTP_HOST` empty to run without email — notify attempts are logged as failed instead of erroring. |
+| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_FROM_NUMBER` | _(empty)_ | Outgoing SMS for "your garment is ready" notifications, via Twilio's REST API. Leave `TWILIO_ACCOUNT_SID` empty to run without SMS. |
 
 Shop branding (name, address, phone, opening hours, logo, VAT number, IBAN),
-the daily planning capacity, and the client-portal price-visibility toggle
-are configured from **Settings** in the app itself (admin-only), not
-environment variables. See `env.example` for the complete list of env vars.
+the daily planning capacity, invoice numbering format, notification
+templates, and the client-portal price-visibility toggle are configured
+from **Settings** in the app itself (admin-only), not environment
+variables. See `env.example` for the complete list of env vars.
 
 ## 🧵 Tech Stack
 

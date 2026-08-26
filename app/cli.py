@@ -199,8 +199,12 @@ def _ensure_demo_invoice():
         click.echo("No picked-up/paid order available to invoice, skipping.")
         return
 
+    year = date.today().year
+    invoice_number, seq = Invoice.generate_number(year)
     invoice = Invoice(
-        invoice_number=Invoice.generate_number(date.today().year),
+        invoice_number=invoice_number,
+        year=year,
+        sequence_number=seq,
         client_id=order.client_id,
         due_date=date.today() + timedelta(days=30),
         status="paid",

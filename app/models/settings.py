@@ -5,6 +5,7 @@ from app.models.mixins import TimestampMixin
 
 DEFAULT_DAILY_CAPACITY_MINUTES = 240
 DEFAULT_LOW_STOCK_THRESHOLD = Decimal("5.00")
+DEFAULT_INVOICE_NUMBER_FORMAT = "{year}-{seq:04d}"
 
 
 class Settings(TimestampMixin, db.Model):
@@ -31,6 +32,24 @@ class Settings(TimestampMixin, db.Model):
         db.Numeric(10, 2), nullable=False, default=DEFAULT_LOW_STOCK_THRESHOLD
     )
 
+    invoice_number_format = db.Column(
+        db.String(64), nullable=False, default=DEFAULT_INVOICE_NUMBER_FORMAT
+    )
+
+    # Blank means "use the shipped default from app/notification_templates.py".
+    # Flat per-language/per-channel columns rather than a generic template
+    # table, since "order_ready" is the only notification template key that
+    # exists — see app/services/notifications.py:_template_override.
+    notify_email_subject_nl = db.Column(db.String(255), nullable=True)
+    notify_email_subject_fr = db.Column(db.String(255), nullable=True)
+    notify_email_subject_en = db.Column(db.String(255), nullable=True)
+    notify_email_body_nl = db.Column(db.Text, nullable=True)
+    notify_email_body_fr = db.Column(db.Text, nullable=True)
+    notify_email_body_en = db.Column(db.Text, nullable=True)
+    notify_sms_body_nl = db.Column(db.Text, nullable=True)
+    notify_sms_body_fr = db.Column(db.Text, nullable=True)
+    notify_sms_body_en = db.Column(db.Text, nullable=True)
+
     @classmethod
     def get_solo(cls):
         settings = db.session.get(cls, 1)
@@ -39,6 +58,7 @@ class Settings(TimestampMixin, db.Model):
                 id=1,
                 daily_capacity_minutes=DEFAULT_DAILY_CAPACITY_MINUTES,
                 default_low_stock_threshold=DEFAULT_LOW_STOCK_THRESHOLD,
+                invoice_number_format=DEFAULT_INVOICE_NUMBER_FORMAT,
             )
             db.session.add(settings)
             db.session.commit()

@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}{{ 'Edit catalog item' if item else 'New catalog item' }} - {{ app_name }}{% endblock %}
+{% block title %}{{ (_('Edit catalog item') if item else _('New catalog item')) }} - {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="mb-4">
-    <a href="{{ url_for('catalog.list_items') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> Back to catalog</a>
-    <h1 class="h3 fw-bold mt-1 mb-0">{{ 'Edit ' + item.name if item else 'New catalog item' }}</h1>
+    <a href="{{ url_for('catalog.list_items') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ _('Back to catalog') }}</a>
+    <h1 class="h3 fw-bold mt-1 mb-0">{{ (_('Edit %(name)s', name=item.name) if item else _('New catalog item')) }}</h1>
 </div>
 
 <div class="card-sds p-4" style="max-width: 640px;">
@@ -48,7 +48,7 @@
                 {{ form.estimated_minutes.label(class_="form-label") }}
                 <div class="input-group">
                     {{ form.estimated_minutes(class_="form-control" + (" is-invalid" if form.estimated_minutes.errors else "")) }}
-                    <span class="input-group-text">min</span>
+                    <span class="input-group-text">{{ _('min') }}</span>
                 </div>
                 {% for error in form.estimated_minutes.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
             </div>
@@ -60,8 +60,8 @@
         </div>
 
         <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-primary">{{ 'Save changes' if item else 'Create item' }}</button>
-            <a href="{{ url_for('catalog.list_items') }}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">{{ _('Save changes') if item else _('Create item') }}</button>
+            <a href="{{ url_for('catalog.list_items') }}" class="btn btn-outline-secondary">{{ _('Cancel') }}</a>
         </div>
     </form>
 </div>

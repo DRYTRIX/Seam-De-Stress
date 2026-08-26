@@ -85,3 +85,44 @@ def test_planning_view_shows_overdue_and_express(client, staff_user, login, demo
     assert resp.status_code == 200
     assert overdue_order.code.encode() in resp.data
     assert express_order.code.encode() in resp.data
+
+
+def test_reschedule_requires_login(client, demo_client, app):
+    order = _order_with_estimated_minutes(demo_client.id, date.today(), 30)
+    resp = client.post(
+        f"/orders/{order.id}/reschedule",
+        json={"promised_date": (date.today() + timedelta(days=1)).isoformat()},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 302
+
+
+def test_reschedule_updates_promised_date(client, staff_user, login, demo_client, app):
+    login(staff_user)
+    order = _order_with_estimated_minutes(demo_client.id, date.today(), 30)
+    new_date = date.today() + timedelta(days=3)
+
+    resp = client.post(f"/orders/{order.id}/reschedule", json={"promised_date": new_date.isoformat()})
+    assert resp.status_code == 200
+    assert resp.get_json()["ok"] is True
+
+    updated = db.session.get(Order, order.id)
+    assert updated.promised_date == new_date
+
+
+def test_reschedule_rejects_malformed_date(client, staff_user, login, demo_client, app):
+    login(staff_user)
+    order = _order_with_estimated_minutes(demo_client.id, date.today(), 30)
+
+    resp = client.post(f"/orders/{order.id}/reschedule", json={"promised_date": "not-a-date"})
+    assert resp.status_code == 400
+
+
+def test_reschedule_rejects_cancelled_order(client, staff_user, login, demo_client, app):
+    login(staff_user)
+    order = _order_with_estimated_minutes(demo_client.id, date.today(), 30, status="cancelled")
+    new_date = date.today() + timedelta(days=1)
+
+    resp = client.post(f"/orders/{order.id}/reschedule", json={"promised_date": new_date.isoformat()})
+    assert resp.status_code == 400
+    assert db.session.get(Order, order.id).promised_date == date.today()

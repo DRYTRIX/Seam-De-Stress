@@ -1,5 +1,7 @@
 from decimal import Decimal
 
+from sqlalchemy import update
+
 from app.constants import STOCK_MOVEMENT_REASON_CONSUMPTION
 from app.extensions import db
 from app.models.inventory import InventoryItem, StockMovement
@@ -9,9 +11,24 @@ def record_movement(item, quantity_delta, reason, user, order_line_id=None, note
     """Apply a signed quantity_delta to item.quantity_on_hand and append an
     audit-log StockMovement row (never mutated after write). Does not clamp
     at zero — negative on-hand stock is allowed; callers decide whether to
-    warn. Caller is responsible for db.session.commit()."""
+    warn. Caller is responsible for db.session.commit().
+
+    The update is a single atomic SQL statement
+    (quantity_on_hand = quantity_on_hand + :delta) rather than a Python
+    read-modify-write, so two concurrent requests touching the same item
+    can't silently clobber each other's change on either SQLite or
+    Postgres — no explicit row locking needed either way."""
     delta = Decimal(str(quantity_delta))
-    item.quantity_on_hand = item.quantity_on_hand + delta
+    db.session.execute(
+        update(InventoryItem)
+        .where(InventoryItem.id == item.id)
+        .values(quantity_on_hand=InventoryItem.quantity_on_hand + delta),
+        execution_options={"synchronize_session": False},
+    )
+    # Bypasses the ORM unit-of-work, so the in-memory instance needs an
+    # explicit refresh to see the new value (e.g. for a low-stock check
+    # later in the same request).
+    db.session.refresh(item)
     movement = StockMovement(
         inventory_item_id=item.id,
         order_line_id=order_line_id,

@@ -1,27 +1,27 @@
 {% extends "base.html" %}
-{% block title %}Invoices - {{ app_name }}{% endblock %}
+{% block title %}{{ _('Invoices') }} - {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
     <div>
-        <h1 class="h3 fw-bold mb-1">Invoices</h1>
-        <p class="text-secondary-custom mb-0">{{ invoices|length }} invoice{{ '' if invoices|length == 1 else 's' }}</p>
+        <h1 class="h3 fw-bold mb-1">{{ _('Invoices') }}</h1>
+        <p class="text-secondary-custom mb-0">{{ _('%(count)s invoice(s)', count=invoices|length) }}</p>
     </div>
     <div class="d-flex gap-2">
-        <a href="{{ url_for('invoices.export_csv') }}" class="btn btn-outline-secondary"><i class="bi bi-download me-1"></i> Export CSV</a>
-        <a href="{{ url_for('invoices.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> New invoice</a>
+        <a href="{{ url_for('invoices.export_csv') }}" class="btn btn-outline-secondary"><i class="bi bi-download me-1"></i> {{ _('Export CSV') }}</a>
+        <a href="{{ url_for('invoices.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> {{ _('New invoice') }}</a>
     </div>
 </div>
 
 <div class="card-sds p-4 mb-4">
-    <div class="eyebrow mb-3">Revenue, last 6 months</div>
+    <div class="eyebrow mb-3">{{ _('Revenue, last 6 months') }}</div>
     <div class="table-responsive">
         <table class="table table-sm mb-0">
             <thead>
                 <tr>
-                    <th>Month</th>
-                    <th class="text-end">Invoiced</th>
-                    <th class="text-end">Paid</th>
+                    <th>{{ _('Month') }}</th>
+                    <th class="text-end">{{ _('Invoiced') }}</th>
+                    <th class="text-end">{{ _('Paid') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -38,14 +38,14 @@
 </div>
 
 <form method="get" class="d-flex gap-2 flex-wrap mb-3">
-    <input type="search" name="q" class="form-control form-control-sm" placeholder="Invoice number or client" value="{{ q }}" style="width: 240px;">
+    <input type="search" name="q" class="form-control form-control-sm" placeholder="{{ _('Invoice number or client') }}" value="{{ q }}" style="width: 240px;">
     <select name="status" class="form-select form-select-sm" style="width: 180px;" onchange="this.form.submit()">
-        <option value="">All statuses</option>
+        <option value="">{{ _('All statuses') }}</option>
         {% for value, label in statuses %}
-        <option value="{{ value }}" {{ 'selected' if status == value }}>{{ label }}</option>
+        <option value="{{ value }}" {{ 'selected' if status == value }}>{{ invoice_status_label(value) }}</option>
         {% endfor %}
     </select>
-    <button type="submit" class="btn btn-sm btn-outline-secondary">Filter</button>
+    <button type="submit" class="btn btn-sm btn-outline-secondary">{{ _('Filter') }}</button>
 </form>
 
 {% if invoices %}
@@ -53,12 +53,12 @@
     <table class="table table-sds mb-0">
         <thead>
             <tr>
-                <th>Number</th>
-                <th>Client</th>
-                <th>Issue date</th>
-                <th>Status</th>
-                <th class="text-end">Total</th>
-                <th class="text-end">Actions</th>
+                <th>{{ _('Number') }}</th>
+                <th>{{ _('Client') }}</th>
+                <th>{{ _('Issue date') }}</th>
+                <th>{{ _('Status') }}</th>
+                <th class="text-end">{{ _('Total') }}</th>
+                <th class="text-end">{{ _('Actions') }}</th>
             </tr>
         </thead>
         <tbody>
@@ -70,7 +70,7 @@
                 <td><span class="badge-soft badge-soft-{{ invoice_status_badge(invoice.status) }}">{{ invoice_status_label(invoice.status) }}</span></td>
                 <td class="text-end">&euro;{{ "%.2f"|format(invoice.total) }}</td>
                 <td class="text-end">
-                    <a href="{{ url_for('invoices.view', invoice_id=invoice.id) }}" class="btn btn-sm btn-outline-secondary">Open</a>
+                    <a href="{{ url_for('invoices.view', invoice_id=invoice.id) }}" class="btn btn-sm btn-outline-secondary">{{ _('Open') }}</a>
                 </td>
             </tr>
             {% endfor %}
@@ -81,10 +81,10 @@
 <div class="card-sds">
     <div class="empty-state">
         <img src="{{ url_for('static', filename='images/empty-state.svg') }}" alt="" width="140" height="105">
-        <h2 class="h5">No invoices{{ ' match your filters' if (q or status) else ' yet' }}</h2>
-        <p class="mb-3">{{ 'Try clearing the search or status filter.' if (q or status) else 'Combine one or more orders into your first invoice.' }}</p>
+        <h2 class="h5">{{ _('No invoices match your filters') if (q or status) else _('No invoices yet') }}</h2>
+        <p class="mb-3">{{ _('Try clearing the search or status filter.') if (q or status) else _('Combine one or more orders into your first invoice.') }}</p>
         {% if not q and not status %}
-        <a href="{{ url_for('invoices.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> New invoice</a>
+        <a href="{{ url_for('invoices.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> {{ _('New invoice') }}</a>
         {% endif %}
     </div>
 </div>

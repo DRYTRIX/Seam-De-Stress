@@ -1,4 +1,5 @@
 from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask_babel import gettext as _
 from flask_login import login_required
 
 from app.blueprints.catalog.forms import ServiceCatalogItemForm
@@ -32,7 +33,7 @@ def create():
         form.populate_obj(item)
         db.session.add(item)
         db.session.commit()
-        flash(f"Catalog item “{item.name}” created.", "success")
+        flash(_("Catalog item “%(name)s” created.", name=item.name), "success")
         return redirect(url_for("catalog.list_items"))
     return render_template("catalog/form.html", form=form, item=None)
 
@@ -45,7 +46,7 @@ def edit(item_id):
     if form.validate_on_submit():
         form.populate_obj(item)
         db.session.commit()
-        flash(f"Catalog item “{item.name}” updated.", "success")
+        flash(_("Catalog item “%(name)s” updated.", name=item.name), "success")
         return redirect(url_for("catalog.list_items"))
     return render_template("catalog/form.html", form=form, item=item)
 
@@ -56,5 +57,10 @@ def toggle_active(item_id):
     item = db.get_or_404(ServiceCatalogItem, item_id)
     item.active = not item.active
     db.session.commit()
-    flash(f"“{item.name}” is now {'active' if item.active else 'inactive'}.", "info")
+    flash(
+        _("“%(name)s” is now active.", name=item.name)
+        if item.active
+        else _("“%(name)s” is now inactive.", name=item.name),
+        "info",
+    )
     return redirect(url_for("catalog.list_items", category=request.form.get("category", "")))

@@ -1,19 +1,19 @@
 {% extends "base.html" %}
-{% block title %}Planning - {{ app_name }}{% endblock %}
+{% block title %}{{ _('Planning') }} - {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
     <div>
-        <h1 class="h3 fw-bold mb-1">Planning</h1>
+        <h1 class="h3 fw-bold mb-1">{{ _('Planning') }}</h1>
         <p class="text-secondary-custom mb-0">
-            Week of {{ week_start.strftime('%d/%m/%Y') }} &middot; capacity {{ capacity_minutes }} min/day
-            {% if current_user.is_admin %}(<a href="{{ url_for('settings.edit') }}">change</a>){% endif %}
+            {{ _('Week of %(date)s · capacity %(minutes)s min/day', date=week_start.strftime('%d/%m/%Y'), minutes=capacity_minutes) }}
+            {% if current_user.is_admin %}(<a href="{{ url_for('settings.edit') }}">{{ _('change') }}</a>){% endif %}
         </p>
     </div>
     <div class="btn-group">
-        <a href="{{ url_for('planning.view', week=prev_week) }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-chevron-left"></i> Prev</a>
-        <a href="{{ url_for('planning.view', week=this_week) }}" class="btn btn-outline-secondary btn-sm">This week</a>
-        <a href="{{ url_for('planning.view', week=next_week) }}" class="btn btn-outline-secondary btn-sm">Next <i class="bi bi-chevron-right"></i></a>
+        <a href="{{ url_for('planning.view', week=prev_week) }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-chevron-left"></i> {{ _('Prev') }}</a>
+        <a href="{{ url_for('planning.view', week=this_week) }}" class="btn btn-outline-secondary btn-sm">{{ _('This week') }}</a>
+        <a href="{{ url_for('planning.view', week=next_week) }}" class="btn btn-outline-secondary btn-sm">{{ _('Next') }} <i class="bi bi-chevron-right"></i></a>
     </div>
 </div>
 
@@ -22,7 +22,7 @@
         <div class="card-sds p-3 h-100">
             <div class="d-flex align-items-center gap-2 mb-2">
                 <i class="bi bi-exclamation-triangle text-danger"></i>
-                <span class="fw-semibold">Overdue ({{ overdue|length }})</span>
+                <span class="fw-semibold">{{ _('Overdue (%(count)s)', count=overdue|length) }}</span>
             </div>
             {% if overdue %}
             <ul class="list-unstyled mb-0 small">
@@ -34,7 +34,7 @@
                 {% endfor %}
             </ul>
             {% else %}
-            <p class="text-secondary-custom small mb-0">Nothing overdue.</p>
+            <p class="text-secondary-custom small mb-0">{{ _('Nothing overdue.') }}</p>
             {% endif %}
         </div>
     </div>
@@ -42,28 +42,28 @@
         <div class="card-sds p-3 h-100">
             <div class="d-flex align-items-center gap-2 mb-2">
                 <i class="bi bi-lightning-charge text-warning"></i>
-                <span class="fw-semibold">Express lane ({{ express_orders|length }})</span>
+                <span class="fw-semibold">{{ _('Express lane (%(count)s)', count=express_orders|length) }}</span>
             </div>
             {% if express_orders %}
             <ul class="list-unstyled mb-0 small">
                 {% for order in express_orders %}
                 <li class="d-flex justify-content-between py-1 border-bottom">
                     <a href="{{ url_for('orders.view', order_id=order.id) }}">{{ order.code }} &middot; {{ order.client.name }}</a>
-                    <span class="text-secondary-custom">{{ order.promised_date.strftime('%d/%m') if order.promised_date else 'no date' }}</span>
+                    <span class="text-secondary-custom">{{ order.promised_date.strftime('%d/%m') if order.promised_date else _('no date') }}</span>
                 </li>
                 {% endfor %}
             </ul>
             {% else %}
-            <p class="text-secondary-custom small mb-0">No express orders in the shop.</p>
+            <p class="text-secondary-custom small mb-0">{{ _('No express orders in the shop.') }}</p>
             {% endif %}
         </div>
     </div>
 </div>
 
-<div class="row g-2 row-cols-1 row-cols-sm-2 row-cols-lg-4 row-cols-xl-7">
+<div class="row g-2 row-cols-1 row-cols-sm-2 row-cols-lg-4 row-cols-xl-7" id="planning-grid">
     {% for day in days %}
     <div class="col">
-        <div class="card-sds p-3 h-100 {{ 'border-primary' if day.date == today }}">
+        <div class="card-sds p-3 h-100 {{ 'border-primary' if day.date == today }}" data-role="planning-day" data-date="{{ day.date.isoformat() }}">
             <div class="d-flex justify-content-between align-items-baseline mb-1">
                 <span class="fw-semibold">{{ day.date.strftime('%a') }}</span>
                 <span class="small text-secondary-custom">{{ day.date.strftime('%d/%m') }}</span>
@@ -71,22 +71,26 @@
             <div class="progress mb-1" style="height: 6px;">
                 <div class="progress-bar bg-{{ day.level }}" style="width: {{ day.load_pct if day.load_pct <= 100 else 100 }}%"></div>
             </div>
-            <div class="small text-secondary-custom mb-2">{{ day.minutes }} / {{ day.capacity }} min ({{ day.load_pct }}%)</div>
+            <div class="small text-secondary-custom mb-2">{{ _('%(minutes)s / %(capacity)s min (%(pct)s%%)', minutes=day.minutes, capacity=day.capacity, pct=day.load_pct) }}</div>
             {% if day.orders %}
-            <ul class="list-unstyled mb-0 small">
+            <ul class="list-unstyled mb-0 small" data-role="planning-day-list">
                 {% for order in day.orders %}
-                <li class="mb-1">
+                <li class="mb-1" {% if order.status not in ('cancelled', 'picked_up') %}draggable="true" data-order-id="{{ order.id }}"{% endif %}>
                     <a href="{{ url_for('orders.view', order_id=order.id) }}">{{ order.code }}</a>
-                    {% if order.express %}<i class="bi bi-lightning-charge text-warning" title="Express"></i>{% endif %}
+                    {% if order.express %}<i class="bi bi-lightning-charge text-warning" title="{{ _('Express') }}"></i>{% endif %}
                     <div class="text-secondary-custom">{{ order.client.name }}</div>
                 </li>
                 {% endfor %}
             </ul>
             {% else %}
-            <p class="text-secondary-custom small mb-0">No orders due.</p>
+            <p class="text-secondary-custom small mb-0" data-role="planning-day-empty">{{ _('No orders due.') }}</p>
             {% endif %}
         </div>
     </div>
     {% endfor %}
 </div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="{{ url_for('static', filename='js/planning.js') }}"></script>
 {% endblock %}

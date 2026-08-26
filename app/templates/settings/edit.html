@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Settings - {{ app_name }}{% endblock %}
+{% block title %}{{ _('Settings') }} - {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="mb-4">
-    <h1 class="h3 fw-bold mb-1">Settings</h1>
-    <p class="text-secondary-custom mb-0">Invoice numbers are generated automatically (e.g. 2026-0001) — no configuration needed.</p>
+    <h1 class="h3 fw-bold mb-1">{{ _('Settings') }}</h1>
+    <p class="text-secondary-custom mb-0">{{ _('Invoice numbers are generated automatically from the format below.') }}</p>
 </div>
 
 <form method="post" enctype="multipart/form-data" novalidate>
@@ -13,51 +13,64 @@
     <div class="row g-3">
         <div class="col-lg-6">
             <div class="card-sds p-4 mb-3">
-                <div class="eyebrow mb-3">Planning</div>
+                <div class="eyebrow mb-3">{{ _('Planning') }}</div>
                 <div class="mb-0">
                     {{ form.daily_capacity_minutes.label(class_="form-label") }}
                     <div class="input-group">
                         {{ form.daily_capacity_minutes(class_="form-control" + (" is-invalid" if form.daily_capacity_minutes.errors else "")) }}
-                        <span class="input-group-text">min / day</span>
+                        <span class="input-group-text">{{ _('min / day') }}</span>
                     </div>
                     {% for error in form.daily_capacity_minutes.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
-                    <div class="form-text">Used to charge each order's estimated alteration time against your daily capacity on the Planning calendar.</div>
+                    <div class="form-text">{{ _("Used to charge each order's estimated alteration time against your daily capacity on the Planning calendar.") }}</div>
                 </div>
             </div>
 
             <div class="card-sds p-4 mb-3">
-                <div class="eyebrow mb-3">Inventory</div>
+                <div class="eyebrow mb-3">{{ _('Inventory') }}</div>
                 <div class="mb-0">
                     {{ form.default_low_stock_threshold.label(class_="form-label") }}
                     {{ form.default_low_stock_threshold(class_="form-control" + (" is-invalid" if form.default_low_stock_threshold.errors else "")) }}
                     {% for error in form.default_low_stock_threshold.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
-                    <div class="form-text">Used for any material without its own low-stock threshold set.</div>
+                    <div class="form-text">{{ _('Used for any material without its own low-stock threshold set.') }}</div>
                 </div>
             </div>
 
-            <div class="card-sds p-4">
-                <div class="eyebrow mb-3">Client portal</div>
+            <div class="card-sds p-4 mb-3">
+                <div class="eyebrow mb-3">{{ _('Client portal') }}</div>
                 <div class="form-check">
                     {{ form.portal_show_prices(class_="form-check-input") }}
                     {{ form.portal_show_prices.label(class_="form-check-label") }}
                 </div>
-                <div class="form-text">Controls whether clients see prices on their order tracking page.</div>
+                <div class="form-text">{{ _('Controls whether clients see prices on their order tracking page.') }}</div>
+            </div>
+
+            <div class="card-sds p-4">
+                <div class="eyebrow mb-3">{{ _('Invoicing') }}</div>
+                <div class="mb-0">
+                    {{ form.invoice_number_format.label(class_="form-label") }}
+                    {{ form.invoice_number_format(class_="form-control" + (" is-invalid" if form.invoice_number_format.errors else "")) }}
+                    {% for error in form.invoice_number_format.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    <div class="form-text">
+                        {{ _('Must include %(seq)s. %(year)s is optional. Example:', seq='<code>{seq}</code>'|safe, year='<code>{year}</code>'|safe) }}
+                        <code>{{ '{year}-{seq:04d}' }}</code> → <code>2026-0001</code>.
+                    </div>
+                </div>
             </div>
         </div>
 
         <div class="col-lg-6">
             <div class="card-sds p-4">
-                <div class="eyebrow mb-3">Shop &amp; invoice branding</div>
+                <div class="eyebrow mb-3">{{ _('Shop & invoice branding') }}</div>
 
                 <div class="d-flex align-items-center gap-3 mb-3">
                     {% if settings and settings.logo_filename %}
-                    <img src="{{ url_for('main.uploaded_file', filename=settings.logo_filename) }}" alt="Shop logo" style="max-width: 72px; max-height: 72px; border-radius: 0.5rem; border: 1px solid var(--sds-border);">
+                    <img src="{{ url_for('main.uploaded_file', filename=settings.logo_filename) }}" alt="{{ _('Shop logo') }}" style="max-width: 72px; max-height: 72px; border-radius: 0.5rem; border: 1px solid var(--sds-border);">
                     {% endif %}
                     <div class="flex-grow-1">
                         {{ form.logo.label(class_="form-label") }}
                         {{ form.logo(class_="form-control form-control-sm" + (" is-invalid" if form.logo.errors else "")) }}
                         {% for error in form.logo.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
-                        <div class="form-text">Shown on the client portal and invoice/receipt PDFs.</div>
+                        <div class="form-text">{{ _('Shown on the client portal and invoice/receipt PDFs.') }}</div>
                     </div>
                 </div>
 
@@ -93,6 +106,46 @@
         </div>
     </div>
 
-    <button type="submit" class="btn btn-primary mt-3">Save</button>
+    <div class="card-sds p-4 mt-3">
+        <div class="eyebrow mb-1">{{ _('Notification templates') }}</div>
+        <p class="text-secondary-custom small mb-3">
+            {{ _('Leave a field blank to use the built-in default. Available placeholders:') }}
+            <code>{client_name}</code>, <code>{order_code}</code>, <code>{shop_name}</code>, {{ _('and') }}
+            <code>{portal_line}</code> ({{ _('email only — the tracking link, or blank if none') }}).
+        </p>
+
+        <ul class="nav nav-tabs" role="tablist">
+            {% for code, label in [('nl', 'Nederlands'), ('fr', 'Français'), ('en', 'English')] %}
+            <li class="nav-item" role="presentation">
+                <button class="nav-link {{ 'active' if loop.first }}" id="notify-tab-{{ code }}" data-bs-toggle="tab"
+                        data-bs-target="#notify-pane-{{ code }}" type="button" role="tab">{{ label }}</button>
+            </li>
+            {% endfor %}
+        </ul>
+        <div class="tab-content pt-3">
+            {% for code, label in [('nl', 'Nederlands'), ('fr', 'Français'), ('en', 'English')] %}
+            <div class="tab-pane fade {{ 'show active' if loop.first }}" id="notify-pane-{{ code }}" role="tabpanel">
+                {% set subject_field = form['notify_email_subject_' + code] %}
+                {% set body_field = form['notify_email_body_' + code] %}
+                {% set sms_field = form['notify_sms_body_' + code] %}
+                <div class="mb-3">
+                    {{ subject_field.label(class_="form-label") }}
+                    {{ subject_field(class_="form-control") }}
+                </div>
+                <div class="mb-3">
+                    {{ body_field.label(class_="form-label") }}
+                    {{ body_field(class_="form-control", rows=5) }}
+                </div>
+                <div class="mb-0">
+                    {{ sms_field.label(class_="form-label") }}
+                    {{ sms_field(class_="form-control", rows=2) }}
+                    <div class="form-text">{{ _('Keep it short — this is sent as a text message.') }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary mt-3">{{ _('Save') }}</button>
 </form>
 {% endblock %}

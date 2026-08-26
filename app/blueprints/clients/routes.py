@@ -1,4 +1,5 @@
 from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask_babel import gettext as _
 from flask_login import login_required
 
 from app.blueprints.clients.forms import ClientForm
@@ -31,7 +32,7 @@ def create():
         form.populate_obj(client)
         db.session.add(client)
         db.session.commit()
-        flash(f"Client “{client.name}” created.", "success")
+        flash(_("Client “%(name)s” created.", name=client.name), "success")
         return redirect(url_for("clients.view", client_id=client.id))
     return render_template("clients/form.html", form=form, client=None)
 
@@ -51,6 +52,6 @@ def edit(client_id):
     if form.validate_on_submit():
         form.populate_obj(client)
         db.session.commit()
-        flash(f"Client “{client.name}” updated.", "success")
+        flash(_("Client “%(name)s” updated.", name=client.name), "success")
         return redirect(url_for("clients.view", client_id=client.id))
     return render_template("clients/form.html", form=form, client=client)

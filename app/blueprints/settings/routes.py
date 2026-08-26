@@ -1,4 +1,5 @@
 from flask import Blueprint, current_app, flash, redirect, render_template, url_for
+from flask_babel import gettext as _
 
 from app.blueprints.settings.forms import SettingsForm
 from app.constants import ROLE_ADMIN
@@ -25,12 +26,22 @@ def edit():
         settings.portal_show_prices = form.portal_show_prices.data
         settings.company_vat_number = form.company_vat_number.data
         settings.company_iban = form.company_iban.data
+        settings.invoice_number_format = form.invoice_number_format.data
+        settings.notify_email_subject_nl = form.notify_email_subject_nl.data or None
+        settings.notify_email_subject_fr = form.notify_email_subject_fr.data or None
+        settings.notify_email_subject_en = form.notify_email_subject_en.data or None
+        settings.notify_email_body_nl = form.notify_email_body_nl.data or None
+        settings.notify_email_body_fr = form.notify_email_body_fr.data or None
+        settings.notify_email_body_en = form.notify_email_body_en.data or None
+        settings.notify_sms_body_nl = form.notify_sms_body_nl.data or None
+        settings.notify_sms_body_fr = form.notify_sms_body_fr.data or None
+        settings.notify_sms_body_en = form.notify_sms_body_en.data or None
 
         logo_file = form.logo.data
         if logo_file and getattr(logo_file, "filename", None) and allowed_file(logo_file.filename):
             settings.logo_filename = save_logo(logo_file, current_app.config["UPLOAD_FOLDER"])
 
         db.session.commit()
-        flash("Settings updated.", "success")
+        flash(_("Settings updated."), "success")
         return redirect(url_for("settings.edit"))
     return render_template("settings/edit.html", form=form, settings=settings)

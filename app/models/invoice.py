@@ -11,6 +11,12 @@ class Invoice(TimestampMixin, db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     invoice_number = db.Column(db.String(20), unique=True, nullable=False, index=True)
+    # Real columns rather than parsing invoice_number: the display string's
+    # shape depends on the admin-configurable format
+    # (Settings.invoice_number_format), so "next number for this year" has to
+    # come from a query on these, not from splitting an arbitrary string.
+    year = db.Column(db.Integer, nullable=False, index=True)
+    sequence_number = db.Column(db.Integer, nullable=False)
     client_id = db.Column(db.Integer, db.ForeignKey("clients.id"), nullable=False, index=True)
     issue_date = db.Column(db.Date, nullable=False, default=date.today)
     due_date = db.Column(db.Date, nullable=True)
@@ -23,18 +29,25 @@ class Invoice(TimestampMixin, db.Model):
     )
 
     @classmethod
-    def generate_number(cls, year):
-        """Sequential per year, e.g. 2026-0001. Single-writer assumption: fine
-        for one shop's invoicing volume; a genuine concurrent create would hit
-        the unique constraint rather than silently duplicate a number."""
-        prefix = f"{year}-"
-        latest = (
-            cls.query.filter(cls.invoice_number.like(f"{prefix}%"))
-            .order_by(cls.invoice_number.desc())
-            .first()
-        )
-        seq = int(latest.invoice_number.split("-")[1]) + 1 if latest else 1
-        return f"{prefix}{seq:04d}"
+    def generate_number(cls, year, number_format=None):
+        """Sequential per year, e.g. 2026-0001 by default, or whatever shape
+        Settings.invoice_number_format asks for — the sequence itself always
+        comes from the year/sequence_number columns, never by parsing the
+        formatted string, so an admin can change the format at any time
+        without breaking numbering continuity.
+
+        Returns (invoice_number, sequence_number). Caller is responsible for
+        retrying on a unique-constraint collision (see invoices.routes.create)
+        — this is a plain read-then-format, not locked, so a genuine
+        concurrent create can still race."""
+        number_format = number_format or "{year}-{seq:04d}"
+        latest = cls.query.filter_by(year=year).order_by(cls.sequence_number.desc()).first()
+        seq = (latest.sequence_number + 1) if latest else 1
+        try:
+            formatted = number_format.format(year=year, seq=seq)
+        except (KeyError, ValueError, IndexError):
+            formatted = f"{year}-{seq:04d}"
+        return formatted, seq
 
     @property
     def subtotal(self):

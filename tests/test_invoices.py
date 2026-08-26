@@ -48,22 +48,36 @@ def _make_invoiceable_order(client_id, status="picked_up"):
 
 
 def test_generate_number_is_sequential_per_year(app, demo_client):
-    first = Invoice(invoice_number=Invoice.generate_number(2026), client_id=demo_client.id)
+    number, seq = Invoice.generate_number(2026)
+    first = Invoice(invoice_number=number, year=2026, sequence_number=seq, client_id=demo_client.id)
     db.session.add(first)
     db.session.commit()
     assert first.invoice_number == "2026-0001"
 
-    second = Invoice(invoice_number=Invoice.generate_number(2026), client_id=demo_client.id)
+    number, seq = Invoice.generate_number(2026)
+    second = Invoice(invoice_number=number, year=2026, sequence_number=seq, client_id=demo_client.id)
     db.session.add(second)
     db.session.commit()
     assert second.invoice_number == "2026-0002"
 
     # different year restarts the sequence
-    assert Invoice.generate_number(2027) == "2027-0001"
+    assert Invoice.generate_number(2027) == ("2027-0001", 1)
+
+
+def test_generate_number_respects_custom_format(app, demo_client):
+    number, seq = Invoice.generate_number(2026, "INV{year}-{seq:03d}")
+    assert number == "INV2026-001"
+    assert seq == 1
+
+
+def test_generate_number_falls_back_on_malformed_format(app, demo_client):
+    number, seq = Invoice.generate_number(2026, "not a valid {format")
+    assert number == "2026-0001"
+    assert seq == 1
 
 
 def test_invoice_totals_and_vat_breakdown(app, demo_client):
-    invoice = Invoice(invoice_number="2026-0099", client_id=demo_client.id)
+    invoice = Invoice(invoice_number="2026-0099", year=2026, sequence_number=99, client_id=demo_client.id)
     db.session.add(invoice)
     db.session.flush()
     db.session.add_all(
@@ -163,7 +177,7 @@ def test_cancelled_orders_are_not_eligible(client, admin_user, login, demo_clien
 
 def test_update_invoice_status(client, admin_user, login, demo_client, app):
     login(admin_user)
-    invoice = Invoice(invoice_number="2026-0050", client_id=demo_client.id)
+    invoice = Invoice(invoice_number="2026-0050", year=2026, sequence_number=50, client_id=demo_client.id)
     db.session.add(invoice)
     db.session.commit()
 
@@ -177,7 +191,7 @@ def test_update_invoice_status(client, admin_user, login, demo_client, app):
 
 def test_invoice_pdf_returns_a_real_pdf(client, admin_user, login, demo_client, app):
     login(admin_user)
-    invoice = Invoice(invoice_number="2026-0051", client_id=demo_client.id)
+    invoice = Invoice(invoice_number="2026-0051", year=2026, sequence_number=51, client_id=demo_client.id)
     db.session.add(invoice)
     db.session.flush()
     db.session.add(
@@ -193,7 +207,7 @@ def test_invoice_pdf_returns_a_real_pdf(client, admin_user, login, demo_client, 
 
 def test_invoice_csv_export(client, admin_user, login, demo_client, app):
     login(admin_user)
-    invoice = Invoice(invoice_number="2026-0052", client_id=demo_client.id)
+    invoice = Invoice(invoice_number="2026-0052", year=2026, sequence_number=52, client_id=demo_client.id)
     db.session.add(invoice)
     db.session.commit()
 
@@ -201,6 +215,37 @@ def test_invoice_csv_export(client, admin_user, login, demo_client, app):
     assert resp.status_code == 200
     assert resp.content_type.startswith("text/csv")
     assert b"2026-0052" in resp.data
+
+
+def test_create_invoice_retries_on_number_collision(client, admin_user, login, demo_client, app):
+    """Simulates a race — generate_number hands out an already-taken number
+    on the first attempt (as two concurrent requests could) — create() should
+    retry with a fresh number instead of 500ing on the unique constraint."""
+    from unittest.mock import patch
+
+    login(admin_user)
+    order = _make_invoiceable_order(demo_client.id)
+
+    year = date.today().year
+    collider = Invoice(invoice_number=f"{year}-0001", year=year, sequence_number=1, client_id=demo_client.id)
+    db.session.add(collider)
+    db.session.commit()
+
+    with patch(
+        "app.blueprints.invoices.routes.Invoice.generate_number",
+        side_effect=[(f"{year}-0001", 1), (f"{year}-0002", 2)],
+    ):
+        resp = client.post(
+            "/invoices/new",
+            data={"client_id": demo_client.id, "order_ids": str(order.id), "due_date": ""},
+            follow_redirects=True,
+        )
+    assert resp.status_code == 200
+
+    updated_order = db.session.get(Order, order.id)
+    assert updated_order.invoice_id is not None
+    invoice = db.session.get(Invoice, updated_order.invoice_id)
+    assert invoice.invoice_number == f"{year}-0002"
 
 
 def test_invoice_list_filters_by_status_and_search(client, admin_user, login, demo_client, app):
@@ -211,8 +256,8 @@ def test_invoice_list_filters_by_status_and_search(client, admin_user, login, de
     db.session.add(other_client)
     db.session.flush()
 
-    draft = Invoice(invoice_number="2026-0060", client_id=demo_client.id, status="draft")
-    paid = Invoice(invoice_number="2026-0061", client_id=other_client.id, status="paid")
+    draft = Invoice(invoice_number="2026-0060", year=2026, sequence_number=60, client_id=demo_client.id, status="draft")
+    paid = Invoice(invoice_number="2026-0061", year=2026, sequence_number=61, client_id=other_client.id, status="paid")
     db.session.add_all([draft, paid])
     db.session.commit()
 
@@ -244,6 +289,7 @@ def test_settings_logo_upload_and_pdf_embed(client, admin_user, login, app):
         data={
             "daily_capacity_minutes": "240",
             "default_low_stock_threshold": "5",
+            "invoice_number_format": "{year}-{seq:04d}",
             "portal_show_prices": "y",
             "logo": (buf, "logo.png"),
         },

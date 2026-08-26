@@ -4,11 +4,11 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
     <div>
-        <a href="{{ url_for('orders.list_orders') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> Back to orders</a>
+        <a href="{{ url_for('orders.list_orders') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ _('Back to orders') }}</a>
         <h1 class="h3 fw-bold mt-1 mb-1">
             {{ order.code }}
-            {% if order.express %}<span class="badge-soft badge-soft-warning"><i class="bi bi-lightning-charge"></i> Express</span>{% endif %}
-            {% if order.is_overdue %}<span class="badge-soft badge-soft-danger">Overdue</span>{% endif %}
+            {% if order.express %}<span class="badge-soft badge-soft-warning"><i class="bi bi-lightning-charge"></i> {{ _('Express') }}</span>{% endif %}
+            {% if order.is_overdue %}<span class="badge-soft badge-soft-danger">{{ _('Overdue') }}</span>{% endif %}
             {% if order.invoice_id and current_user.is_admin %}
             <a href="{{ url_for('invoices.view', invoice_id=order.invoice_id) }}" class="badge-soft badge-soft-primary">
                 <i class="bi bi-receipt"></i> {{ order.invoice.invoice_number }}
@@ -17,20 +17,20 @@
         </h1>
         <p class="mb-0">
             <a href="{{ url_for('clients.view', client_id=order.client.id) }}">{{ order.client.name }}</a>
-            &middot; Intake {{ order.intake_date.strftime('%d/%m/%Y') }}
-            &middot; Promised {{ order.promised_date.strftime('%d/%m/%Y') if order.promised_date else 'not set' }}
+            &middot; {{ _('Intake %(date)s', date=order.intake_date.strftime('%d/%m/%Y')) }}
+            &middot; {{ _('Promised %(date)s', date=order.promised_date.strftime('%d/%m/%Y')) if order.promised_date else _('Promised: not set') }}
         </p>
     </div>
     <div class="d-flex gap-2">
         <a href="{{ url_for('orders.receipt', order_id=order.id) }}" class="btn btn-outline-secondary" target="_blank">
-            <i class="bi bi-receipt me-1"></i> Receipt
+            <i class="bi bi-receipt me-1"></i> {{ _('Receipt') }}
         </a>
         <a href="{{ url_for('orders.order_tickets', order_id=order.id) }}" class="btn btn-outline-secondary" target="_blank">
-            <i class="bi bi-printer me-1"></i> Print tickets
+            <i class="bi bi-printer me-1"></i> {{ _('Print tickets') }}
         </a>
         {% if not order.invoice_id and order.status != 'cancelled' and current_user.is_admin %}
         <a href="{{ url_for('invoices.create', client_id=order.client.id) }}" class="btn btn-outline-secondary">
-            <i class="bi bi-plus-lg me-1"></i> Invoice
+            <i class="bi bi-plus-lg me-1"></i> {{ _('Invoice') }}
         </a>
         {% endif %}
     </div>
@@ -41,7 +41,7 @@
         <div class="card-sds p-4">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div>
-                    <div class="eyebrow mb-1">Status</div>
+                    <div class="eyebrow mb-1">{{ _('Status') }}</div>
                     <span class="badge-soft badge-soft-{{ order_status_badge(order.status) }} fs-6">{{ order_status_label(order.status) }}</span>
                 </div>
                 <div class="d-flex gap-2 flex-wrap">
@@ -49,14 +49,14 @@
                     <form method="post" action="{{ url_for('orders.update_status', order_id=order.id) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="status" value="{{ next_status }}">
-                        <button type="submit" class="btn btn-primary btn-sm">Mark as {{ order_status_label(next_status) }}</button>
+                        <button type="submit" class="btn btn-primary btn-sm">{{ _('Mark as %(status)s', status=order_status_label(next_status)) }}</button>
                     </form>
                     {% endif %}
                     {% if order.status not in ('picked_up', 'cancelled') %}
                     <form method="post" action="{{ url_for('orders.update_status', order_id=order.id) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="status" value="cancelled">
-                        <button type="submit" class="btn btn-outline-danger btn-sm">Cancel order</button>
+                        <button type="submit" class="btn btn-outline-danger btn-sm">{{ _('Cancel order') }}</button>
                     </form>
                     {% endif %}
                 </div>
@@ -65,15 +65,15 @@
     </div>
     <div class="col-lg-4">
         <div class="card-sds p-4">
-            <div class="eyebrow mb-1">Payment</div>
+            <div class="eyebrow mb-1">{{ _('Payment') }}</div>
             <form method="post" action="{{ url_for('orders.update_payment_status', order_id=order.id) }}" class="d-flex gap-2">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <select name="payment_status" class="form-select form-select-sm">
                     {% for value, label in [('unpaid','Unpaid'), ('partially_paid','Partially paid'), ('paid','Paid')] %}
-                    <option value="{{ value }}" {{ 'selected' if order.payment_status == value }}>{{ label }}</option>
+                    <option value="{{ value }}" {{ 'selected' if order.payment_status == value }}>{{ payment_status_label(value) }}</option>
                     {% endfor %}
                 </select>
-                <button type="submit" class="btn btn-outline-secondary btn-sm">Update</button>
+                <button type="submit" class="btn btn-outline-secondary btn-sm">{{ _('Update') }}</button>
             </form>
         </div>
     </div>
@@ -83,51 +83,65 @@
 <div class="row g-3 mb-3">
     <div class="col-lg-8">
         <div class="card-sds p-4 h-100">
-            <div class="eyebrow mb-2">Client portal</div>
+            <div class="eyebrow mb-2">{{ _('Client portal') }}</div>
             {% if order.portal_active %}
             {% set portal_url = url_for('portal.view', token=order.portal_token, _external=True) %}
             <div class="d-flex align-items-center gap-2 flex-wrap">
                 <input type="text" id="portal-url-{{ order.id }}" class="form-control form-control-sm" value="{{ portal_url }}" readonly style="max-width: 360px;">
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-copy-target="#portal-url-{{ order.id }}">
-                    <i class="bi bi-clipboard"></i> Copy
+                    <i class="bi bi-clipboard"></i> {{ _('Copy') }}
                 </button>
-                <a href="{{ portal_url }}" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="bi bi-box-arrow-up-right"></i> Open</a>
-                <form method="post" action="{{ url_for('orders.revoke_portal', order_id=order.id) }}" onsubmit="return confirm('Revoke this client\'s tracking link? They will no longer be able to view it.');">
+                <a href="{{ portal_url }}" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="bi bi-box-arrow-up-right"></i> {{ _('Open') }}</a>
+                <form method="post" action="{{ url_for('orders.revoke_portal', order_id=order.id) }}" onsubmit="return confirm('{{ _('Revoke this tracking link? The client will no longer be able to view it.') }}');">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-sm btn-outline-danger">Revoke</button>
+                    <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('Revoke') }}</button>
                 </form>
             </div>
-            <p class="small text-secondary-custom mb-0 mt-2">No login required. Also printed as a QR code on the client receipt.</p>
+            <p class="small text-secondary-custom mb-0 mt-2">{{ _('No login required. Also printed as a QR code on the client receipt.') }}</p>
             {% else %}
-            <p class="small text-secondary-custom mb-2">{{ 'This link has been revoked.' if order.portal_token else 'No tracking link yet.' }}</p>
+            <p class="small text-secondary-custom mb-2">{{ _('This link has been revoked.') if order.portal_token else _('No tracking link yet.') }}</p>
             <form method="post" action="{{ url_for('orders.regenerate_portal', order_id=order.id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn-sm btn-primary">{{ 'Generate new link' if order.portal_token else 'Generate link' }}</button>
+                <button type="submit" class="btn btn-sm btn-primary">{{ _('Generate new link') if order.portal_token else _('Generate link') }}</button>
             </form>
             {% endif %}
         </div>
     </div>
     <div class="col-lg-4">
         <div class="card-sds p-4 h-100">
-            <div class="eyebrow mb-2">Notify client</div>
+            <div class="eyebrow mb-2">{{ _('Notify client') }}</div>
             {% if not order.client.consent_notifications %}
-            <p class="small text-secondary-custom mb-0">{{ order.client.name }} has opted out of notifications.</p>
-            {% elif not order.client.email %}
-            <p class="small text-secondary-custom mb-0">No email address on file for {{ order.client.name }}.</p>
+            <p class="small text-secondary-custom mb-0">{{ _('%(name)s has opted out of notifications.', name=order.client.name) }}</p>
+            {% elif not order.client.email and not order.client.phone %}
+            <p class="small text-secondary-custom mb-0">{{ _('No email address or phone number on file for %(name)s.', name=order.client.name) }}</p>
             {% else %}
-            <form method="post" action="{{ url_for('orders.notify_client', order_id=order.id) }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn-sm btn-outline-primary">
-                    <i class="bi bi-envelope me-1"></i> Email {{ order.client.name }}
-                </button>
-            </form>
+            <div class="d-flex flex-wrap gap-2">
+                {% if order.client.email %}
+                <form method="post" action="{{ url_for('orders.notify_client', order_id=order.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="channel" value="email">
+                    <button type="submit" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-envelope me-1"></i> {{ _('Email') }}
+                    </button>
+                </form>
+                {% endif %}
+                {% if order.client.phone %}
+                <form method="post" action="{{ url_for('orders.notify_client', order_id=order.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="channel" value="sms">
+                    <button type="submit" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-chat-dots me-1"></i> {{ _('SMS') }}
+                    </button>
+                </form>
+                {% endif %}
+            </div>
             {% endif %}
             {% if order.notifications %}
             <ul class="list-unstyled small mb-0 mt-2">
                 {% for log in order.notifications[:3] %}
                 <li class="text-secondary-custom">
                     {{ log.created_at.strftime('%d/%m %H:%M') }} &middot;
-                    <span class="badge-soft badge-soft-{{ 'success' if log.status == 'sent' else 'danger' }}">{{ log.status }}</span>
+                    <span class="badge-soft badge-soft-{{ 'success' if log.status == 'sent' else 'danger' }}">{{ _('sent') if log.status == 'sent' else _('failed') }}</span>
                 </li>
                 {% endfor %}
             </ul>
@@ -143,7 +157,7 @@
             <div class="stat-icon tint-primary"><i class="bi bi-cash"></i></div>
             <div>
                 <div class="stat-value">&euro;{{ "%.2f"|format(order.total) }}</div>
-                <div class="stat-label">Total (incl. VAT &euro;{{ "%.2f"|format(order.vat_total) }})</div>
+                <div class="stat-label">{{ _('Total (incl. VAT €%(vat)s)', vat=("%.2f"|format(order.vat_total))) }}</div>
             </div>
         </div>
     </div>
@@ -152,7 +166,7 @@
             <div class="stat-icon tint-accent"><i class="bi bi-stopwatch"></i></div>
             <div>
                 <div class="stat-value">{{ order.total_estimated_minutes }}</div>
-                <div class="stat-label">Estimated minutes</div>
+                <div class="stat-label">{{ _('Estimated minutes') }}</div>
             </div>
         </div>
     </div>
@@ -161,7 +175,7 @@
             <div class="stat-icon tint-info"><i class="bi bi-bag"></i></div>
             <div>
                 <div class="stat-value">{{ order.garments|length }}</div>
-                <div class="stat-label">Garment{{ '' if order.garments|length == 1 else 's' }}</div>
+                <div class="stat-label">{{ _('Garment(s)') }}</div>
             </div>
         </div>
     </div>
@@ -169,15 +183,15 @@
 
 {% if order.internal_notes %}
 <div class="card-sds p-3 mb-4">
-    <div class="eyebrow mb-1">Internal notes</div>
+    <div class="eyebrow mb-1">{{ _('Internal notes') }}</div>
     <p class="mb-0" style="white-space: pre-wrap;">{{ order.internal_notes }}</p>
 </div>
 {% endif %}
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2 class="h5 fw-bold mb-0">Garments</h2>
+    <h2 class="h5 fw-bold mb-0">{{ _('Garments') }}</h2>
     <a href="{{ url_for('orders.create_garment', order_id=order.id) }}" class="btn btn-primary btn-sm">
-        <i class="bi bi-plus-lg me-1"></i> Add garment
+        <i class="bi bi-plus-lg me-1"></i> {{ _('Add garment') }}
     </a>
 </div>
 
@@ -185,9 +199,9 @@
 <div class="card-sds">
     <div class="empty-state">
         <img src="{{ url_for('static', filename='images/empty-state.svg') }}" alt="" width="140" height="105">
-        <h2 class="h5">No garments yet</h2>
-        <p class="mb-3">Add the first garment to start building this order.</p>
-        <a href="{{ url_for('orders.create_garment', order_id=order.id) }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> Add garment</a>
+        <h2 class="h5">{{ _('No garments yet') }}</h2>
+        <p class="mb-3">{{ _('Add the first garment to start building this order.') }}</p>
+        <a href="{{ url_for('orders.create_garment', order_id=order.id) }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> {{ _('Add garment') }}</a>
     </div>
 </div>
 {% endif %}
@@ -204,12 +218,12 @@
         </div>
         <div class="d-flex gap-2">
             <a href="{{ url_for('orders.garment_ticket', order_id=order.id, garment_id=garment.id) }}" class="btn btn-sm btn-outline-secondary" target="_blank">
-                <i class="bi bi-tag"></i> Ticket
+                <i class="bi bi-tag"></i> {{ _('Ticket') }}
             </a>
-            <a href="{{ url_for('orders.edit_garment', order_id=order.id, garment_id=garment.id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
-            <form method="post" action="{{ url_for('orders.delete_garment', order_id=order.id, garment_id=garment.id) }}" onsubmit="return confirm('Remove this garment and all its alterations?');">
+            <a href="{{ url_for('orders.edit_garment', order_id=order.id, garment_id=garment.id) }}" class="btn btn-sm btn-outline-secondary">{{ _('Edit') }}</a>
+            <form method="post" action="{{ url_for('orders.delete_garment', order_id=order.id, garment_id=garment.id) }}" onsubmit="return confirm('{{ _('Remove this garment and all its alterations?') }}');">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('Remove') }}</button>
             </form>
         </div>
     </div>
@@ -229,12 +243,12 @@
         <table class="table table-sds mb-0">
             <thead>
                 <tr>
-                    <th>Alteration</th>
-                    <th>Qty</th>
-                    <th>Unit price</th>
-                    <th>VAT</th>
-                    <th class="text-end">Total</th>
-                    <th class="text-end">Actions</th>
+                    <th>{{ _('Alteration') }}</th>
+                    <th>{{ _('Qty') }}</th>
+                    <th>{{ _('Unit price') }}</th>
+                    <th>{{ _('VAT') }}</th>
+                    <th class="text-end">{{ _('Total') }}</th>
+                    <th class="text-end">{{ _('Actions') }}</th>
                 </tr>
             </thead>
             <tbody>
@@ -250,10 +264,10 @@
                     <td>{{ "%.0f"|format(line.vat_rate) }}%</td>
                     <td class="text-end">&euro;{{ "%.2f"|format(line.line_total_with_vat) }}</td>
                     <td class="text-end">
-                        <a href="{{ url_for('orders.edit_line', order_id=order.id, garment_id=garment.id, line_id=line.id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                        <a href="{{ url_for('orders.edit_line', order_id=order.id, garment_id=garment.id, line_id=line.id) }}" class="btn btn-sm btn-outline-secondary">{{ _('Edit') }}</a>
                         <form method="post" action="{{ url_for('orders.delete_line', order_id=order.id, garment_id=garment.id, line_id=line.id) }}" class="d-inline">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                            <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('Remove') }}</button>
                         </form>
                     </td>
                 </tr>
@@ -267,9 +281,9 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="row g-2 align-items-end">
             <div class="col-md-3">
-                <label class="form-label small mb-1">Alteration</label>
+                <label class="form-label small mb-1">{{ _('Alteration') }}</label>
                 <select name="catalog_item_id" class="form-select form-select-sm" data-role="pricing_select">
-                    <option value="">&mdash; Custom line &mdash;</option>
+                    <option value="">&mdash; {{ _('Custom line') }} &mdash;</option>
                     {% for category, items in catalog_items|groupby('category') %}
                     <optgroup label="{{ category_label(category) }}">
                         {% for item in items %}
@@ -280,9 +294,9 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <label class="form-label small mb-1">Material</label>
+                <label class="form-label small mb-1">{{ _('Material') }}</label>
                 <select name="inventory_item_id" class="form-select form-select-sm" data-role="pricing_select">
-                    <option value="">&mdash; Custom line &mdash;</option>
+                    <option value="">&mdash; {{ _('Custom line') }} &mdash;</option>
                     {% for category, items in inventory_items|groupby('category') %}
                     <optgroup label="{{ inventory_category_label(category) }}">
                         {% for item in items %}
@@ -293,19 +307,19 @@
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="form-label small mb-1">Description</label>
+                <label class="form-label small mb-1">{{ _('Description') }}</label>
                 <input type="text" name="description" class="form-control form-control-sm" data-role="description" required>
             </div>
             <div class="col-md-1">
-                <label class="form-label small mb-1">Qty</label>
+                <label class="form-label small mb-1">{{ _('Qty') }}</label>
                 <input type="number" name="quantity" class="form-control form-control-sm" value="1" min="1" required>
             </div>
             <div class="col-md-2">
-                <label class="form-label small mb-1">Price (&euro;)</label>
+                <label class="form-label small mb-1">{{ _('Price (€)') }}</label>
                 <input type="number" name="unit_price" class="form-control form-control-sm" data-role="unit_price" step="0.01" min="0" required>
             </div>
             <div class="col-md-1">
-                <label class="form-label small mb-1">VAT %</label>
+                <label class="form-label small mb-1">{{ _('VAT %%') }}</label>
                 <input type="number" name="vat_rate" class="form-control form-control-sm" data-role="vat_rate" step="0.01" min="0" max="100" value="21">
             </div>
             <div class="col-md-12 col-lg-1">

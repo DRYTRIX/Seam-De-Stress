@@ -71,6 +71,7 @@ def _register_blueprints(app):
     from app.blueprints.planning import bp as planning_bp
     from app.blueprints.portal import bp as portal_bp
     from app.blueprints.settings import bp as settings_bp
+    from app.blueprints.users import bp as users_bp
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
@@ -82,6 +83,7 @@ def _register_blueprints(app):
     app.register_blueprint(settings_bp)
     app.register_blueprint(portal_bp)
     app.register_blueprint(invoices_bp)
+    app.register_blueprint(users_bp)
 
 
 def _register_error_handlers(app):

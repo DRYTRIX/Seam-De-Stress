@@ -4,20 +4,20 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
     <div>
-        <a href="{{ url_for('clients.list_clients') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> Back to clients</a>
+        <a href="{{ url_for('clients.list_clients') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ _('Back to clients') }}</a>
         <h1 class="h3 fw-bold mt-1 mb-0">{{ client.name }}</h1>
     </div>
     <div class="d-flex gap-2">
         <a href="{{ url_for('orders.create', client_id=client.id) }}" class="btn btn-primary">
-            <i class="bi bi-plus-lg me-1"></i> New order
+            <i class="bi bi-plus-lg me-1"></i> {{ _('New order') }}
         </a>
         {% if current_user.is_admin %}
         <a href="{{ url_for('invoices.create', client_id=client.id) }}" class="btn btn-outline-secondary">
-            <i class="bi bi-receipt me-1"></i> New invoice
+            <i class="bi bi-receipt me-1"></i> {{ _('New invoice') }}
         </a>
         {% endif %}
         <a href="{{ url_for('clients.edit', client_id=client.id) }}" class="btn btn-outline-secondary">
-            <i class="bi bi-pencil me-1"></i> Edit
+            <i class="bi bi-pencil me-1"></i> {{ _('Edit') }}
         </a>
     </div>
 </div>
@@ -25,22 +25,22 @@
 <div class="row g-3">
     <div class="col-lg-5">
         <div class="card-sds p-4">
-            <div class="eyebrow mb-3">Contact details</div>
+            <div class="eyebrow mb-3">{{ _('Contact details') }}</div>
             <dl class="row mb-0">
-                <dt class="col-5 text-secondary-custom fw-normal">Phone</dt>
+                <dt class="col-5 text-secondary-custom fw-normal">{{ _('Phone') }}</dt>
                 <dd class="col-7">{{ client.phone or '—' }}</dd>
-                <dt class="col-5 text-secondary-custom fw-normal">Email</dt>
+                <dt class="col-5 text-secondary-custom fw-normal">{{ _('Email') }}</dt>
                 <dd class="col-7">{{ client.email or '—' }}</dd>
-                <dt class="col-5 text-secondary-custom fw-normal">Address</dt>
+                <dt class="col-5 text-secondary-custom fw-normal">{{ _('Address') }}</dt>
                 <dd class="col-7">{{ client.address or '—' }}</dd>
-                <dt class="col-5 text-secondary-custom fw-normal">Language</dt>
+                <dt class="col-5 text-secondary-custom fw-normal">{{ _('Language') }}</dt>
                 <dd class="col-7 text-uppercase">{{ client.preferred_language }}</dd>
-                <dt class="col-5 text-secondary-custom fw-normal">Notifications</dt>
+                <dt class="col-5 text-secondary-custom fw-normal">{{ _('Notifications') }}</dt>
                 <dd class="col-7">
                     {% if client.consent_notifications %}
-                        <span class="badge-soft badge-soft-success">Opted in</span>
+                        <span class="badge-soft badge-soft-success">{{ _('Opted in') }}</span>
                     {% else %}
-                        <span class="badge-soft badge-soft-secondary">Opted out</span>
+                        <span class="badge-soft badge-soft-secondary">{{ _('Opted out') }}</span>
                     {% endif %}
                 </dd>
             </dl>
@@ -48,7 +48,7 @@
 
         {% if client.notes %}
         <div class="card-sds p-4 mt-3">
-            <div class="eyebrow mb-2">Notes</div>
+            <div class="eyebrow mb-2">{{ _('Notes') }}</div>
             <p class="mb-0" style="white-space: pre-wrap;">{{ client.notes }}</p>
         </div>
         {% endif %}
@@ -60,18 +60,18 @@
             <div class="stat-icon tint-primary"><i class="bi bi-cash"></i></div>
             <div>
                 <div class="stat-value">&euro;{{ "%.2f"|format(client.orders|rejectattr('status', 'equalto', 'cancelled')|sum(attribute='total')) }}</div>
-                <div class="stat-label">Lifetime spend ({{ client.orders|length }} order{{ '' if client.orders|length == 1 else 's' }})</div>
+                <div class="stat-label">{{ _('Lifetime spend (%(count)s order(s))', count=client.orders|length) }}</div>
             </div>
         </div>
         <div class="table-responsive">
             <table class="table table-sds mb-0">
                 <thead>
                     <tr>
-                        <th>Order</th>
-                        <th>Intake</th>
-                        <th>Status</th>
-                        <th>Payment</th>
-                        <th class="text-end">Total</th>
+                        <th>{{ _('Order') }}</th>
+                        <th>{{ _('Intake') }}</th>
+                        <th>{{ _('Status') }}</th>
+                        <th>{{ _('Payment') }}</th>
+                        <th class="text-end">{{ _('Total') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -91,9 +91,9 @@
         <div class="card-sds">
             <div class="empty-state">
                 <img src="{{ url_for('static', filename='images/empty-state.svg') }}" alt="" width="140" height="105">
-                <h2 class="h5">No orders yet</h2>
-                <p class="mb-3">Start an intake for {{ client.name }} to see their history here.</p>
-                <a href="{{ url_for('orders.create', client_id=client.id) }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> New order</a>
+                <h2 class="h5">{{ _('No orders yet') }}</h2>
+                <p class="mb-3">{{ _('Start an intake for %(name)s to see their history here.', name=client.name) }}</p>
+                <a href="{{ url_for('orders.create', client_id=client.id) }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> {{ _('New order') }}</a>
             </div>
         </div>
         {% endif %}

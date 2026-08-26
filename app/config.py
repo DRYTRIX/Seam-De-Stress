@@ -81,6 +81,12 @@ class Config:
     SMTP_USE_TLS = _bool(os.environ.get("SMTP_USE_TLS"), default=True)
     SMTP_FROM_ADDRESS = os.environ.get("SMTP_FROM_ADDRESS", "")
 
+    # Notifications (SMS via Twilio) — empty TWILIO_ACCOUNT_SID means "not
+    # configured", same signal convention as SMTP_HOST above.
+    TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "")
+    TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")
+    TWILIO_FROM_NUMBER = os.environ.get("TWILIO_FROM_NUMBER", "")
+
 
 class DevelopmentConfig(Config):
     DEBUG = True

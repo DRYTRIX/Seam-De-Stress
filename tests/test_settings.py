@@ -29,8 +29,78 @@ def test_admin_can_update_daily_capacity(client, admin_user, login, app):
     login(admin_user)
     resp = client.post(
         "/settings/",
-        data={"daily_capacity_minutes": "300", "default_low_stock_threshold": "5"},
+        data={
+            "daily_capacity_minutes": "300",
+            "default_low_stock_threshold": "5",
+            "invoice_number_format": "{year}-{seq:04d}",
+        },
         follow_redirects=True,
     )
     assert resp.status_code == 200
     assert Settings.get_solo().daily_capacity_minutes == 300
+
+
+def test_admin_can_set_custom_invoice_number_format(client, admin_user, login, app):
+    login(admin_user)
+    resp = client.post(
+        "/settings/",
+        data={
+            "daily_capacity_minutes": "240",
+            "default_low_stock_threshold": "5",
+            "invoice_number_format": "INV-{year}-{seq:03d}",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert Settings.get_solo().invoice_number_format == "INV-{year}-{seq:03d}"
+
+
+def test_invoice_number_format_requires_seq_placeholder(client, admin_user, login, app):
+    login(admin_user)
+    resp = client.post(
+        "/settings/",
+        data={
+            "daily_capacity_minutes": "240",
+            "default_low_stock_threshold": "5",
+            "invoice_number_format": "{year}-only",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert Settings.get_solo().invoice_number_format != "{year}-only"
+
+
+def test_invoice_number_format_rejects_malformed_string(client, admin_user, login, app):
+    login(admin_user)
+    resp = client.post(
+        "/settings/",
+        data={
+            "daily_capacity_minutes": "240",
+            "default_low_stock_threshold": "5",
+            "invoice_number_format": "{seq bad",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert Settings.get_solo().invoice_number_format != "{seq bad"
+
+
+def test_admin_can_set_notification_template_overrides(client, admin_user, login, app):
+    login(admin_user)
+    resp = client.post(
+        "/settings/",
+        data={
+            "daily_capacity_minutes": "240",
+            "default_low_stock_threshold": "5",
+            "invoice_number_format": "{year}-{seq:04d}",
+            "notify_email_subject_en": "Custom subject {order_code}",
+            "notify_email_body_en": "Custom body {client_name}",
+            "notify_sms_body_en": "Custom sms {order_code}",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    settings = Settings.get_solo()
+    assert settings.notify_email_subject_en == "Custom subject {order_code}"
+    assert settings.notify_email_body_en == "Custom body {client_name}"
+    assert settings.notify_sms_body_en == "Custom sms {order_code}"

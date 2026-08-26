@@ -6,16 +6,24 @@ from flask import (
     current_app,
     flash,
     g,
+    jsonify,
     redirect,
     render_template,
     request,
     url_for,
 )
+from flask_babel import gettext as _
 from flask_login import current_user, login_required
 from sqlalchemy import func
 
 from app.blueprints.orders.forms import GarmentForm, OrderForm, OrderLineForm
-from app.constants import ORDER_STATUSES, PAYMENT_STATUSES, next_order_status
+from app.constants import (
+    ORDER_STATUS_CANCELLED,
+    ORDER_STATUS_PICKED_UP,
+    ORDER_STATUSES,
+    PAYMENT_STATUSES,
+    next_order_status,
+)
 from app.extensions import db
 from app.models.catalog import ServiceCatalogItem
 from app.models.client import Client
@@ -124,7 +132,7 @@ def create():
             OrderStatusLog(order_id=order.id, user_id=current_user.id, from_status=None, to_status=order.status)
         )
         db.session.commit()
-        flash(f"Order {order.code} created — add garments below.", "success")
+        flash(_("Order %(code)s created — add garments below.", code=order.code), "success")
         return redirect(url_for("orders.view", order_id=order.id))
 
     settings = Settings.get_solo()
@@ -164,8 +172,32 @@ def update_status(order_id):
         )
         order.status = new_status
         db.session.commit()
-        flash(f"Order {order.code} marked as {dict(ORDER_STATUSES)[new_status]}.", "success")
+        flash(
+            _("Order %(code)s marked as %(status)s.", code=order.code, status=dict(ORDER_STATUSES)[new_status]),
+            "success",
+        )
     return redirect(url_for("orders.view", order_id=order.id))
+
+
+@bp.route("/<int:order_id>/reschedule", methods=["POST"])
+@login_required
+def reschedule(order_id):
+    """Drag-and-drop target from the Planning calendar — a JSON endpoint,
+    unlike every other mutating route in this app, since the calendar reloads
+    the page itself on success rather than following a redirect."""
+    order = db.get_or_404(Order, order_id)
+    if order.status in (ORDER_STATUS_CANCELLED, ORDER_STATUS_PICKED_UP):
+        return jsonify(error=_("This order can no longer be rescheduled.")), 400
+
+    payload = request.get_json(silent=True) or {}
+    try:
+        new_date = date.fromisoformat(payload.get("promised_date", ""))
+    except ValueError:
+        return jsonify(error=_("Invalid date.")), 400
+
+    order.promised_date = new_date
+    db.session.commit()
+    return jsonify(ok=True)
 
 
 @bp.route("/<int:order_id>/payment-status", methods=["POST"])
@@ -177,7 +209,7 @@ def update_payment_status(order_id):
         abort(400)
     order.payment_status = new_status
     db.session.commit()
-    flash(f"Payment status updated to {dict(PAYMENT_STATUSES)[new_status]}.", "info")
+    flash(_("Payment status updated to %(status)s.", status=dict(PAYMENT_STATUSES)[new_status]), "info")
     return redirect(url_for("orders.view", order_id=order.id))
 
 
@@ -199,7 +231,7 @@ def create_garment(order_id):
         db.session.flush()
         _attach_photo_if_present(form, garment)
         db.session.commit()
-        flash("Garment added.", "success")
+        flash(_("Garment added."), "success")
         return redirect(url_for("orders.view", order_id=order.id))
     return render_template("orders/garment_form.html", form=form, order=order, garment=None)
 
@@ -217,7 +249,7 @@ def edit_garment(order_id, garment_id):
         garment.measurements_notes = form.measurements_notes.data
         _attach_photo_if_present(form, garment)
         db.session.commit()
-        flash("Garment updated.", "success")
+        flash(_("Garment updated."), "success")
         return redirect(url_for("orders.view", order_id=order.id))
     return render_template("orders/garment_form.html", form=form, order=order, garment=garment)
 
@@ -239,7 +271,7 @@ def delete_garment(order_id, garment_id):
         delete_garment_photo_files(photo, current_app.config["UPLOAD_FOLDER"])
     db.session.delete(garment)
     db.session.commit()
-    flash("Garment removed.", "info")
+    flash(_("Garment removed."), "info")
     return redirect(url_for("orders.view", order_id=order.id))
 
 
@@ -253,7 +285,7 @@ def delete_photo(order_id, garment_id, photo_id):
     delete_garment_photo_files(photo, current_app.config["UPLOAD_FOLDER"])
     db.session.delete(photo)
     db.session.commit()
-    flash("Photo removed.", "info")
+    flash(_("Photo removed."), "info")
     return redirect(url_for("orders.edit_garment", order_id=order.id, garment_id=garment.id))
 
 
@@ -289,11 +321,16 @@ def create_line(order_id, garment_id):
             for item in touched:
                 if item.quantity_on_hand < 0:
                     flash(
-                        f"Warning: “{item.name}” stock is now negative ({item.quantity_on_hand} {item.unit}).",
+                        _(
+                            "Warning: “%(name)s” stock is now negative (%(quantity)s %(unit)s).",
+                            name=item.name,
+                            quantity=item.quantity_on_hand,
+                            unit=item.unit,
+                        ),
                         "warning",
                     )
         db.session.commit()
-        flash("Alteration added.", "success")
+        flash(_("Alteration added."), "success")
     else:
         for field_name, errors in form.errors.items():
             label = getattr(form, field_name).label.text
@@ -340,12 +377,17 @@ def edit_line(order_id, garment_id, line_id):
         for item in touched:
             if item.quantity_on_hand < 0:
                 flash(
-                    f"Warning: “{item.name}” stock is now negative ({item.quantity_on_hand} {item.unit}).",
+                    _(
+                        "Warning: “%(name)s” stock is now negative (%(quantity)s %(unit)s).",
+                        name=item.name,
+                        quantity=item.quantity_on_hand,
+                        unit=item.unit,
+                    ),
                     "warning",
                 )
 
         db.session.commit()
-        flash("Alteration updated.", "success")
+        flash(_("Alteration updated."), "success")
         return redirect(url_for("orders.view", order_id=order.id))
     return render_template(
         "orders/line_form.html",
@@ -376,7 +418,7 @@ def delete_line(order_id, garment_id, line_id):
         )
     db.session.delete(line)
     db.session.commit()
-    flash("Alteration removed.", "info")
+    flash(_("Alteration removed."), "info")
     return redirect(url_for("orders.view", order_id=order.id))
 
 
@@ -416,7 +458,7 @@ def revoke_portal(order_id):
     order = db.get_or_404(Order, order_id)
     order.portal_revoked = True
     db.session.commit()
-    flash("Client portal link revoked.", "info")
+    flash(_("Client portal link revoked."), "info")
     return redirect(url_for("orders.view", order_id=order.id))
 
 
@@ -427,7 +469,7 @@ def regenerate_portal(order_id):
     order.portal_token = generate_portal_token()
     order.portal_revoked = False
     db.session.commit()
-    flash("New client portal link generated — the old one no longer works.", "success")
+    flash(_("New client portal link generated — the old one no longer works."), "success")
     return redirect(url_for("orders.view", order_id=order.id))
 
 
@@ -436,14 +478,29 @@ def regenerate_portal(order_id):
 def notify_client(order_id):
     order = db.get_or_404(Order, order_id)
     client = order.client
+    channel = request.form.get("channel", "email")
+    if channel not in ("email", "sms"):
+        abort(400)
+    recipient_on_file = client.email if channel == "email" else client.phone
+
     if not client.consent_notifications:
-        flash(f"{client.name} has opted out of notifications.", "warning")
-    elif not client.email:
-        flash(f"{client.name} has no email address on file.", "warning")
+        flash(_("%(name)s has opted out of notifications.", name=client.name), "warning")
+    elif not recipient_on_file:
+        flash(
+            _("%(name)s has no email address on file.", name=client.name)
+            if channel == "email"
+            else _("%(name)s has no phone number on file.", name=client.name),
+            "warning",
+        )
     else:
-        log = notify_order_ready(order)
+        log = notify_order_ready(order, channel=channel)
         if log.status == "sent":
-            flash(f"Notified {client.name} by email.", "success")
+            flash(
+                _("Notified %(name)s by email.", name=client.name)
+                if channel == "email"
+                else _("Notified %(name)s by SMS.", name=client.name),
+                "success",
+            )
         else:
-            flash(f"Could not send the notification: {log.error_message}", "danger")
+            flash(_("Could not send the notification: %(error)s", error=log.error_message), "danger")
     return redirect(url_for("orders.view", order_id=order.id))

@@ -1,26 +1,26 @@
 {% extends "base.html" %}
-{% block title %}Inventory - {{ app_name }}{% endblock %}
+{% block title %}{{ _('Inventory') }} - {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
     <div>
-        <h1 class="h3 fw-bold mb-1">Inventory</h1>
-        <p class="text-secondary-custom mb-0">{{ items|length }} item{{ '' if items|length == 1 else 's' }}</p>
+        <h1 class="h3 fw-bold mb-1">{{ _('Inventory') }}</h1>
+        <p class="text-secondary-custom mb-0">{{ _('%(count)s item(s)', count=items|length) }}</p>
     </div>
     {% if current_user.is_admin %}
     <a href="{{ url_for('inventory.create') }}" class="btn btn-primary">
-        <i class="bi bi-plus-lg me-1"></i> New material
+        <i class="bi bi-plus-lg me-1"></i> {{ _('New material') }}
     </a>
     {% endif %}
 </div>
 
 <div class="d-flex flex-wrap gap-2 mb-3">
-    <a href="{{ url_for('inventory.list_items') }}" class="badge-soft {{ 'badge-soft-primary' if not selected_category and not low_only else 'badge-soft-secondary' }}">All</a>
+    <a href="{{ url_for('inventory.list_items') }}" class="badge-soft {{ 'badge-soft-primary' if not selected_category and not low_only else 'badge-soft-secondary' }}">{{ _('All') }}</a>
     {% for value, label in categories %}
     <a href="{{ url_for('inventory.list_items', category=value, low_stock='1' if low_only else none) }}" class="badge-soft {{ 'badge-soft-primary' if selected_category == value else 'badge-soft-secondary' }}">{{ inventory_category_label(value) }}</a>
     {% endfor %}
     <a href="{{ url_for('inventory.list_items', category=selected_category, low_stock='1' if not low_only else none) }}" class="badge-soft {{ 'badge-soft-danger' if low_only else 'badge-soft-secondary' }}">
-        <i class="bi bi-exclamation-triangle"></i> Low stock
+        <i class="bi bi-exclamation-triangle"></i> {{ _('Low stock') }}
     </a>
 </div>
 
@@ -29,13 +29,13 @@
     <table class="table table-sds mb-0">
         <thead>
             <tr>
-                <th>Name</th>
-                <th>Category</th>
-                <th>Unit price</th>
-                <th>VAT</th>
-                <th>On hand</th>
-                <th>Status</th>
-                {% if current_user.is_admin %}<th class="text-end">Actions</th>{% endif %}
+                <th>{{ _('Name') }}</th>
+                <th>{{ _('Category') }}</th>
+                <th>{{ _('Unit price') }}</th>
+                <th>{{ _('VAT') }}</th>
+                <th>{{ _('On hand') }}</th>
+                <th>{{ _('Status') }}</th>
+                {% if current_user.is_admin %}<th class="text-end">{{ _('Actions') }}</th>{% endif %}
             </tr>
         </thead>
         <tbody>
@@ -50,23 +50,23 @@
                 <td>{{ "%.0f"|format(item.default_vat_rate) }}%</td>
                 <td>
                     {{ item.quantity_on_hand }} {{ inventory_unit_label(item.unit) }}
-                    {% if item.is_low_stock %}<span class="badge-soft badge-soft-danger ms-1">Low stock</span>{% endif %}
+                    {% if item.is_low_stock %}<span class="badge-soft badge-soft-danger ms-1">{{ _('Low stock') }}</span>{% endif %}
                 </td>
                 <td>
                     {% if item.active %}
-                        <span class="badge-soft badge-soft-success">Active</span>
+                        <span class="badge-soft badge-soft-success">{{ _('Active') }}</span>
                     {% else %}
-                        <span class="badge-soft badge-soft-secondary">Inactive</span>
+                        <span class="badge-soft badge-soft-secondary">{{ _('Inactive') }}</span>
                     {% endif %}
                 </td>
                 {% if current_user.is_admin %}
                 <td class="text-end">
-                    <a href="{{ url_for('inventory.view', item_id=item.id) }}" class="btn btn-sm btn-outline-secondary">Stock</a>
-                    <a href="{{ url_for('inventory.edit', item_id=item.id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                    <a href="{{ url_for('inventory.view', item_id=item.id) }}" class="btn btn-sm btn-outline-secondary">{{ _('Stock') }}</a>
+                    <a href="{{ url_for('inventory.edit', item_id=item.id) }}" class="btn btn-sm btn-outline-secondary">{{ _('Edit') }}</a>
                     <form method="post" action="{{ url_for('inventory.toggle_active', item_id=item.id) }}" class="d-inline">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="category" value="{{ selected_category }}">
-                        <button type="submit" class="btn btn-sm btn-outline-secondary">{{ 'Deactivate' if item.active else 'Activate' }}</button>
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">{{ _('Deactivate') if item.active else _('Activate') }}</button>
                     </form>
                 </td>
                 {% endif %}
@@ -79,8 +79,8 @@
 <div class="card-sds">
     <div class="empty-state">
         <img src="{{ url_for('static', filename='images/empty-state.svg') }}" alt="" width="140" height="105">
-        <h2 class="h5">No materials{{ ' in this category' if selected_category else '' }}</h2>
-        <p class="mb-0">{{ 'Run `flask seed` to load example materials, or add one manually.' if not selected_category else 'Try a different category.' }}</p>
+        <h2 class="h5">{{ _('No materials') }}{{ (' ' + _('in this category')) if selected_category else '' }}</h2>
+        <p class="mb-0">{{ _('Run `flask seed` to load example materials, or add one manually.') if not selected_category else _('Try a different category.') }}</p>
     </div>
 </div>
 {% endif %}

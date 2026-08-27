@@ -217,6 +217,65 @@ def test_invoice_csv_export(client, admin_user, login, demo_client, app):
     assert b"2026-0052" in resp.data
 
 
+def test_invoice_csv_export_splits_rows_by_vat_rate(client, admin_user, login, demo_client, app):
+    """Bookkeeping export needs turnover broken out per VAT rate (e.g. for a
+    Belgian VAT return), not lumped into one blended total — see the export
+    docstring in invoices/routes.py."""
+    login(admin_user)
+    invoice = Invoice(invoice_number="2026-0060", year=2026, sequence_number=60, client_id=demo_client.id)
+    db.session.add(invoice)
+    db.session.flush()
+    db.session.add_all(
+        [
+            InvoiceLine(invoice_id=invoice.id, description="Repair", quantity=1, unit_price=Decimal("10.00"), vat_rate=Decimal("6.00")),
+            InvoiceLine(invoice_id=invoice.id, description="Alteration", quantity=1, unit_price=Decimal("20.00"), vat_rate=Decimal("21.00")),
+        ]
+    )
+    db.session.commit()
+
+    resp = client.get("/invoices/export.csv")
+    assert resp.status_code == 200
+    rows = resp.data.decode("utf-8").splitlines()
+    matching = [row for row in rows if row.startswith("2026-0060,")]
+    assert len(matching) == 2
+    assert any(",6.00,10.00,0.60,10.60," in row for row in matching)
+    assert any(",21.00,20.00,4.20,24.20," in row for row in matching)
+
+
+def test_invoice_csv_export_filters_by_date_range(client, admin_user, login, demo_client, app):
+    login(admin_user)
+    old = Invoice(
+        invoice_number="2026-0070", year=2026, sequence_number=70, client_id=demo_client.id, issue_date=date(2026, 1, 5)
+    )
+    recent = Invoice(
+        invoice_number="2026-0071", year=2026, sequence_number=71, client_id=demo_client.id, issue_date=date(2026, 6, 15)
+    )
+    db.session.add_all([old, recent])
+    db.session.commit()
+
+    resp = client.get("/invoices/export.csv?start=2026-06-01&end=2026-06-30")
+    assert resp.status_code == 200
+    assert b"2026-0071" in resp.data
+    assert b"2026-0070" not in resp.data
+
+
+def test_invoice_list_filters_by_date_range(client, admin_user, login, demo_client, app):
+    login(admin_user)
+    old = Invoice(
+        invoice_number="2026-0080", year=2026, sequence_number=80, client_id=demo_client.id, issue_date=date(2026, 1, 5)
+    )
+    recent = Invoice(
+        invoice_number="2026-0081", year=2026, sequence_number=81, client_id=demo_client.id, issue_date=date(2026, 6, 15)
+    )
+    db.session.add_all([old, recent])
+    db.session.commit()
+
+    resp = client.get("/invoices/?start=2026-06-01&end=2026-06-30")
+    assert resp.status_code == 200
+    assert b"2026-0081" in resp.data
+    assert b"2026-0080" not in resp.data
+
+
 def test_create_invoice_retries_on_number_collision(client, admin_user, login, demo_client, app):
     """Simulates a race — generate_number hands out an already-taken number
     on the first attempt (as two concurrent requests could) — create() should

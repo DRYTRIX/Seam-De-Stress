@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-08-26 07:22+0200\n"
+"POT-Creation-Date: 2026-08-27 19:50+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,157 +17,157 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: app/__init__.py:40
+#: app/__init__.py:48
 msgid "Please sign in to continue."
 msgstr ""
 
-#: app/__init__.py:120
+#: app/__init__.py:128
 msgid "Hems"
 msgstr ""
 
-#: app/__init__.py:121
+#: app/__init__.py:129
 msgid "Waist & Fit"
 msgstr ""
 
-#: app/__init__.py:122 app/__init__.py:175
+#: app/__init__.py:130 app/__init__.py:183
 msgid "Zippers"
 msgstr ""
 
-#: app/__init__.py:123
+#: app/__init__.py:131
 msgid "Sleeves"
 msgstr ""
 
-#: app/__init__.py:124
+#: app/__init__.py:132
 msgid "Repairs"
 msgstr ""
 
-#: app/__init__.py:125
+#: app/__init__.py:133
 msgid "Curtains & Home Textiles"
 msgstr ""
 
-#: app/__init__.py:126 app/__init__.py:135 app/__init__.py:179
+#: app/__init__.py:134 app/__init__.py:143 app/__init__.py:187
 msgid "Other"
 msgstr ""
 
-#: app/__init__.py:131
+#: app/__init__.py:139
 msgid "Trousers"
 msgstr ""
 
-#: app/__init__.py:132
+#: app/__init__.py:140
 msgid "Dress"
 msgstr ""
 
-#: app/__init__.py:133
+#: app/__init__.py:141
 msgid "Jacket"
 msgstr ""
 
-#: app/__init__.py:134
+#: app/__init__.py:142
 msgid "Curtain"
 msgstr ""
 
-#: app/__init__.py:140
+#: app/__init__.py:148
 msgid "Received"
 msgstr ""
 
-#: app/__init__.py:141 app/templates/main/dashboard.html:28
+#: app/__init__.py:149 app/templates/main/dashboard.html:28
 msgid "In progress"
 msgstr ""
 
-#: app/__init__.py:142
+#: app/__init__.py:150
 msgid "Ready for pickup"
 msgstr ""
 
-#: app/__init__.py:143
+#: app/__init__.py:151
 msgid "Picked up"
 msgstr ""
 
-#: app/__init__.py:144
+#: app/__init__.py:152
 msgid "Cancelled"
 msgstr ""
 
-#: app/__init__.py:152
+#: app/__init__.py:160
 msgid "Unpaid"
 msgstr ""
 
-#: app/__init__.py:153
+#: app/__init__.py:161
 msgid "Partially paid"
 msgstr ""
 
-#: app/__init__.py:154 app/__init__.py:164 app/templates/invoices/list.html:24
+#: app/__init__.py:162 app/__init__.py:172 app/templates/invoices/list.html:24
 msgid "Paid"
 msgstr ""
 
-#: app/__init__.py:162
+#: app/__init__.py:170
 msgid "Draft"
 msgstr ""
 
-#: app/__init__.py:163
+#: app/__init__.py:171
 msgid "Sent"
 msgstr ""
 
-#: app/__init__.py:165 app/templates/main/dashboard.html:37
+#: app/__init__.py:173 app/templates/main/dashboard.html:37
 #: app/templates/main/dashboard.html:58 app/templates/orders/list.html:52
 #: app/templates/orders/view.html:11
 msgid "Overdue"
 msgstr ""
 
-#: app/__init__.py:173
+#: app/__init__.py:181
 msgid "Thread & Yarn"
 msgstr ""
 
-#: app/__init__.py:174
+#: app/__init__.py:182
 msgid "Buttons & Closures"
 msgstr ""
 
-#: app/__init__.py:176
+#: app/__init__.py:184
 msgid "Fabric & Lining"
 msgstr ""
 
-#: app/__init__.py:177
+#: app/__init__.py:185
 msgid "Interfacing & Stabilizers"
 msgstr ""
 
-#: app/__init__.py:178
+#: app/__init__.py:186
 msgid "Notions & Trim"
 msgstr ""
 
-#: app/__init__.py:184
+#: app/__init__.py:192
 msgid "Pieces"
 msgstr ""
 
-#: app/__init__.py:185
+#: app/__init__.py:193
 msgid "Meters"
 msgstr ""
 
-#: app/__init__.py:186
+#: app/__init__.py:194
 msgid "Spool"
 msgstr ""
 
-#: app/__init__.py:187
+#: app/__init__.py:195
 msgid "Roll"
 msgstr ""
 
-#: app/__init__.py:188
+#: app/__init__.py:196
 msgid "Set"
 msgstr ""
 
-#: app/__init__.py:189
+#: app/__init__.py:197
 msgid "Box"
 msgstr ""
 
-#: app/__init__.py:194
+#: app/__init__.py:202
 msgid "Stock received"
 msgstr ""
 
-#: app/__init__.py:195
+#: app/__init__.py:203
 msgid "Used on order"
 msgstr ""
 
-#: app/__init__.py:196
+#: app/__init__.py:204
 msgid "Manual adjustment"
 msgstr ""
 
-#: app/__init__.py:197
+#: app/__init__.py:205
 msgid "Waste / damaged"
 msgstr ""
 
@@ -417,26 +417,26 @@ msgstr ""
 msgid "Due date"
 msgstr ""
 
-#: app/blueprints/invoices/routes.py:81
+#: app/blueprints/invoices/routes.py:101
 msgid "Select at least one order to invoice."
 msgstr ""
 
-#: app/blueprints/invoices/routes.py:110
+#: app/blueprints/invoices/routes.py:130
 msgid "Could not generate a unique invoice number, please try again."
 msgstr ""
 
-#: app/blueprints/invoices/routes.py:127
+#: app/blueprints/invoices/routes.py:147
 #, python-format
 msgid "Invoice %(number)s created."
 msgstr ""
 
-#: app/blueprints/invoices/routes.py:156
+#: app/blueprints/invoices/routes.py:176
 #, python-format
 msgid "Invoice %(number)s marked as %(status)s."
 msgstr ""
 
 #: app/blueprints/orders/forms.py:32 app/templates/invoices/form.html:12
-#: app/templates/invoices/list.html:57 app/templates/orders/list.html:34
+#: app/templates/invoices/list.html:63 app/templates/orders/list.html:34
 msgid "Client"
 msgstr ""
 
@@ -716,7 +716,7 @@ msgid "“%(name)s” is now deactivated."
 msgstr ""
 
 #: app/templates/auth/account.html:2 app/templates/auth/account.html:6
-#: app/templates/partials/topbar.html:20
+#: app/templates/partials/topbar.html:23
 msgid "My account"
 msgstr ""
 
@@ -863,14 +863,14 @@ msgstr ""
 
 #: app/templates/catalog/list.html:34 app/templates/clients/view.html:72
 #: app/templates/inventory/list.html:37 app/templates/invoices/form.html:41
-#: app/templates/invoices/list.html:59 app/templates/invoices/view.html:23
+#: app/templates/invoices/list.html:65 app/templates/invoices/view.html:23
 #: app/templates/orders/list.html:36 app/templates/orders/view.html:44
 #: app/templates/users/list.html:22
 msgid "Status"
 msgstr ""
 
 #: app/templates/catalog/list.html:35 app/templates/clients/list.html:32
-#: app/templates/inventory/list.html:38 app/templates/invoices/list.html:61
+#: app/templates/inventory/list.html:38 app/templates/invoices/list.html:67
 #: app/templates/orders/list.html:39 app/templates/orders/view.html:251
 #: app/templates/users/list.html:24
 msgid "Actions"
@@ -991,7 +991,7 @@ msgstr ""
 
 #: app/templates/clients/view.html:16 app/templates/invoices/form.html:2
 #: app/templates/invoices/form.html:7 app/templates/invoices/list.html:12
-#: app/templates/invoices/list.html:87
+#: app/templates/invoices/list.html:93
 msgid "New invoice"
 msgstr ""
 
@@ -1020,7 +1020,7 @@ msgid "Payment"
 msgstr ""
 
 #: app/templates/clients/view.html:74 app/templates/invoices/form.html:42
-#: app/templates/invoices/list.html:60 app/templates/invoices/pdf.html:69
+#: app/templates/invoices/list.html:66 app/templates/invoices/pdf.html:69
 #: app/templates/invoices/pdf.html:90 app/templates/invoices/view.html:68
 #: app/templates/invoices/view.html:100 app/templates/orders/list.html:38
 #: app/templates/orders/receipt.html:80 app/templates/orders/view.html:250
@@ -1238,36 +1238,44 @@ msgstr ""
 msgid "All statuses"
 msgstr ""
 
-#: app/templates/invoices/list.html:48 app/templates/orders/list.html:24
+#: app/templates/invoices/list.html:48
+msgid "From"
+msgstr ""
+
+#: app/templates/invoices/list.html:51
+msgid "To"
+msgstr ""
+
+#: app/templates/invoices/list.html:54 app/templates/orders/list.html:24
 msgid "Filter"
 msgstr ""
 
-#: app/templates/invoices/list.html:56
+#: app/templates/invoices/list.html:62
 msgid "Number"
 msgstr ""
 
-#: app/templates/invoices/list.html:58
+#: app/templates/invoices/list.html:64
 msgid "Issue date"
 msgstr ""
 
-#: app/templates/invoices/list.html:73 app/templates/orders/list.html:58
+#: app/templates/invoices/list.html:79 app/templates/orders/list.html:58
 #: app/templates/orders/view.html:94
 msgid "Open"
 msgstr ""
 
-#: app/templates/invoices/list.html:84
+#: app/templates/invoices/list.html:90
 msgid "No invoices match your filters"
 msgstr ""
 
-#: app/templates/invoices/list.html:84
+#: app/templates/invoices/list.html:90
 msgid "No invoices yet"
 msgstr ""
 
-#: app/templates/invoices/list.html:85 app/templates/orders/list.html:70
-msgid "Try clearing the search or status filter."
+#: app/templates/invoices/list.html:91
+msgid "Try clearing the search, status, or date filter."
 msgstr ""
 
-#: app/templates/invoices/list.html:85
+#: app/templates/invoices/list.html:91
 msgid "Combine one or more orders into your first invoice."
 msgstr ""
 
@@ -1406,7 +1414,7 @@ msgid "No activity yet."
 msgstr ""
 
 #: app/templates/main/search.html:2 app/templates/main/search.html:6
-#: app/templates/main/search.html:9
+#: app/templates/main/search.html:9 app/templates/partials/topbar.html:10
 msgid "Search"
 msgstr ""
 
@@ -1524,6 +1532,10 @@ msgstr ""
 
 #: app/templates/orders/list.html:69
 msgid "No orders match your filters"
+msgstr ""
+
+#: app/templates/orders/list.html:70
+msgid "Try clearing the search or status filter."
 msgstr ""
 
 #: app/templates/orders/list.html:70
@@ -1744,7 +1756,7 @@ msgstr ""
 msgid "Toggle navigation"
 msgstr ""
 
-#: app/templates/partials/topbar.html:26
+#: app/templates/partials/topbar.html:29
 msgid "Sign out"
 msgstr ""
 

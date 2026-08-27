@@ -1,6 +1,7 @@
 import csv
 import io
 from datetime import date
+from decimal import Decimal
 
 from flask import (
     Blueprint,
@@ -31,6 +32,27 @@ from app.utils.decorators import roles_required
 bp = Blueprint("invoices", __name__, url_prefix="/invoices")
 
 
+def _parse_date(value):
+    try:
+        return date.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def _filtered_invoices(status, q, start, end):
+    query = Invoice.query.join(Client)
+    if status:
+        query = query.filter(Invoice.status == status)
+    if q:
+        like = f"%{q}%"
+        query = query.filter(db.or_(Invoice.invoice_number.ilike(like), Client.name.ilike(like)))
+    if start:
+        query = query.filter(Invoice.issue_date >= start)
+    if end:
+        query = query.filter(Invoice.issue_date <= end)
+    return query
+
+
 def _eligible_orders(client_id):
     return (
         Order.query.filter(
@@ -48,18 +70,16 @@ def _eligible_orders(client_id):
 def list_invoices():
     status = request.args.get("status", "")
     q = request.args.get("q", "").strip()
-    query = Invoice.query.join(Client)
-    if status:
-        query = query.filter(Invoice.status == status)
-    if q:
-        like = f"%{q}%"
-        query = query.filter(db.or_(Invoice.invoice_number.ilike(like), Client.name.ilike(like)))
-    invoices = query.order_by(Invoice.issue_date.desc(), Invoice.id.desc()).all()
+    start = _parse_date(request.args.get("start", ""))
+    end = _parse_date(request.args.get("end", ""))
+    invoices = _filtered_invoices(status, q, start, end).order_by(Invoice.issue_date.desc(), Invoice.id.desc()).all()
     return render_template(
         "invoices/list.html",
         invoices=invoices,
         status=status,
         q=q,
+        start=start,
+        end=end,
         statuses=INVOICE_STATUSES,
         revenue=monthly_revenue(),
     )
@@ -178,23 +198,52 @@ def pdf(invoice_id):
 @bp.route("/export.csv")
 @roles_required(ROLE_ADMIN)
 def export_csv():
-    invoices = Invoice.query.order_by(Invoice.issue_date).all()
+    """One row per (invoice, VAT rate) — a Belgian sales-journal shape, since a
+    single invoice can mix the 6% and 21% catalog VAT rates and a bookkeeping
+    import/entry needs the turnover split by rate, not a single blended total.
+    Accepts the same status/q/start/end filters as the invoice list, so
+    "export what I'm looking at" (e.g. one VAT quarter) works from there."""
+    status = request.args.get("status", "")
+    q = request.args.get("q", "").strip()
+    start = _parse_date(request.args.get("start", ""))
+    end = _parse_date(request.args.get("end", ""))
+    invoices = _filtered_invoices(status, q, start, end).order_by(Invoice.issue_date, Invoice.id).all()
+
     buf = io.StringIO()
     writer = csv.writer(buf)
-    writer.writerow(["Invoice number", "Client", "Issue date", "Due date", "Status", "Subtotal", "VAT", "Total"])
+    writer.writerow(
+        [
+            "Invoice number",
+            "Issue date",
+            "Due date",
+            "Client",
+            "Status",
+            "VAT rate (%)",
+            "Subtotal excl. VAT",
+            "VAT amount",
+            "Total incl. VAT (this rate)",
+            "Invoice total incl. VAT",
+        ]
+    )
     for invoice in invoices:
-        writer.writerow(
-            [
-                invoice.invoice_number,
-                invoice.client.name,
-                invoice.issue_date.isoformat(),
-                invoice.due_date.isoformat() if invoice.due_date else "",
-                invoice.status,
-                invoice.subtotal,
-                invoice.vat_total,
-                invoice.total,
-            ]
-        )
+        # An invoice with no lines yet (e.g. a bare draft) has an empty
+        # vat_breakdown — still emit one row so it isn't silently dropped.
+        breakdown = invoice.vat_breakdown or {None: {"subtotal": Decimal("0.00"), "vat_amount": Decimal("0.00")}}
+        for vat_rate, amounts in breakdown.items():
+            writer.writerow(
+                [
+                    invoice.invoice_number,
+                    invoice.issue_date.isoformat(),
+                    invoice.due_date.isoformat() if invoice.due_date else "",
+                    invoice.client.name,
+                    invoice.status,
+                    vat_rate if vat_rate is not None else "",
+                    amounts["subtotal"],
+                    amounts["vat_amount"],
+                    amounts["subtotal"] + amounts["vat_amount"],
+                    invoice.total,
+                ]
+            )
     return Response(
         buf.getvalue(),
         mimetype="text/csv",

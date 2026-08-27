@@ -8,7 +8,7 @@
         <p class="text-secondary-custom mb-0">{{ _('%(count)s invoice(s)', count=invoices|length) }}</p>
     </div>
     <div class="d-flex gap-2">
-        <a href="{{ url_for('invoices.export_csv') }}" class="btn btn-outline-secondary"><i class="bi bi-download me-1"></i> {{ _('Export CSV') }}</a>
+        <a href="{{ url_for('invoices.export_csv', status=status, q=q, start=start.isoformat() if start else '', end=end.isoformat() if end else '') }}" class="btn btn-outline-secondary"><i class="bi bi-download me-1"></i> {{ _('Export CSV') }}</a>
         <a href="{{ url_for('invoices.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> {{ _('New invoice') }}</a>
     </div>
 </div>
@@ -37,7 +37,7 @@
     </div>
 </div>
 
-<form method="get" class="d-flex gap-2 flex-wrap mb-3">
+<form method="get" class="d-flex gap-2 flex-wrap align-items-center mb-3">
     <input type="search" name="q" class="form-control form-control-sm" placeholder="{{ _('Invoice number or client') }}" value="{{ q }}" style="width: 240px;">
     <select name="status" class="form-select form-select-sm" style="width: 180px;" onchange="this.form.submit()">
         <option value="">{{ _('All statuses') }}</option>
@@ -45,6 +45,12 @@
         <option value="{{ value }}" {{ 'selected' if status == value }}>{{ invoice_status_label(value) }}</option>
         {% endfor %}
     </select>
+    <label class="text-secondary-custom small mb-0">{{ _('From') }}
+        <input type="date" name="start" class="form-control form-control-sm" value="{{ start.isoformat() if start else '' }}">
+    </label>
+    <label class="text-secondary-custom small mb-0">{{ _('To') }}
+        <input type="date" name="end" class="form-control form-control-sm" value="{{ end.isoformat() if end else '' }}">
+    </label>
     <button type="submit" class="btn btn-sm btn-outline-secondary">{{ _('Filter') }}</button>
 </form>
 
@@ -81,9 +87,9 @@
 <div class="card-sds">
     <div class="empty-state">
         <img src="{{ url_for('static', filename='images/empty-state.svg') }}" alt="" width="140" height="105">
-        <h2 class="h5">{{ _('No invoices match your filters') if (q or status) else _('No invoices yet') }}</h2>
-        <p class="mb-3">{{ _('Try clearing the search or status filter.') if (q or status) else _('Combine one or more orders into your first invoice.') }}</p>
-        {% if not q and not status %}
+        <h2 class="h5">{{ _('No invoices match your filters') if (q or status or start or end) else _('No invoices yet') }}</h2>
+        <p class="mb-3">{{ _('Try clearing the search, status, or date filter.') if (q or status or start or end) else _('Combine one or more orders into your first invoice.') }}</p>
+        {% if not q and not status and not start and not end %}
         <a href="{{ url_for('invoices.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> {{ _('New invoice') }}</a>
         {% endif %}
     </div>

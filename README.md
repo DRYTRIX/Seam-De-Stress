@@ -40,12 +40,17 @@ docker compose up -d
 ```
 
 The app is now running at `http://localhost:5000`. Migrations run
-automatically on startup. To create the initial admin user and load a
-realistic demo dataset (clients, a service catalog, orders in every status,
-one invoice):
+automatically on startup. To create the initial admin user:
 
 ```bash
 docker compose exec app flask seed
+```
+
+To also load a realistic demo dataset (a service catalog, inventory,
+clients, orders in every status, one invoice) on top of that, pass `--demo`:
+
+```bash
+docker compose exec app flask seed --demo
 ```
 
 Sign in with the `ADMIN_USERNAME` / `ADMIN_PASSWORD` you set in `.env`
@@ -146,7 +151,7 @@ and adjust. Key variables:
 | `DEFAULT_TIMEZONE` | `Europe/Brussels` | Used for due dates and scheduling. |
 | `DEFAULT_VAT_RATE` | `21` | Belgian standard rate; each catalog item can override it (e.g. 6% for repairs). |
 | `LOGIN_RATE_LIMIT` | `10 per minute` | Login attempts allowed per IP. |
-| `ADMIN_USERNAME` / `ADMIN_PASSWORD` / `ADMIN_EMAIL` / `ADMIN_FULL_NAME` | `admin` / `changeme123` / ... | Initial admin user created by `flask seed`. |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` / `ADMIN_EMAIL` / `ADMIN_FULL_NAME` | `admin` / `changeme123` / ... | Initial admin user created by `flask seed` (with or without `--demo`). |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USERNAME` / `SMTP_PASSWORD` / `SMTP_USE_TLS` / `SMTP_FROM_ADDRESS` | _(empty)_ | Outgoing mail for "your garment is ready" notifications and password resets. Leave `SMTP_HOST` empty to run without email — notify attempts are logged as failed instead of erroring. |
 | `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_FROM_NUMBER` | _(empty)_ | Outgoing SMS for "your garment is ready" notifications, via Twilio's REST API. Leave `TWILIO_ACCOUNT_SID` empty to run without SMS. |
 
@@ -176,7 +181,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 cp env.example .env   # and set DB_DRIVER=sqlite for a dependency-free local DB
 flask db upgrade
-flask seed
+flask seed --demo
 flask run --debug
 ```
 

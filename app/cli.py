@@ -16,14 +16,22 @@ from app.seed_data import CATALOG_SEED, DEMO_CLIENTS, DEMO_ORDERS, INVENTORY_SEE
 
 def register_cli(app):
     @app.cli.command("seed")
-    def seed():
-        """Create demo/admin data so the app is explorable immediately."""
+    @click.option(
+        "--demo",
+        is_flag=True,
+        default=False,
+        help="Also seed demo/mock data: service catalog, inventory, clients, orders, and an invoice.",
+    )
+    def seed(demo):
+        """Create the initial admin user. Pass --demo to also fill the app
+        with example catalog/inventory/client/order data for exploring it."""
         _ensure_admin_user()
-        _ensure_catalog()
-        _ensure_demo_inventory()
-        _ensure_demo_clients()
-        _ensure_demo_orders()
-        _ensure_demo_invoice()
+        if demo:
+            _ensure_catalog()
+            _ensure_demo_inventory()
+            _ensure_demo_clients()
+            _ensure_demo_orders()
+            _ensure_demo_invoice()
         click.echo("Seed complete.")
 
 

@@ -6,8 +6,21 @@ from app.models.order import Order, OrderLine
 from app.models.user import User
 
 
-def test_seed_creates_demo_data(runner, app):
+def test_seed_creates_admin_user_only(runner, app):
     result = runner.invoke(args=["seed"])
+    assert result.exit_code == 0, result.output
+
+    with app.app_context():
+        assert User.query.filter_by(username="admin").count() == 1
+        assert ServiceCatalogItem.query.count() == 0
+        assert InventoryItem.query.count() == 0
+        assert Client.query.count() == 0
+        assert Order.query.count() == 0
+        assert Invoice.query.count() == 0
+
+
+def test_seed_demo_creates_demo_data(runner, app):
+    result = runner.invoke(args=["seed", "--demo"])
     assert result.exit_code == 0, result.output
 
     with app.app_context():
@@ -21,13 +34,13 @@ def test_seed_creates_demo_data(runner, app):
 
 
 def test_seed_is_idempotent(runner, app):
-    runner.invoke(args=["seed"])
+    runner.invoke(args=["seed", "--demo"])
     with app.app_context():
         first_user_count = User.query.count()
         first_client_count = Client.query.count()
         first_order_count = Order.query.count()
 
-    result = runner.invoke(args=["seed"])
+    result = runner.invoke(args=["seed", "--demo"])
     assert result.exit_code == 0
 
     with app.app_context():

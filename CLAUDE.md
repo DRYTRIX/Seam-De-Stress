@@ -62,8 +62,12 @@ decisions and conventions.
   reload: mounts the repo into the container and runs `flask run --debug`
   instead of gunicorn.
 - `flask seed` (CLI command in `app/cli.py`) creates the initial admin user
-  from `ADMIN_*` env vars if one doesn't already exist, and will grow to seed
-  full demo data (clients, catalog, orders) as those modules land.
+  from `ADMIN_*` env vars if one doesn't already exist — that's all it does
+  by default, so a real deployment doesn't get example/mock content mixed
+  into its data. Pass `--demo` (`flask seed --demo`) to additionally load the
+  full demo dataset (service catalog, inventory, clients, orders, an
+  invoice) for exploring the app or for local dev — each `_ensure_*` helper
+  still no-ops if its data already exists, so `--demo` is idempotent too.
 - Image name: `drytrix/seamdestress`.
 - **Versioned releases**: pushing a semver-shaped git tag (`v1.2.3`, matched
   by `.github/workflows/ci.yml`'s `on.push.tags` filter) runs `lint-and-test`

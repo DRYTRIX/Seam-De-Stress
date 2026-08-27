@@ -3,7 +3,7 @@ import os
 from flask import Flask, g, render_template, request
 from flask_login import current_user
 
-from app.config import get_config
+from app.config import DEFAULT_SECRET_KEY, get_config
 from app.extensions import babel, csrf, db, limiter, login_manager, migrate
 
 
@@ -11,6 +11,14 @@ def create_app(config_name=None):
     app = Flask(__name__, instance_relative_config=True)
     config_obj = config_name if isinstance(config_name, type) else get_config(config_name)
     app.config.from_object(config_obj)
+
+    # A production deployment that never set SECRET_KEY would otherwise sign
+    # sessions/CSRF tokens with a value that's public in this repo's source.
+    if not app.debug and not app.testing and app.config["SECRET_KEY"] == DEFAULT_SECRET_KEY:
+        raise RuntimeError(
+            "SECRET_KEY is not set (or is still the insecure default). Set the SECRET_KEY "
+            "environment variable to a long random string before running in production."
+        )
 
     os.makedirs(app.instance_path, exist_ok=True)
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)

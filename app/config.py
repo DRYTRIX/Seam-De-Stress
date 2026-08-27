@@ -2,6 +2,8 @@ import os
 
 from sqlalchemy.pool import StaticPool
 
+DEFAULT_SECRET_KEY = "dev-secret-key-change-me"
+
 
 def _bool(value, default=False):
     if value is None:
@@ -31,7 +33,7 @@ def _database_uri():
 
 
 class Config:
-    SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-key-change-me")
+    SECRET_KEY = os.environ.get("SECRET_KEY", DEFAULT_SECRET_KEY)
 
     SQLALCHEMY_DATABASE_URI = _database_uri()
     SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}

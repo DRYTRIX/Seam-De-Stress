@@ -4,6 +4,10 @@ import uuid
 from PIL import Image, ImageOps
 
 ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
+# Passed to Image.open() so Pillow only parses these formats, regardless of what
+# the uploaded filename claims — Image.open() otherwise sniffs file *content* and
+# will happily decode an unrelated format (e.g. PSD) hidden behind a .jpg name.
+ALLOWED_IMAGE_FORMATS = ["JPEG", "PNG", "WEBP"]
 MAX_DIMENSION = 1600
 THUMBNAIL_SIZE = (400, 400)
 
@@ -24,7 +28,7 @@ def save_garment_photo(file_storage, garment_id, upload_folder):
     filename = f"{unique}.jpg"
     thumbnail_filename = f"{unique}_thumb.jpg"
 
-    with Image.open(file_storage.stream) as img:
+    with Image.open(file_storage.stream, formats=ALLOWED_IMAGE_FORMATS) as img:
         img = ImageOps.exif_transpose(img)
         img = img.convert("RGB")
 
@@ -64,7 +68,7 @@ def save_logo(file_storage, upload_folder):
 
     filename = f"logo.{ext}"
     abs_path = os.path.join(abs_subdir, filename)
-    with Image.open(file_storage.stream) as img:
+    with Image.open(file_storage.stream, formats=ALLOWED_IMAGE_FORMATS) as img:
         img = ImageOps.exif_transpose(img)
         img.thumbnail((LOGO_MAX_DIMENSION, LOGO_MAX_DIMENSION))
         save_kwargs = {"quality": 90} if ext in ("jpg", "jpeg") else {}

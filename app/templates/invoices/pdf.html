@@ -46,7 +46,7 @@
         </div>
         <div class="company">
             <strong>{{ settings.company_name or app_name }}</strong><br>
-            {% if settings.company_address %}{{ settings.company_address|replace('\n', '<br>')|safe }}<br>{% endif %}
+            {% if settings.company_address %}{{ settings.company_address|e|replace('\n', '<br>')|safe }}<br>{% endif %}
             {% if settings.company_phone %}{{ settings.company_phone }}<br>{% endif %}
             {% if settings.company_vat_number %}{{ _('VAT') }} {{ settings.company_vat_number }}<br>{% endif %}
         </div>
@@ -55,7 +55,7 @@
     <div class="bill-to">
         <div class="eyebrow">{{ _('Bill to') }}</div>
         <strong>{{ invoice.client.name }}</strong><br>
-        {% if invoice.client.address %}{{ invoice.client.address|replace('\n', '<br>')|safe }}<br>{% endif %}
+        {% if invoice.client.address %}{{ invoice.client.address|e|replace('\n', '<br>')|safe }}<br>{% endif %}
         {% if invoice.client.email %}{{ invoice.client.email }}{% endif %}
     </div>
 
@@ -97,7 +97,7 @@
     {% endif %}
 
     {% if invoice.notes %}
-    <div class="notes">{{ invoice.notes|replace('\n', '<br>')|safe }}</div>
+    <div class="notes">{{ invoice.notes|e|replace('\n', '<br>')|safe }}</div>
     {% endif %}
 </body>
 </html>

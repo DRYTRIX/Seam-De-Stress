@@ -13,6 +13,8 @@ from app.models.order import Garment, Order, OrderLine, OrderStatusLog
 from app.models.user import User
 from app.seed_data import CATALOG_SEED, DEMO_CLIENTS, DEMO_ORDERS, INVENTORY_SEED
 
+DEFAULT_ADMIN_PASSWORD = "changeme123"
+
 
 def register_cli(app):
     @app.cli.command("seed")
@@ -49,10 +51,18 @@ def _ensure_admin_user():
         role="admin",
         preferred_language="nl",
     )
-    user.set_password(os.environ.get("ADMIN_PASSWORD", "changeme123"))
+    password = os.environ.get("ADMIN_PASSWORD", DEFAULT_ADMIN_PASSWORD)
+    user.set_password(password)
     db.session.add(user)
     db.session.commit()
     click.echo(f"Created admin user '{username}'.")
+    if password == DEFAULT_ADMIN_PASSWORD:
+        click.secho(
+            "WARNING: ADMIN_PASSWORD was not set — this account was created with the "
+            "well-known default password. Set ADMIN_PASSWORD before deploying, or change "
+            "this account's password immediately from the account page.",
+            fg="yellow",
+        )
 
 
 def _ensure_catalog():

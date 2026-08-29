@@ -16,8 +16,9 @@ from flask_babel import gettext as _
 from flask_login import current_user, login_required
 from sqlalchemy import func
 
-from app.blueprints.orders.forms import GarmentForm, OrderForm, OrderLineForm
+from app.blueprints.orders.forms import GarmentForm, OrderEditForm, OrderForm, OrderLineForm
 from app.constants import (
+    ACTIVE_ORDER_STATUSES,
     ORDER_STATUS_CANCELLED,
     ORDER_STATUS_PICKED_UP,
     ORDER_STATUSES,
@@ -39,7 +40,7 @@ from app.models.order import (
 from app.models.settings import Settings
 from app.services.inventory import sync_order_line_stock
 from app.services.notifications import notify_order_ready
-from app.services.planning import get_daily_loads
+from app.services.planning import get_daily_loads, suggest_work_day
 from app.utils.qr import qr_data_uri
 from app.utils.uploads import allowed_file, delete_garment_photo_files, save_garment_photo
 
@@ -123,6 +124,7 @@ def create():
         order = Order(
             client_id=form.client_id.data,
             promised_date=form.promised_date.data,
+            scheduled_date=form.scheduled_date.data,
             express=form.express.data,
             internal_notes=form.internal_notes.data,
         )
@@ -136,7 +138,7 @@ def create():
         return redirect(url_for("orders.view", order_id=order.id))
 
     settings = Settings.get_solo()
-    upcoming_loads = get_daily_loads(date.today(), 14, settings.daily_capacity_minutes)
+    upcoming_loads = get_daily_loads(date.today(), 14, settings)
     return render_template("orders/form.html", form=form, upcoming_loads=upcoming_loads)
 
 
@@ -148,6 +150,9 @@ def view(order_id):
     line_form = OrderLineForm()
     catalog_items = _populate_catalog_choices(line_form)
     inventory_items = _populate_inventory_choices(line_form)
+    suggested_date = None
+    if order.status in ACTIVE_ORDER_STATUSES:
+        suggested_date = suggest_work_day(order, Settings.get_solo())
     return render_template(
         "orders/view.html",
         order=order,
@@ -156,7 +161,28 @@ def view(order_id):
         catalog_items=catalog_items,
         inventory_items=inventory_items,
         next_status=next_order_status(order.status),
+        suggested_date=suggested_date,
     )
+
+
+@bp.route("/<int:order_id>/edit", methods=["GET", "POST"])
+@login_required
+def edit(order_id):
+    order = db.get_or_404(Order, order_id)
+    form = OrderEditForm(obj=order)
+    if form.validate_on_submit():
+        order.promised_date = form.promised_date.data
+        order.scheduled_date = form.scheduled_date.data
+        order.express = form.express.data
+        order.internal_notes = form.internal_notes.data
+        db.session.commit()
+        flash(_("Order %(code)s updated.", code=order.code), "success")
+        return redirect(url_for("orders.view", order_id=order.id))
+
+    suggested_date = None
+    if order.status in ACTIVE_ORDER_STATUSES:
+        suggested_date = suggest_work_day(order, Settings.get_solo())
+    return render_template("orders/edit_form.html", form=form, order=order, suggested_date=suggested_date)
 
 
 @bp.route("/<int:order_id>/status", methods=["POST"])
@@ -191,11 +217,11 @@ def reschedule(order_id):
 
     payload = request.get_json(silent=True) or {}
     try:
-        new_date = date.fromisoformat(payload.get("promised_date", ""))
+        new_date = date.fromisoformat(payload.get("scheduled_date", ""))
     except ValueError:
         return jsonify(error=_("Invalid date.")), 400
 
-    order.promised_date = new_date
+    order.scheduled_date = new_date
     db.session.commit()
     return jsonify(ok=True)
 

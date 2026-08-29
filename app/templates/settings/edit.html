@@ -14,7 +14,7 @@
         <div class="col-lg-6">
             <div class="card-sds p-4 mb-3">
                 <div class="eyebrow mb-3">{{ _('Planning') }}</div>
-                <div class="mb-0">
+                <div class="mb-3">
                     {{ form.daily_capacity_minutes.label(class_="form-label") }}
                     <div class="input-group">
                         {{ form.daily_capacity_minutes(class_="form-control" + (" is-invalid" if form.daily_capacity_minutes.errors else "")) }}
@@ -23,6 +23,21 @@
                     {% for error in form.daily_capacity_minutes.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
                     <div class="form-text">{{ _("Used to charge each order's estimated alteration time against your daily capacity on the Planning calendar.") }}</div>
                 </div>
+                <div class="mb-2">
+                    <label class="form-label mb-1">{{ _('Per-day capacity (min/day)') }}</label>
+                    <div class="form-text mb-2">{{ _('Blank = use the default above. 0 = closed that day.') }}</div>
+                    <div class="row row-cols-4 row-cols-md-7 g-2">
+                        {% for day_code in ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] %}
+                        {% set field = form['capacity_' + day_code] %}
+                        <div class="col">
+                            {{ field.label(class_="form-label small mb-1") }}
+                            {{ field(class_="form-control form-control-sm" + (" is-invalid" if field.errors else ""), placeholder="—") }}
+                            {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <a href="{{ url_for('settings.closed_dates') }}" class="small">{{ _('Manage closed dates') }} &rarr;</a>
             </div>
 
             <div class="card-sds p-4 mb-3">

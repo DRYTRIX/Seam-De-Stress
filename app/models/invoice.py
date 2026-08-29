@@ -71,6 +71,13 @@ class Invoice(TimestampMixin, db.Model):
             entry["vat_amount"] += line.vat_amount
         return dict(sorted(breakdown.items()))
 
+    @property
+    def is_editable(self):
+        """Lines can only be added/edited/removed while an invoice is still a
+        draft — once sent/paid/overdue, it's a document the client may already
+        have, so it stays a frozen snapshot."""
+        return self.status == "draft"
+
     def __repr__(self):
         return f"<Invoice {self.invoice_number}>"
 
@@ -85,7 +92,7 @@ class InvoiceLine(TimestampMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     invoice_id = db.Column(db.Integer, db.ForeignKey("invoices.id"), nullable=False, index=True)
     description = db.Column(db.String(255), nullable=False)
-    quantity = db.Column(db.Integer, nullable=False, default=1)
+    quantity = db.Column(db.Numeric(10, 2), nullable=False, default=1)
     unit_price = db.Column(db.Numeric(8, 2), nullable=False)
     vat_rate = db.Column(db.Numeric(5, 2), nullable=False, default=21)
 

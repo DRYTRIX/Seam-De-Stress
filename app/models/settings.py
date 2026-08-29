@@ -18,6 +18,16 @@ class Settings(TimestampMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     daily_capacity_minutes = db.Column(db.Integer, nullable=False, default=DEFAULT_DAILY_CAPACITY_MINUTES)
 
+    # Per-weekday capacity overrides, in minutes. NULL means "no override,
+    # use daily_capacity_minutes"; 0 means closed that weekday.
+    capacity_monday = db.Column(db.Integer, nullable=True)
+    capacity_tuesday = db.Column(db.Integer, nullable=True)
+    capacity_wednesday = db.Column(db.Integer, nullable=True)
+    capacity_thursday = db.Column(db.Integer, nullable=True)
+    capacity_friday = db.Column(db.Integer, nullable=True)
+    capacity_saturday = db.Column(db.Integer, nullable=True)
+    capacity_sunday = db.Column(db.Integer, nullable=True)
+
     company_name = db.Column(db.String(128), nullable=True)
     company_address = db.Column(db.Text, nullable=True)
     company_phone = db.Column(db.String(32), nullable=True)
@@ -63,6 +73,21 @@ class Settings(TimestampMixin, db.Model):
             db.session.add(settings)
             db.session.commit()
         return settings
+
+    def capacity_for_weekday(self, weekday_index):
+        """weekday_index: 0=Monday .. 6=Sunday, matching date.weekday(). Falls
+        back to daily_capacity_minutes when that weekday has no override."""
+        attrs = [
+            "capacity_monday",
+            "capacity_tuesday",
+            "capacity_wednesday",
+            "capacity_thursday",
+            "capacity_friday",
+            "capacity_saturday",
+            "capacity_sunday",
+        ]
+        value = getattr(self, attrs[weekday_index])
+        return value if value is not None else self.daily_capacity_minutes
 
     def __repr__(self):
         return f"<Settings daily_capacity_minutes={self.daily_capacity_minutes}>"

@@ -31,6 +31,17 @@ def _optional_int(value):
 class OrderForm(FlaskForm):
     client_id = SelectField(_l("Client"), coerce=int, validators=[DataRequired()])
     promised_date = DateField(_l("Promised date"), validators=[Optional()])
+    scheduled_date = DateField(_l("Scheduled date"), validators=[Optional()])
+    express = BooleanField(_l("Express / priority"))
+    internal_notes = TextAreaField(_l("Internal notes"), validators=[Optional()])
+
+
+class OrderEditForm(FlaskForm):
+    """Deliberately narrower than OrderForm — no client_id. Reassigning an
+    order to a different client after intake is a different feature."""
+
+    promised_date = DateField(_l("Promised date"), validators=[Optional()])
+    scheduled_date = DateField(_l("Scheduled date"), validators=[Optional()])
     express = BooleanField(_l("Express / priority"))
     internal_notes = TextAreaField(_l("Internal notes"), validators=[Optional()])
 

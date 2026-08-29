@@ -42,7 +42,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         "Content-Type": "application/json",
                         "X-CSRFToken": csrfToken || "",
                     },
-                    body: JSON.stringify({ promised_date: day.dataset.date }),
+                    body: JSON.stringify({ scheduled_date: day.dataset.date }),
                 });
                 if (!response.ok) {
                     const data = await response.json().catch(() => ({}));

@@ -56,7 +56,12 @@
 </div>
 
 <div class="card-sds p-4 mb-3">
-    <div class="eyebrow mb-3">{{ _('Line items') }}</div>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="eyebrow mb-0">{{ _('Line items') }}</div>
+        {% if invoice.is_editable %}
+        <a href="#add-line-form" class="btn btn-outline-secondary btn-sm" data-bs-toggle="collapse" data-bs-target="#add-line-form"><i class="bi bi-plus-lg me-1"></i>{{ _('Add line') }}</a>
+        {% endif %}
+    </div>
     <div class="table-responsive">
         <table class="table table-sds mb-0">
             <thead>
@@ -66,6 +71,7 @@
                     <th>{{ _('Unit price') }}</th>
                     <th>{{ _('VAT') }}</th>
                     <th class="text-end">{{ _('Total') }}</th>
+                    {% if invoice.is_editable %}<th></th>{% endif %}
                 </tr>
             </thead>
             <tbody>
@@ -76,11 +82,47 @@
                     <td>&euro;{{ "%.2f"|format(line.unit_price) }}</td>
                     <td>{{ "%.0f"|format(line.vat_rate) }}%</td>
                     <td class="text-end">&euro;{{ "%.2f"|format(line.line_total_with_vat) }}</td>
+                    {% if invoice.is_editable %}
+                    <td class="text-end text-nowrap">
+                        <a href="{{ url_for('invoices.edit_line', invoice_id=invoice.id, line_id=line.id) }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil"></i></a>
+                        <form method="post" action="{{ url_for('invoices.delete_line', invoice_id=invoice.id, line_id=line.id) }}" class="d-inline" onsubmit="return confirm('{{ _('Remove this line?') }}');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                    {% endif %}
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+    {% if invoice.is_editable %}
+    <div class="collapse mt-4" id="add-line-form">
+        <hr>
+        <form method="post" action="{{ url_for('invoices.create_line', invoice_id=invoice.id) }}" novalidate>
+            {{ line_form.hidden_tag() }}
+            <div class="mb-3">
+                {{ line_form.description.label(class_="form-label") }}
+                {{ line_form.description(class_="form-control", placeholder=_('e.g. Consulting hours')) }}
+            </div>
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    {{ line_form.quantity.label(class_="form-label") }}
+                    {{ line_form.quantity(class_="form-control") }}
+                </div>
+                <div class="col-md-4 mb-3">
+                    {{ line_form.unit_price.label(class_="form-label") }}
+                    {{ line_form.unit_price(class_="form-control") }}
+                </div>
+                <div class="col-md-5 mb-3">
+                    {{ line_form.vat_rate.label(class_="form-label") }}
+                    {{ line_form.vat_rate(class_="form-select") }}
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">{{ _('Add line') }}</button>
+        </form>
+    </div>
+    {% endif %}
 </div>
 
 <div class="card-sds p-4" style="max-width: 360px; margin-left: auto;">

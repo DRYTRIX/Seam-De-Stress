@@ -19,7 +19,15 @@
             <a href="{{ url_for('clients.view', client_id=order.client.id) }}">{{ order.client.name }}</a>
             &middot; {{ _('Intake %(date)s', date=order.intake_date.strftime('%d/%m/%Y')) }}
             &middot; {{ _('Promised %(date)s', date=order.promised_date.strftime('%d/%m/%Y')) if order.promised_date else _('Promised: not set') }}
+            {% if order.scheduled_date %}&middot; {{ _('Scheduled %(date)s', date=order.scheduled_date.strftime('%d/%m/%Y')) }}{% endif %}
+            &middot; <a href="{{ url_for('orders.edit', order_id=order.id) }}">{{ _('Edit dates') }}</a>
         </p>
+        {% if suggested_date and suggested_date != order.scheduled_date %}
+        <p class="mb-0 small text-secondary-custom">
+            {{ _('Suggested work day: %(date)s', date=suggested_date.strftime('%d/%m/%Y')) }}
+            (<a href="{{ url_for('orders.edit', order_id=order.id) }}">{{ _('use this date') }}</a>)
+        </p>
+        {% endif %}
     </div>
     <div class="d-flex gap-2">
         <a href="{{ url_for('orders.receipt', order_id=order.id) }}" class="btn btn-outline-secondary" target="_blank">

@@ -6,7 +6,7 @@
     <div>
         <h1 class="h3 fw-bold mb-1">{{ _('Planning') }}</h1>
         <p class="text-secondary-custom mb-0">
-            {{ _('Week of %(date)s · capacity %(minutes)s min/day', date=week_start.strftime('%d/%m/%Y'), minutes=capacity_minutes) }}
+            {{ _('Week of %(date)s · default capacity %(minutes)s min/day', date=week_start.strftime('%d/%m/%Y'), minutes=capacity_minutes) }}
             {% if current_user.is_admin %}(<a href="{{ url_for('settings.edit') }}">{{ _('change') }}</a>){% endif %}
         </p>
     </div>

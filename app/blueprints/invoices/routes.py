@@ -18,7 +18,7 @@ from flask import (
 from flask_babel import gettext as _
 from sqlalchemy.exc import IntegrityError
 
-from app.blueprints.invoices.forms import InvoiceCreateForm
+from app.blueprints.invoices.forms import InvoiceCreateForm, InvoiceLineForm
 from app.constants import INVOICE_STATUSES, ROLE_ADMIN
 from app.extensions import db
 from app.models.client import Client
@@ -160,7 +160,75 @@ def create():
 @roles_required(ROLE_ADMIN)
 def view(invoice_id):
     invoice = db.get_or_404(Invoice, invoice_id)
-    return render_template("invoices/view.html", invoice=invoice)
+    return render_template("invoices/view.html", invoice=invoice, line_form=InvoiceLineForm())
+
+
+@bp.route("/<int:invoice_id>/lines", methods=["POST"])
+@roles_required(ROLE_ADMIN)
+def create_line(invoice_id):
+    invoice = db.get_or_404(Invoice, invoice_id)
+    if not invoice.is_editable:
+        abort(400)
+    form = InvoiceLineForm()
+    if form.validate_on_submit():
+        db.session.add(
+            InvoiceLine(
+                invoice_id=invoice.id,
+                description=form.description.data,
+                quantity=form.quantity.data,
+                unit_price=form.unit_price.data,
+                vat_rate=Decimal(form.vat_rate.data),
+            )
+        )
+        db.session.commit()
+        flash(_("Line added."), "success")
+    else:
+        for field_name, errors in form.errors.items():
+            label = getattr(form, field_name).label.text
+            for error in errors:
+                flash(f"{label}: {error}", "danger")
+    return redirect(url_for("invoices.view", invoice_id=invoice.id))
+
+
+@bp.route("/<int:invoice_id>/lines/<int:line_id>/edit", methods=["GET", "POST"])
+@roles_required(ROLE_ADMIN)
+def edit_line(invoice_id, line_id):
+    invoice = db.get_or_404(Invoice, invoice_id)
+    line = db.get_or_404(InvoiceLine, line_id)
+    if line.invoice_id != invoice.id:
+        abort(404)
+    if not invoice.is_editable:
+        flash(_("This invoice can no longer be edited."), "warning")
+        return redirect(url_for("invoices.view", invoice_id=invoice.id))
+
+    form = InvoiceLineForm(obj=line)
+    if request.method == "GET":
+        form.vat_rate.data = str(int(line.vat_rate))
+
+    if form.validate_on_submit():
+        line.description = form.description.data
+        line.quantity = form.quantity.data
+        line.unit_price = form.unit_price.data
+        line.vat_rate = Decimal(form.vat_rate.data)
+        db.session.commit()
+        flash(_("Line updated."), "success")
+        return redirect(url_for("invoices.view", invoice_id=invoice.id))
+    return render_template("invoices/line_form.html", form=form, invoice=invoice, line=line)
+
+
+@bp.route("/<int:invoice_id>/lines/<int:line_id>/delete", methods=["POST"])
+@roles_required(ROLE_ADMIN)
+def delete_line(invoice_id, line_id):
+    invoice = db.get_or_404(Invoice, invoice_id)
+    line = db.get_or_404(InvoiceLine, line_id)
+    if line.invoice_id != invoice.id:
+        abort(404)
+    if not invoice.is_editable:
+        abort(400)
+    db.session.delete(line)
+    db.session.commit()
+    flash(_("Line removed."), "info")
+    return redirect(url_for("invoices.view", invoice_id=invoice.id))
 
 
 @bp.route("/<int:invoice_id>/status", methods=["POST"])

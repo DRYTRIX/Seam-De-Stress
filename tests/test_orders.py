@@ -133,6 +133,60 @@ def test_payment_status_update(client, staff_user, login, demo_client, app):
     assert db.session.get(Order, order.id).payment_status == "paid"
 
 
+def test_edit_order_requires_login(client, demo_client, app):
+    order = Order(client_id=demo_client.id, promised_date=None)
+    db.session.add(order)
+    db.session.commit()
+
+    resp = client.get(f"/orders/{order.id}/edit", follow_redirects=False)
+    assert resp.status_code == 302
+
+
+def test_edit_order_get_prefills_form(client, staff_user, login, demo_client):
+    order = _create_order(client, staff_user, login, demo_client, promised_date="2026-09-01")
+    resp = client.get(f"/orders/{order.id}/edit")
+    assert resp.status_code == 200
+    assert b"2026-09-01" in resp.data
+
+
+def test_edit_order_updates_dates_and_is_open_to_staff(client, staff_user, login, demo_client):
+    order = _create_order(client, staff_user, login, demo_client, promised_date="2026-09-01")
+    resp = client.post(
+        f"/orders/{order.id}/edit",
+        data={
+            "promised_date": "2026-09-10",
+            "scheduled_date": "2026-09-05",
+            "express": "y",
+            "internal_notes": "Rush job",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+
+    updated = db.session.get(Order, order.id)
+    assert updated.promised_date.isoformat() == "2026-09-10"
+    assert updated.scheduled_date.isoformat() == "2026-09-05"
+    assert updated.express is True
+    assert updated.internal_notes == "Rush job"
+
+
+def test_edit_order_can_clear_scheduled_date(client, staff_user, login, demo_client):
+    order = _create_order(client, staff_user, login, demo_client, promised_date="2026-09-01")
+    client.post(
+        f"/orders/{order.id}/edit",
+        data={"promised_date": "2026-09-01", "scheduled_date": "2026-09-05", "internal_notes": ""},
+        follow_redirects=True,
+    )
+    assert db.session.get(Order, order.id).scheduled_date is not None
+
+    client.post(
+        f"/orders/{order.id}/edit",
+        data={"promised_date": "2026-09-01", "scheduled_date": "", "internal_notes": ""},
+        follow_redirects=True,
+    )
+    assert db.session.get(Order, order.id).scheduled_date is None
+
+
 def test_garment_ticket_contains_qr_code(client, staff_user, login, demo_client, app):
     order = _create_order(client, staff_user, login, demo_client)
     client.post(f"/orders/{order.id}/garments/new", data={"garment_type": "dress"}, follow_redirects=True)

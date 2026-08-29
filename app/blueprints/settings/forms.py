@@ -1,16 +1,30 @@
 from flask_babel import lazy_gettext as _l
 from flask_wtf import FlaskForm
 from flask_wtf.file import FileAllowed, FileField
-from wtforms import BooleanField, DecimalField, IntegerField, StringField, TextAreaField
-from wtforms.validators import InputRequired, Length, NumberRange, Optional, ValidationError
+from wtforms import BooleanField, DateField, DecimalField, IntegerField, StringField, TextAreaField
+from wtforms.validators import (
+    DataRequired,
+    InputRequired,
+    Length,
+    NumberRange,
+    Optional,
+    ValidationError,
+)
 
 
 class SettingsForm(FlaskForm):
     daily_capacity_minutes = IntegerField(
-        _l("Daily work-minute capacity"),
+        _l("Daily work-minute capacity (default)"),
         validators=[InputRequired(), NumberRange(min=1, max=1440)],
         render_kw={"placeholder": _l("e.g. 240 for a solo seamstress")},
     )
+    capacity_monday = IntegerField(_l("Monday"), validators=[Optional(), NumberRange(min=0, max=1440)])
+    capacity_tuesday = IntegerField(_l("Tuesday"), validators=[Optional(), NumberRange(min=0, max=1440)])
+    capacity_wednesday = IntegerField(_l("Wednesday"), validators=[Optional(), NumberRange(min=0, max=1440)])
+    capacity_thursday = IntegerField(_l("Thursday"), validators=[Optional(), NumberRange(min=0, max=1440)])
+    capacity_friday = IntegerField(_l("Friday"), validators=[Optional(), NumberRange(min=0, max=1440)])
+    capacity_saturday = IntegerField(_l("Saturday"), validators=[Optional(), NumberRange(min=0, max=1440)])
+    capacity_sunday = IntegerField(_l("Sunday"), validators=[Optional(), NumberRange(min=0, max=1440)])
     default_low_stock_threshold = DecimalField(
         _l("Default low-stock threshold"),
         places=2,
@@ -53,3 +67,11 @@ class SettingsForm(FlaskForm):
     notify_sms_body_nl = TextAreaField(_l("SMS text (Dutch)"), validators=[Optional()])
     notify_sms_body_fr = TextAreaField(_l("SMS text (French)"), validators=[Optional()])
     notify_sms_body_en = TextAreaField(_l("SMS text (English)"), validators=[Optional()])
+
+
+class ClosedDateForm(FlaskForm):
+    date = DateField(_l("Date"), validators=[DataRequired()])
+    reason = StringField(_l("Reason"), validators=[Optional(), Length(max=255)])
+    capacity_minutes = IntegerField(
+        _l("Capacity (leave blank for fully closed)"), validators=[Optional(), NumberRange(min=0, max=1440)]
+    )

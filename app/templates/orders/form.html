@@ -21,15 +21,21 @@
                 </div>
 
                 <div class="row">
-                    <div class="col-md-7 mb-3">
+                    <div class="col-md-6 mb-3">
                         {{ form.promised_date.label(class_="form-label") }}
                         {{ form.promised_date(class_="form-control", type="date") }}
+                        <div class="form-text">{{ _('Due back to the client.') }}</div>
                     </div>
-                    <div class="col-md-5 mb-3 d-flex align-items-end">
-                        <div class="form-check">
-                            {{ form.express(class_="form-check-input") }}
-                            {{ form.express.label(class_="form-check-label") }}
-                        </div>
+                    <div class="col-md-6 mb-3">
+                        {{ form.scheduled_date.label(class_="form-label") }}
+                        {{ form.scheduled_date(class_="form-control", type="date") }}
+                        <div class="form-text">{{ _('When you\'ll actually work on it — leave blank to use the promised date.') }}</div>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <div class="form-check">
+                        {{ form.express(class_="form-check-input") }}
+                        {{ form.express.label(class_="form-check-label") }}
                     </div>
                 </div>
 

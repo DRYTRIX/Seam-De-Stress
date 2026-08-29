@@ -25,7 +25,7 @@ def view():
     monday = _monday_of(anchor)
 
     settings = Settings.get_solo()
-    days = get_daily_loads(monday, 7, settings.daily_capacity_minutes)
+    days = get_daily_loads(monday, 7, settings)
 
     today = date.today()
     overdue = (

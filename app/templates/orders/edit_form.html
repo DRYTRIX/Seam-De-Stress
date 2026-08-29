@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Edit order') }} - {{ order.code }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('orders.view', order_id=order.id) }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ _('Back to %(code)s', code=order.code) }}</a>
+    <h1 class="h3 fw-bold mt-1 mb-0">{{ _('Edit order') }}</h1>
+</div>
+
+<div class="card-sds p-4" style="max-width: 560px;">
+    <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                {{ form.promised_date.label(class_="form-label") }}
+                {{ form.promised_date(class_="form-control", type="date") }}
+                <div class="form-text">{{ _('Due back to the client.') }}</div>
+            </div>
+            <div class="col-md-6 mb-3">
+                {{ form.scheduled_date.label(class_="form-label") }}
+                {{ form.scheduled_date(class_="form-control", type="date", id="scheduled_date") }}
+                {% if suggested_date %}
+                <div class="form-text">
+                    {{ _('Suggested: %(date)s', date=suggested_date.strftime('%d/%m/%Y')) }}
+                    <button type="button" class="btn btn-link btn-sm p-0 align-baseline" onclick="document.getElementById('scheduled_date').value='{{ suggested_date.isoformat() }}'">{{ _('Use this date') }}</button>
+                </div>
+                {% else %}
+                <div class="form-text">{{ _('When you\'ll actually work on it — leave blank to use the promised date.') }}</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <div class="form-check">
+                {{ form.express(class_="form-check-input") }}
+                {{ form.express.label(class_="form-check-label") }}
+            </div>
+        </div>
+
+        <div class="mb-4">
+            {{ form.internal_notes.label(class_="form-label") }}
+            {{ form.internal_notes(class_="form-control", rows=2) }}
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">{{ _('Save changes') }}</button>
+            <a href="{{ url_for('orders.view', order_id=order.id) }}" class="btn btn-outline-secondary">{{ _('Cancel') }}</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

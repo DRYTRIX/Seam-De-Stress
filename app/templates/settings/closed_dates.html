@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Closed dates') }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('settings.edit') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ _('Back to settings') }}</a>
+    <h1 class="h3 fw-bold mt-1 mb-1">{{ _('Closed dates') }}</h1>
+    <p class="text-secondary-custom mb-0">{{ _('One-off holidays or days off that override your weekly capacity pattern for that specific date.') }}</p>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        {% if dates %}
+        <div class="table-responsive">
+            <table class="table table-sds mb-0">
+                <thead>
+                    <tr>
+                        <th>{{ _('Date') }}</th>
+                        <th>{{ _('Reason') }}</th>
+                        <th>{{ _('Capacity') }}</th>
+                        <th class="text-end">{{ _('Actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for closed_date in dates %}
+                    <tr>
+                        <td>{{ closed_date.date.strftime('%d/%m/%Y') }}</td>
+                        <td>{{ closed_date.reason or '' }}</td>
+                        <td>
+                            {% if closed_date.capacity_minutes %}
+                            {{ _('%(minutes)s min', minutes=closed_date.capacity_minutes) }}
+                            {% else %}
+                            <span class="badge-soft badge-soft-danger">{{ _('Closed') }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <form method="post" action="{{ url_for('settings.delete_closed_date', closed_date_id=closed_date.id) }}" class="d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('Remove') }}</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="card-sds">
+            <div class="empty-state">
+                <img src="{{ url_for('static', filename='images/empty-state.svg') }}" alt="" width="140" height="105">
+                <h2 class="h5">{{ _('No closed dates yet') }}</h2>
+                <p class="mb-0">{{ _('Add a holiday or a single day off below.') }}</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card-sds p-4">
+            <div class="eyebrow mb-3">{{ _('Add a closed date') }}</div>
+            <form method="post" novalidate>
+                {{ form.hidden_tag() }}
+                <div class="mb-3">
+                    {{ form.date.label(class_="form-label") }}
+                    {{ form.date(class_="form-control" + (" is-invalid" if form.date.errors else ""), type="date") }}
+                    {% for error in form.date.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="mb-3">
+                    {{ form.reason.label(class_="form-label") }}
+                    {{ form.reason(class_="form-control", placeholder=_('e.g. Public holiday')) }}
+                </div>
+                <div class="mb-3">
+                    {{ form.capacity_minutes.label(class_="form-label") }}
+                    {{ form.capacity_minutes(class_="form-control" + (" is-invalid" if form.capacity_minutes.errors else "")) }}
+                    {% for error in form.capacity_minutes.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+                <button type="submit" class="btn btn-primary">{{ _('Add') }}</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

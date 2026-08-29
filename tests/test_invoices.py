@@ -333,6 +333,112 @@ def test_invoice_list_filters_by_status_and_search(client, admin_user, login, de
     assert b"2026-0061" not in resp.data
 
 
+def test_view_renders_for_draft_and_locked_invoices(client, admin_user, login, demo_client, app):
+    login(admin_user)
+    draft = Invoice(invoice_number="2026-0098", year=2026, sequence_number=98, client_id=demo_client.id, status="draft")
+    sent = Invoice(invoice_number="2026-0099", year=2026, sequence_number=99, client_id=demo_client.id, status="sent")
+    db.session.add_all([draft, sent])
+    db.session.flush()
+    for invoice in (draft, sent):
+        db.session.add(
+            InvoiceLine(invoice_id=invoice.id, description="Line", quantity=Decimal("1.5"), unit_price=Decimal("10.00"), vat_rate=Decimal("21.00"))
+        )
+    db.session.commit()
+
+    resp = client.get(f"/invoices/{draft.id}")
+    assert resp.status_code == 200
+    assert b"Add line" in resp.data
+
+    resp = client.get(f"/invoices/{sent.id}")
+    assert resp.status_code == 200
+    assert b"Add line" not in resp.data
+
+
+def test_create_custom_line_on_draft_invoice(client, admin_user, login, demo_client, app):
+    login(admin_user)
+    invoice = Invoice(invoice_number="2026-0100", year=2026, sequence_number=100, client_id=demo_client.id, status="draft")
+    db.session.add(invoice)
+    db.session.commit()
+
+    resp = client.post(
+        f"/invoices/{invoice.id}/lines",
+        data={"description": "Consulting hours", "quantity": "1.5", "unit_price": "45.00", "vat_rate": "21"},
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+
+    invoice = db.session.get(Invoice, invoice.id)
+    assert len(invoice.lines) == 1
+    line = invoice.lines[0]
+    assert line.description == "Consulting hours"
+    assert line.quantity == Decimal("1.50")
+    assert line.line_total == Decimal("67.50")
+
+
+def test_create_custom_line_rejected_on_non_draft_invoice(client, admin_user, login, demo_client, app):
+    login(admin_user)
+    invoice = Invoice(invoice_number="2026-0101", year=2026, sequence_number=101, client_id=demo_client.id, status="sent")
+    db.session.add(invoice)
+    db.session.commit()
+
+    resp = client.post(
+        f"/invoices/{invoice.id}/lines",
+        data={"description": "Consulting hours", "quantity": "1", "unit_price": "45.00", "vat_rate": "21"},
+    )
+    assert resp.status_code == 400
+    assert len(db.session.get(Invoice, invoice.id).lines) == 0
+
+
+def test_edit_custom_line_recomputes_total(client, admin_user, login, demo_client, app):
+    login(admin_user)
+    invoice = Invoice(invoice_number="2026-0102", year=2026, sequence_number=102, client_id=demo_client.id, status="draft")
+    db.session.add(invoice)
+    db.session.flush()
+    line = InvoiceLine(invoice_id=invoice.id, description="Old", quantity=1, unit_price=Decimal("10.00"), vat_rate=Decimal("21.00"))
+    db.session.add(line)
+    db.session.commit()
+
+    resp = client.post(
+        f"/invoices/{invoice.id}/lines/{line.id}/edit",
+        data={"description": "New", "quantity": "2", "unit_price": "20.00", "vat_rate": "6"},
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+
+    updated = db.session.get(InvoiceLine, line.id)
+    assert updated.description == "New"
+    assert updated.line_total == Decimal("40.00")
+    assert updated.vat_rate == Decimal("6")
+
+
+def test_delete_custom_line(client, admin_user, login, demo_client, app):
+    login(admin_user)
+    invoice = Invoice(invoice_number="2026-0103", year=2026, sequence_number=103, client_id=demo_client.id, status="draft")
+    db.session.add(invoice)
+    db.session.flush()
+    line = InvoiceLine(invoice_id=invoice.id, description="Line", quantity=1, unit_price=Decimal("10.00"), vat_rate=Decimal("21.00"))
+    db.session.add(line)
+    db.session.commit()
+
+    resp = client.post(f"/invoices/{invoice.id}/lines/{line.id}/delete", follow_redirects=True)
+    assert resp.status_code == 200
+    assert db.session.get(InvoiceLine, line.id) is None
+
+
+def test_line_ownership_check_returns_404_for_wrong_invoice(client, admin_user, login, demo_client, app):
+    login(admin_user)
+    invoice_a = Invoice(invoice_number="2026-0104", year=2026, sequence_number=104, client_id=demo_client.id, status="draft")
+    invoice_b = Invoice(invoice_number="2026-0105", year=2026, sequence_number=105, client_id=demo_client.id, status="draft")
+    db.session.add_all([invoice_a, invoice_b])
+    db.session.flush()
+    line = InvoiceLine(invoice_id=invoice_a.id, description="Line", quantity=1, unit_price=Decimal("10.00"), vat_rate=Decimal("21.00"))
+    db.session.add(line)
+    db.session.commit()
+
+    resp = client.post(f"/invoices/{invoice_b.id}/lines/{line.id}/delete")
+    assert resp.status_code == 404
+
+
 def test_settings_logo_upload_and_pdf_embed(client, admin_user, login, app):
     import io
 

@@ -90,3 +90,18 @@ def test_order_is_overdue_only_when_past_due_and_not_finished(app, demo_client):
     assert overdue.is_overdue is True
     assert not_overdue_future.is_overdue is False
     assert finished_but_late.is_overdue is False
+
+
+def test_planning_date_falls_back_to_promised_date(app, demo_client):
+    from datetime import date, timedelta
+
+    promised = date.today() + timedelta(days=5)
+    scheduled = date.today() + timedelta(days=1)
+
+    no_override = Order(client_id=demo_client.id, promised_date=promised)
+    with_override = Order(client_id=demo_client.id, promised_date=promised, scheduled_date=scheduled)
+    db.session.add_all([no_override, with_override])
+    db.session.commit()
+
+    assert no_override.planning_date == promised
+    assert with_override.planning_date == scheduled

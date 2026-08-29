@@ -17,6 +17,10 @@ class Order(TimestampMixin, db.Model):
     client_id = db.Column(db.Integer, db.ForeignKey("clients.id"), nullable=False, index=True)
     intake_date = db.Column(db.Date, nullable=False, default=date.today)
     promised_date = db.Column(db.Date, nullable=True)
+    # Distinct from promised_date: when staff actually plan to do the work,
+    # which can be earlier than what was promised to the client. Falls back
+    # to promised_date via planning_date below when left unset.
+    scheduled_date = db.Column(db.Date, nullable=True)
     status = db.Column(db.String(20), nullable=False, default="received", index=True)
     payment_status = db.Column(db.String(20), nullable=False, default="unpaid")
     express = db.Column(db.Boolean, nullable=False, default=False)
@@ -84,6 +88,10 @@ class Order(TimestampMixin, db.Model):
             and self.promised_date < date.today()
             and self.status not in ("picked_up", "cancelled")
         )
+
+    @property
+    def planning_date(self):
+        return self.scheduled_date or self.promised_date
 
     def __repr__(self):
         return f"<Order {self.code}>"

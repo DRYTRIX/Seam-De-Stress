@@ -1,5 +1,6 @@
 from app.models.catalog import ServiceCatalogItem
 from app.models.client import Client
+from app.models.closed_date import ClosedDate
 from app.models.inventory import InventoryItem, StockMovement
 from app.models.invoice import Invoice, InvoiceLine
 from app.models.order import (
@@ -24,6 +25,7 @@ __all__ = [
     "OrderStatusLog",
     "NotificationLog",
     "Settings",
+    "ClosedDate",
     "Invoice",
     "InvoiceLine",
     "InventoryItem",

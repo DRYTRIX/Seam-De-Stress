@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Edit line') }} - {{ invoice.invoice_number }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('invoices.view', invoice_id=invoice.id) }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ _('Back to %(number)s', number=invoice.invoice_number) }}</a>
+    <h1 class="h3 fw-bold mt-1 mb-0">{{ _('Edit line') }}</h1>
+</div>
+
+<div class="card-sds p-4" style="max-width: 560px;">
+    <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="mb-3">
+            {{ form.description.label(class_="form-label") }}
+            {{ form.description(class_="form-control" + (" is-invalid" if form.description.errors else "")) }}
+            {% for error in form.description.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="row">
+            <div class="col-md-3 mb-3">
+                {{ form.quantity.label(class_="form-label") }}
+                {{ form.quantity(class_="form-control") }}
+            </div>
+            <div class="col-md-4 mb-3">
+                {{ form.unit_price.label(class_="form-label") }}
+                {{ form.unit_price(class_="form-control") }}
+            </div>
+            <div class="col-md-5 mb-3">
+                {{ form.vat_rate.label(class_="form-label") }}
+                {{ form.vat_rate(class_="form-select") }}
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">{{ _('Save changes') }}</button>
+            <a href="{{ url_for('invoices.view', invoice_id=invoice.id) }}" class="btn btn-outline-secondary">{{ _('Cancel') }}</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

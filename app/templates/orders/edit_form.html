@@ -31,6 +31,11 @@
             </div>
         </div>
 
+        <div class="mb-3" style="max-width: 320px;">
+            {{ form.assigned_staff_id.label(class_="form-label") }}
+            {{ form.assigned_staff_id(class_="form-select") }}
+        </div>
+
         <div class="mb-3">
             <div class="form-check">
                 {{ form.express(class_="form-check-input") }}

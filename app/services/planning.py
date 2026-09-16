@@ -1,10 +1,13 @@
 from collections import defaultdict
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import func
 
+from app.extensions import db
+from app.models.appointment import Appointment
 from app.models.closed_date import ClosedDate
 from app.models.order import Order
+from app.models.user import User
 
 _WEEKDAY_CAPACITY_ATTRS = [
     "capacity_monday",
@@ -15,6 +18,10 @@ _WEEKDAY_CAPACITY_ATTRS = [
     "capacity_saturday",
     "capacity_sunday",
 ]
+
+# Free-text opening_hours can't be parsed reliably — use a fixed shop day for slots.
+_SLOT_DAY_START = time(9, 0)
+_SLOT_DAY_END = time(18, 0)
 
 
 def load_level(minutes, capacity_minutes):
@@ -41,7 +48,7 @@ def effective_capacity_minutes(day, settings, closed_by_date):
     return settings.daily_capacity_minutes
 
 
-def get_daily_loads(start_date, num_days, settings):
+def get_daily_loads(start_date, num_days, settings, staff_user_id=None):
     """List of {date, orders, minutes, capacity, load_pct, level} for each of
     ``num_days`` starting at ``start_date``. Cancelled orders don't count
     against a day's load; everything else charged to its planning_date does
@@ -49,18 +56,23 @@ def get_daily_loads(start_date, num_days, settings):
     is committed for this day," not "how much is still outstanding" — a
     picked-up order was still worked (and done) that day. Capacity is
     resolved per day via effective_capacity_minutes, so a weekday pattern or
-    a one-off closed date can reduce or zero out any given day."""
+    a one-off closed date can reduce or zero out any given day.
+
+    When ``staff_user_id`` is set, only orders assigned to that staff count,
+    and that user's ``daily_capacity_minutes`` (if set) replaces the shop
+    weekday capacity on open days. Default ``None`` is the shop-total view
+    (all orders, including unassigned)."""
     end_date = start_date + timedelta(days=num_days)
     planning_date_expr = func.coalesce(Order.scheduled_date, Order.promised_date)
-    orders = (
-        Order.query.filter(
-            planning_date_expr >= start_date,
-            planning_date_expr < end_date,
-            Order.status != "cancelled",
-        )
-        .order_by(Order.express.desc(), Order.id)
-        .all()
+    query = Order.query.filter(
+        planning_date_expr >= start_date,
+        planning_date_expr < end_date,
+        Order.status != "cancelled",
+        Order.deleted_at.is_(None),
     )
+    if staff_user_id is not None:
+        query = query.filter(Order.assigned_staff_id == staff_user_id)
+    orders = query.order_by(Order.express.desc(), Order.id).all()
 
     by_day = defaultdict(list)
     for order in orders:
@@ -70,12 +82,22 @@ def get_daily_loads(start_date, num_days, settings):
         cd.date: cd for cd in ClosedDate.query.filter(ClosedDate.date >= start_date, ClosedDate.date < end_date)
     }
 
+    staff_capacity = None
+    if staff_user_id is not None:
+        staff = db.session.get(User, staff_user_id)
+        if staff is not None and staff.daily_capacity_minutes is not None:
+            staff_capacity = staff.daily_capacity_minutes
+
     days = []
     for offset in range(num_days):
         day = start_date + timedelta(days=offset)
         day_orders = by_day.get(day, [])
         minutes = sum(o.total_estimated_minutes for o in day_orders)
-        capacity = effective_capacity_minutes(day, settings, closed_by_date)
+        shop_capacity = effective_capacity_minutes(day, settings, closed_by_date)
+        if staff_capacity is not None and shop_capacity > 0:
+            capacity = staff_capacity
+        else:
+            capacity = shop_capacity
         days.append(
             {
                 "date": day,
@@ -87,6 +109,48 @@ def get_daily_loads(start_date, num_days, settings):
             }
         )
     return days
+
+
+def get_time_slots(day, settings, granularity_minutes=30):
+    """List of {time, available, appointment} for ``day`` at the given
+    granularity. Slots span a fixed 09:00–18:00 window. A slot is unavailable
+    when the shop is closed that day (capacity 0) or an appointment overlaps
+    it; ``appointment`` is the overlapping row when one exists."""
+    closed_by_date = {
+        cd.date: cd for cd in ClosedDate.query.filter(ClosedDate.date == day).all()
+    }
+    capacity = effective_capacity_minutes(day, settings, closed_by_date)
+    appointments = (
+        Appointment.query.filter_by(date=day).order_by(Appointment.start_time).all()
+    )
+
+    slots = []
+    cursor = datetime.combine(day, _SLOT_DAY_START)
+    day_end = datetime.combine(day, _SLOT_DAY_END)
+    step = timedelta(minutes=granularity_minutes)
+
+    while cursor + step <= day_end:
+        slot_start = cursor.time()
+        slot_end_dt = cursor + step
+        slot_end = slot_end_dt.time()
+        overlapping = None
+        for appt in appointments:
+            appt_end = (
+                datetime.combine(day, appt.start_time)
+                + timedelta(minutes=appt.duration_minutes)
+            ).time()
+            if slot_start < appt_end and slot_end > appt.start_time:
+                overlapping = appt
+                break
+        slots.append(
+            {
+                "time": slot_start,
+                "available": capacity > 0 and overlapping is None,
+                "appointment": overlapping,
+            }
+        )
+        cursor = slot_end_dt
+    return slots
 
 
 def suggest_work_day(order, settings, window_days=14):

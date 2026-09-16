@@ -130,6 +130,17 @@ def next_order_status(current_status):
             return ORDER_STATUS_FLOW[idx + 1]
     return None
 
+
+# Allowed status transitions. Cancellation is always available from in-shop
+# statuses; picked_up and cancelled are terminal.
+STATUS_TRANSITIONS = {
+    ORDER_STATUS_RECEIVED: {ORDER_STATUS_IN_PROGRESS, ORDER_STATUS_CANCELLED},
+    ORDER_STATUS_IN_PROGRESS: {ORDER_STATUS_READY, ORDER_STATUS_CANCELLED},
+    ORDER_STATUS_READY: {ORDER_STATUS_PICKED_UP, ORDER_STATUS_CANCELLED},
+    ORDER_STATUS_PICKED_UP: set(),
+    ORDER_STATUS_CANCELLED: set(),
+}
+
 PAYMENT_STATUS_UNPAID = "unpaid"
 PAYMENT_STATUS_PARTIALLY_PAID = "partially_paid"
 PAYMENT_STATUS_PAID = "paid"
@@ -151,12 +162,14 @@ INVOICE_STATUS_DRAFT = "draft"
 INVOICE_STATUS_SENT = "sent"
 INVOICE_STATUS_PAID = "paid"
 INVOICE_STATUS_OVERDUE = "overdue"
+INVOICE_STATUS_VOID = "void"
 
 INVOICE_STATUSES = [
     (INVOICE_STATUS_DRAFT, "Draft"),
     (INVOICE_STATUS_SENT, "Sent"),
     (INVOICE_STATUS_PAID, "Paid"),
     (INVOICE_STATUS_OVERDUE, "Overdue"),
+    (INVOICE_STATUS_VOID, "Void"),
 ]
 INVOICE_STATUS_LABELS = dict(INVOICE_STATUSES)
 
@@ -165,4 +178,45 @@ INVOICE_STATUS_BADGE = {
     INVOICE_STATUS_SENT: "info",
     INVOICE_STATUS_PAID: "success",
     INVOICE_STATUS_OVERDUE: "danger",
+    INVOICE_STATUS_VOID: "secondary",
 }
+
+CURRENCY_CHOICES = [
+    ("EUR", "EUR (€)"),
+    ("USD", "USD ($)"),
+    ("GBP", "GBP (£)"),
+    ("CHF", "CHF"),
+]
+
+PO_STATUS_DRAFT = "draft"
+PO_STATUS_ORDERED = "ordered"
+PO_STATUS_RECEIVED = "received"
+PO_STATUS_CANCELLED = "cancelled"
+
+PO_STATUSES = [
+    (PO_STATUS_DRAFT, "Draft"),
+    (PO_STATUS_ORDERED, "Ordered"),
+    (PO_STATUS_RECEIVED, "Received"),
+    (PO_STATUS_CANCELLED, "Cancelled"),
+]
+PO_STATUS_LABELS = dict(PO_STATUSES)
+
+PO_STATUS_BADGE = {
+    PO_STATUS_DRAFT: "secondary",
+    PO_STATUS_ORDERED: "info",
+    PO_STATUS_RECEIVED: "success",
+    PO_STATUS_CANCELLED: "danger",
+}
+
+APPOINTMENT_TYPE_FITTING = "fitting"
+APPOINTMENT_TYPE_PICKUP = "pickup"
+APPOINTMENT_TYPE_INTAKE = "intake"
+APPOINTMENT_TYPE_OTHER = "other"
+
+APPOINTMENT_TYPES = [
+    (APPOINTMENT_TYPE_FITTING, "Fitting"),
+    (APPOINTMENT_TYPE_PICKUP, "Pickup"),
+    (APPOINTMENT_TYPE_INTAKE, "Intake"),
+    (APPOINTMENT_TYPE_OTHER, "Other"),
+]
+APPOINTMENT_TYPE_LABELS = dict(APPOINTMENT_TYPES)

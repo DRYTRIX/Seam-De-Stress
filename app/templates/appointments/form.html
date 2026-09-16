@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ (_('Edit appointment') if appointment else _('New appointment')) }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('appointments.week_view') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ _('Back to appointments') }}</a>
+    <h1 class="h3 fw-bold mt-1 mb-0">{{ (_('Edit appointment') if appointment else _('New appointment')) }}</h1>
+</div>
+
+<div class="card-sds p-4" style="max-width: 640px;">
+    <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="mb-3">
+            {{ form.client_id.label(class_="form-label") }}
+            {{ form.client_id(class_="form-select" + (" is-invalid" if form.client_id.errors else "")) }}
+            {% for error in form.client_id.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                {{ form.order_id.label(class_="form-label") }}
+                {{ form.order_id(class_="form-select") }}
+            </div>
+            <div class="col-md-6 mb-3">
+                {{ form.staff_user_id.label(class_="form-label") }}
+                {{ form.staff_user_id(class_="form-select") }}
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                {{ form.date.label(class_="form-label") }}
+                {{ form.date(class_="form-control" + (" is-invalid" if form.date.errors else ""), type="date") }}
+                {% for error in form.date.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-4 mb-3">
+                {{ form.start_time.label(class_="form-label") }}
+                {{ form.start_time(class_="form-control" + (" is-invalid" if form.start_time.errors else ""), type="time") }}
+                {% for error in form.start_time.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+            </div>
+            <div class="col-md-4 mb-3">
+                {{ form.duration_minutes.label(class_="form-label") }}
+                {{ form.duration_minutes(class_="form-control") }}
+            </div>
+        </div>
+
+        <div class="mb-3" style="max-width: 220px;">
+            {{ form.appointment_type.label(class_="form-label") }}
+            {{ form.appointment_type(class_="form-select") }}
+        </div>
+
+        <div class="mb-4">
+            {{ form.notes.label(class_="form-label") }}
+            {{ form.notes(class_="form-control", rows=2) }}
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">{{ _('Save') }}</button>
+            <a href="{{ url_for('appointments.week_view') }}" class="btn btn-outline-secondary">{{ _('Cancel') }}</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

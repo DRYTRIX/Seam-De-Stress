@@ -48,6 +48,9 @@
         <div class="form-check mb-4">
             {{ form.consent_notifications(class_="form-check-input") }}
             {{ form.consent_notifications.label(class_="form-check-label") }}
+            {% if form.consent_notifications.description %}
+            <div class="form-text">{{ form.consent_notifications.description }}</div>
+            {% endif %}
         </div>
 
         <div class="d-flex gap-2">

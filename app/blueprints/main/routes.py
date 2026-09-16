@@ -26,7 +26,11 @@ def dashboard():
     due_soon_until = today + timedelta(days=3)
 
     today_pickups = (
-        Order.query.filter(Order.promised_date == today, Order.status.in_(ACTIVE_ORDER_STATUSES))
+        Order.query.filter(
+            Order.promised_date == today,
+            Order.status.in_(ACTIVE_ORDER_STATUSES),
+            Order.deleted_at.is_(None),
+        )
         .order_by(Order.id)
         .all()
     )
@@ -35,16 +39,23 @@ def dashboard():
             Order.promised_date > today,
             Order.promised_date <= due_soon_until,
             Order.status.in_(ACTIVE_ORDER_STATUSES),
+            Order.deleted_at.is_(None),
         )
         .order_by(Order.promised_date)
         .all()
     )
     overdue = (
-        Order.query.filter(Order.promised_date < today, Order.status.in_(ACTIVE_ORDER_STATUSES))
+        Order.query.filter(
+            Order.promised_date < today,
+            Order.status.in_(ACTIVE_ORDER_STATUSES),
+            Order.deleted_at.is_(None),
+        )
         .order_by(Order.promised_date)
         .all()
     )
-    in_progress_count = Order.query.filter_by(status="in_progress").count()
+    in_progress_count = Order.query.filter(
+        Order.status == "in_progress", Order.deleted_at.is_(None)
+    ).count()
     recent_activity = (
         OrderStatusLog.query.order_by(OrderStatusLog.created_at.desc()).limit(8).all()
     )
@@ -81,7 +92,7 @@ def search():
             .all()
         )
 
-        order_query = Order.query.join(Client)
+        order_query = Order.query.join(Client).filter(Order.deleted_at.is_(None))
         order_id = _parse_order_code(q)
         if order_id is not None:
             order_query = order_query.filter(Order.id == order_id)
@@ -92,11 +103,12 @@ def search():
         garments = (
             Garment.query.join(Order)
             .filter(
+                Order.deleted_at.is_(None),
                 db.or_(
                     Garment.description.ilike(like),
                     Garment.brand.ilike(like),
                     Garment.color.ilike(like),
-                )
+                ),
             )
             .order_by(Garment.id.desc())
             .limit(20)
@@ -104,6 +116,12 @@ def search():
         )
 
     return render_template("main/search.html", q=q, clients=clients, orders=orders, garments=garments)
+
+
+@bp.route("/scan")
+@login_required
+def scan():
+    return render_template("main/scan.html")
 
 
 @bp.route("/uploads/<path:filename>")

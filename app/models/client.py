@@ -13,6 +13,12 @@ class Client(TimestampMixin, db.Model):
     preferred_language = db.Column(db.String(5), nullable=False, default="nl")
     notes = db.Column(db.Text, nullable=True)
     consent_notifications = db.Column(db.Boolean, nullable=False, default=True)
+    is_active = db.Column(db.Boolean, nullable=False, default=True)
+    anonymized_at = db.Column(db.DateTime, nullable=True)
+
+    @property
+    def is_anonymized(self):
+        return self.anonymized_at is not None
 
     def __repr__(self):
         return f"<Client {self.name}>"

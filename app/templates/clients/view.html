@@ -7,7 +7,8 @@
         <a href="{{ url_for('clients.list_clients') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ _('Back to clients') }}</a>
         <h1 class="h3 fw-bold mt-1 mb-0">{{ client.name }}</h1>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex gap-2 flex-wrap">
+        {% if not client.is_anonymized %}
         <a href="{{ url_for('orders.create', client_id=client.id) }}" class="btn btn-primary">
             <i class="bi bi-plus-lg me-1"></i> {{ _('New order') }}
         </a>
@@ -19,6 +20,29 @@
         <a href="{{ url_for('clients.edit', client_id=client.id) }}" class="btn btn-outline-secondary">
             <i class="bi bi-pencil me-1"></i> {{ _('Edit') }}
         </a>
+        {% if client.is_active %}
+        <form method="post" action="{{ url_for('clients.deactivate', client_id=client.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-secondary">{{ _('Deactivate') }}</button>
+        </form>
+        {% else %}
+        <form method="post" action="{{ url_for('clients.reactivate', client_id=client.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-secondary">{{ _('Reactivate') }}</button>
+        </form>
+        {% endif %}
+        {% if current_user.is_admin %}
+        <a href="{{ url_for('clients.export_json', client_id=client.id) }}" class="btn btn-outline-secondary">
+            <i class="bi bi-download me-1"></i> {{ _('Export JSON') }}
+        </a>
+        <form method="post" action="{{ url_for('clients.anonymize', client_id=client.id) }}" onsubmit="return confirm('{{ _('Permanently anonymize this client’s personal data? This cannot be undone.') }}');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-danger">{{ _('Anonymize') }}</button>
+        </form>
+        {% endif %}
+        {% else %}
+        <span class="badge-soft badge-soft-warning align-self-center">{{ _('Anonymized') }}</span>
+        {% endif %}
     </div>
 </div>
 
@@ -59,7 +83,7 @@
         <div class="stat-card mb-3">
             <div class="stat-icon tint-primary"><i class="bi bi-cash"></i></div>
             <div>
-                <div class="stat-value">&euro;{{ "%.2f"|format(client.orders|rejectattr('status', 'equalto', 'cancelled')|sum(attribute='total')) }}</div>
+                <div class="stat-value">{{ currency_symbol }}{{ "%.2f"|format(client.orders|rejectattr('status', 'equalto', 'cancelled')|sum(attribute='total')) }}</div>
                 <div class="stat-label">{{ _('Lifetime spend (%(count)s order(s))', count=client.orders|length) }}</div>
             </div>
         </div>
@@ -81,7 +105,7 @@
                         <td>{{ order.intake_date.strftime('%d/%m/%Y') }}</td>
                         <td><span class="badge-soft badge-soft-{{ order_status_badge(order.status) }}">{{ order_status_label(order.status) }}</span></td>
                         <td><span class="badge-soft badge-soft-{{ payment_status_badge(order.payment_status) }}">{{ payment_status_label(order.payment_status) }}</span></td>
-                        <td class="text-end">&euro;{{ "%.2f"|format(order.total) }}</td>
+                        <td class="text-end">{{ currency_symbol }}{{ "%.2f"|format(order.total) }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>

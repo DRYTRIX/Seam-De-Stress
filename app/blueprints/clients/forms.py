@@ -15,4 +15,8 @@ class ClientForm(FlaskForm):
     notes = TextAreaField(
         _l("Notes"), validators=[Optional()], render_kw={"placeholder": _l("e.g. always hems 2 cm shorter")}
     )
-    consent_notifications = BooleanField(_l("OK to send status notifications (email)"), default=True)
+    consent_notifications = BooleanField(
+        _l("OK to send status notifications"),
+        default=True,
+        description=_l("Applies to email, SMS, and any other configured channels."),
+    )

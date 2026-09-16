@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Staff productivity') }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('reports.hub') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ _('Reports') }}</a>
+    <h1 class="h3 fw-bold mt-1 mb-0">{{ _('Staff productivity') }}</h1>
+</div>
+
+{% if not has_assignments %}
+<div class="card-sds p-4 text-secondary-custom">
+    {{ _('Assign staff to orders on the order edit page to unlock this report.') }}
+</div>
+{% else %}
+<div class="table-responsive">
+    <table class="table table-sds mb-0">
+        <thead>
+            <tr>
+                <th>{{ _('Staff') }}</th>
+                {% for week in weeks %}
+                <th class="text-end">{{ week.strftime('%d/%m') }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+            <tr>
+                <td>{{ row.user.full_name }}</td>
+                {% for week in weeks %}
+                <td class="text-end">{{ row.by_week[week] }}</td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}

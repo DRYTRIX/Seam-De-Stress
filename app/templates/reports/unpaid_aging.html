@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Unpaid aging') }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('reports.hub') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ _('Reports') }}</a>
+    <h1 class="h3 fw-bold mt-1 mb-0">{{ _('Unpaid aging') }}</h1>
+</div>
+
+{% for label, buckets, kind in [('Orders past promised date', order_buckets, 'order'), ('Open invoices past due', invoice_buckets, 'invoice')] %}
+<div class="mb-4">
+    <h2 class="h5 fw-bold">{{ _(label) }}</h2>
+    {% for bucket in bucket_order %}
+    {% set items = buckets.get(bucket, []) %}
+    <div class="card-sds p-3 mb-2">
+        <div class="d-flex justify-content-between">
+            <strong>{{ bucket }} {{ _('days') }}</strong>
+            <span>{{ items|length }} · {{ currency_symbol }}{{ "%.2f"|format(items|sum(attribute='total') if items else 0) }}</span>
+        </div>
+        {% if items %}
+        <ul class="list-unstyled small mb-0 mt-2">
+            {% for item in items[:15] %}
+            <li>
+                {% if kind == 'order' %}
+                <a href="{{ url_for('orders.view', order_id=item.id) }}">{{ item.code }}</a> — {{ item.client.name }}
+                {% else %}
+                <a href="{{ url_for('invoices.view', invoice_id=item.id) }}">{{ item.invoice_number }}</a> — {{ item.client.name }}
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endfor %}
+{% endblock %}

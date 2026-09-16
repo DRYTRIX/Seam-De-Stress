@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Catalog usage') }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('reports.hub') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ _('Reports') }}</a>
+    <h1 class="h3 fw-bold mt-1 mb-0">{{ _('Catalog usage') }}</h1>
+</div>
+
+<form method="get" class="d-flex gap-2 mb-4 flex-wrap">
+    <input type="date" name="start" class="form-control" style="max-width:160px" value="{{ start.isoformat() }}">
+    <input type="date" name="end" class="form-control" style="max-width:160px" value="{{ end.isoformat() }}">
+    <button type="submit" class="btn btn-outline-secondary">{{ _('Filter') }}</button>
+</form>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="table-responsive">
+            <table class="table table-sds mb-0">
+                <thead><tr><th>{{ _('Item') }}</th><th>{{ _('Uses') }}</th><th class="text-end">{{ _('Revenue') }}</th></tr></thead>
+                <tbody>
+                    {% for row in top %}
+                    <tr>
+                        <td>{{ row.item.name }}</td>
+                        <td>{{ row.count }}</td>
+                        <td class="text-end">{{ currency_symbol }}{{ "%.2f"|format(row.revenue) }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3" class="text-secondary-custom">{{ _('No catalog lines in this period.') }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card-sds p-4">
+            <div class="eyebrow mb-2">{{ _('Unused in period') }}</div>
+            <ul class="list-unstyled mb-0 small">
+                {% for item in unused[:40] %}
+                <li class="py-1 border-bottom">{{ item.name }}</li>
+                {% else %}
+                <li class="text-secondary-custom">{{ _('All active items were used.') }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

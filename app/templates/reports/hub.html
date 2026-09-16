@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Reports') }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h1 class="h3 fw-bold mb-1">{{ _('Reports') }}</h1>
+    <p class="text-secondary-custom mb-0">{{ _('Operational and financial analytics for the shop.') }}</p>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6 col-lg-3">
+        <a href="{{ url_for('reports.turnaround') }}" class="card-sds p-4 d-block text-decoration-none h-100">
+            <div class="eyebrow mb-2">{{ _('Throughput') }}</div>
+            <div class="fw-semibold">{{ _('Turnaround time') }}</div>
+        </a>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <a href="{{ url_for('reports.catalog_usage') }}" class="card-sds p-4 d-block text-decoration-none h-100">
+            <div class="eyebrow mb-2">{{ _('Catalog') }}</div>
+            <div class="fw-semibold">{{ _('Catalog usage') }}</div>
+        </a>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <a href="{{ url_for('reports.unpaid_aging') }}" class="card-sds p-4 d-block text-decoration-none h-100">
+            <div class="eyebrow mb-2">{{ _('Finance') }}</div>
+            <div class="fw-semibold">{{ _('Unpaid aging') }}</div>
+        </a>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <a href="{{ url_for('reports.staff_productivity') }}" class="card-sds p-4 d-block text-decoration-none h-100">
+            <div class="eyebrow mb-2">{{ _('Staff') }}</div>
+            <div class="fw-semibold">{{ _('Staff productivity') }}</div>
+        </a>
+    </div>
+</div>
+{% endblock %}

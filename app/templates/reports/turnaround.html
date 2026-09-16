@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Turnaround time') }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('reports.hub') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ _('Reports') }}</a>
+    <h1 class="h3 fw-bold mt-1 mb-0">{{ _('Turnaround time') }}</h1>
+    <p class="text-secondary-custom mb-0">{{ _('Average days from intake to pickup, by week.') }}</p>
+</div>
+
+{% if rows %}
+<div class="table-responsive">
+    <table class="table table-sds mb-0">
+        <thead>
+            <tr>
+                <th>{{ _('Week of') }}</th>
+                <th>{{ _('Orders completed') }}</th>
+                <th>{{ _('Avg days') }}</th>
+                <th style="width:40%">{{ _('Relative') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% set max_avg = rows|map(attribute='avg_days')|max %}
+            {% for row in rows %}
+            <tr>
+                <td>{{ row.week.strftime('%d/%m/%Y') }}</td>
+                <td>{{ row.count }}</td>
+                <td>{{ row.avg_days }}</td>
+                <td>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar" style="width: {{ (row.avg_days / max_avg * 100) if max_avg else 0 }}%"></div>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card-sds p-4 text-secondary-custom">{{ _('No completed orders yet.') }}</div>
+{% endif %}
+{% endblock %}

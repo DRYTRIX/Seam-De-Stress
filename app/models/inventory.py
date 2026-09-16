@@ -15,7 +15,18 @@ class InventoryItem(TimestampMixin, db.Model):
     default_vat_rate = db.Column(db.Numeric(5, 2), nullable=False, default=21)
     quantity_on_hand = db.Column(db.Numeric(10, 2), nullable=False, default=0)
     low_stock_threshold = db.Column(db.Numeric(10, 2), nullable=True)
+    estimated_minutes = db.Column(db.Integer, nullable=True)
+    reorder_point = db.Column(db.Numeric(10, 2), nullable=True)
+    block_at_zero = db.Column(db.Boolean, nullable=False, default=False)
+    supplier_id = db.Column(
+        db.Integer,
+        db.ForeignKey("suppliers.id", name="fk_inventory_items_supplier_id_suppliers"),
+        nullable=True,
+        index=True,
+    )
     active = db.Column(db.Boolean, nullable=False, default=True)
+
+    supplier = db.relationship("Supplier", backref=db.backref("inventory_items", lazy="dynamic"))
 
     @property
     def effective_low_stock_threshold(self):
@@ -28,6 +39,12 @@ class InventoryItem(TimestampMixin, db.Model):
     @property
     def is_low_stock(self):
         return self.quantity_on_hand <= self.effective_low_stock_threshold
+
+    @property
+    def needs_reorder(self):
+        if self.reorder_point is None:
+            return False
+        return self.quantity_on_hand <= self.reorder_point
 
     def __repr__(self):
         return f"<InventoryItem {self.name}>"

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Scan ticket') }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h1 class="h3 fw-bold mb-1">{{ _('Scan ticket') }}</h1>
+    <p class="text-secondary-custom mb-0">{{ _('Point the camera at a garment-ticket QR code, or enter an order code.') }}</p>
+</div>
+
+<div class="card-sds p-4" style="max-width: 480px;">
+    <div class="mb-3">
+        <label class="form-label" for="scan-file">{{ _('Camera / photo') }}</label>
+        <input type="file" id="scan-file" class="form-control" accept="image/*" capture="environment">
+    </div>
+    <canvas id="scan-canvas" class="d-none"></canvas>
+    <p id="scan-status" class="small text-secondary-custom"></p>
+    <hr>
+    <form action="{{ url_for('main.search') }}" method="get" class="d-flex gap-2">
+        <input type="search" name="q" class="form-control" placeholder="SDS-00001" required>
+        <button type="submit" class="btn btn-primary">{{ _('Open') }}</button>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts_extra %}
+<script src="{{ url_for('static', filename='vendor/jsqr/jsQR.js') }}"></script>
+<script>
+(function () {
+  const input = document.getElementById('scan-file');
+  const canvas = document.getElementById('scan-canvas');
+  const status = document.getElementById('scan-status');
+  const ctx = canvas.getContext('2d');
+  input.addEventListener('change', function () {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const img = new Image();
+    img.onload = function () {
+      canvas.width = img.width;
+      canvas.height = img.height;
+      ctx.drawImage(img, 0, 0);
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const code = jsQR(imageData.data, imageData.width, imageData.height);
+      if (code && code.data) {
+        status.textContent = code.data;
+        let target = code.data;
+        try {
+          const url = new URL(code.data, window.location.origin);
+          target = url.pathname;
+        } catch (e) {}
+        if (target.includes('/orders/')) {
+          window.location.href = target;
+        } else {
+          window.location.href = '/search?q=' + encodeURIComponent(code.data);
+        }
+      } else {
+        status.textContent = {{ _('No QR code found in that image.')|tojson }};
+      }
+    };
+    img.src = URL.createObjectURL(file);
+  });
+})();
+</script>
+{% endblock %}

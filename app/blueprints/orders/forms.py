@@ -42,19 +42,33 @@ class OrderEditForm(FlaskForm):
 
     promised_date = DateField(_l("Promised date"), validators=[Optional()])
     scheduled_date = DateField(_l("Scheduled date"), validators=[Optional()])
+    assigned_staff_id = SelectField(_l("Assigned staff"), coerce=_optional_int, validators=[Optional()])
     express = BooleanField(_l("Express / priority"))
     internal_notes = TextAreaField(_l("Internal notes"), validators=[Optional()])
 
 
 class GarmentForm(FlaskForm):
-    garment_type = SelectField(_l("Type"), choices=GARMENT_TYPES, validators=[DataRequired()])
+    garment_type = SelectField(
+        _l("Type"),
+        choices=[(value, _l(label)) for value, label in GARMENT_TYPES],
+        validators=[DataRequired()],
+    )
     color = StringField(_l("Color"), validators=[Optional(), Length(max=64)])
     brand = StringField(_l("Brand"), validators=[Optional(), Length(max=64)])
     description = TextAreaField(_l("Description"), validators=[Optional()])
     measurements_notes = TextAreaField(
         _l("Measurements / notes"), validators=[Optional()], render_kw={"placeholder": _l("e.g. inseam 78 cm")}
     )
-    photo = FileField(_l("Photo"), validators=[Optional(), FileAllowed(["jpg", "jpeg", "png", "webp"], "Images only.")])
+    measurement_bust = DecimalField(_l("Bust (cm)"), places=1, validators=[Optional()])
+    measurement_waist = DecimalField(_l("Waist (cm)"), places=1, validators=[Optional()])
+    measurement_hips = DecimalField(_l("Hips (cm)"), places=1, validators=[Optional()])
+    measurement_length = DecimalField(_l("Length (cm)"), places=1, validators=[Optional()])
+    measurement_inseam = DecimalField(_l("Inseam (cm)"), places=1, validators=[Optional()])
+    measurement_sleeve = DecimalField(_l("Sleeve (cm)"), places=1, validators=[Optional()])
+    photo = FileField(
+        _l("Photo"),
+        validators=[Optional(), FileAllowed(["jpg", "jpeg", "png", "webp"], _l("Images only."))],
+    )
 
 
 class OrderLineForm(FlaskForm):
@@ -63,13 +77,28 @@ class OrderLineForm(FlaskForm):
     description = StringField(_l("Description"), validators=[DataRequired(), Length(max=255)])
     quantity = IntegerField(_l("Qty"), validators=[InputRequired(), NumberRange(min=1)], default=1)
     unit_price = DecimalField(
-        _l("Unit price (EUR)"), places=2, validators=[InputRequired(), NumberRange(min=0)]
+        _l("Unit price"), places=2, validators=[InputRequired(), NumberRange(min=0)]
     )
     vat_rate = DecimalField(
         _l("VAT rate (%)"), places=2, validators=[InputRequired(), NumberRange(min=0, max=100)], default=21
+    )
+    line_discount_rate = DecimalField(
+        _l("Line discount (%)"), places=2, validators=[Optional(), NumberRange(min=0, max=100)]
+    )
+    custom_estimated_minutes = IntegerField(
+        _l("Est. minutes (custom)"), validators=[Optional(), NumberRange(min=0, max=1440)]
     )
     notes = StringField(_l("Notes"), validators=[Optional(), Length(max=255)])
 
     def validate_inventory_item_id(self, field):
         if field.data is not None and self.catalog_item_id.data is not None:
             raise ValidationError(_l("Choose either an alteration or a material, not both."))
+
+
+class StaffPortalMessageForm(FlaskForm):
+    body = TextAreaField(
+        _l("Reply"),
+        validators=[DataRequired(), Length(max=4000)],
+        render_kw={"rows": 3},
+    )
+    notify_client = BooleanField(_l("Also notify the client by email"), default=False)

@@ -39,6 +39,18 @@
                     {{ form.measurements_notes(class_="form-control", rows=2) }}
                 </div>
 
+                <details class="mb-3">
+                    <summary class="form-label">{{ _('Structured measurements (cm)') }}</summary>
+                    <div class="row mt-2">
+                        {% for field in [form.measurement_bust, form.measurement_waist, form.measurement_hips, form.measurement_length, form.measurement_inseam, form.measurement_sleeve] %}
+                        <div class="col-md-4 mb-2">
+                            {{ field.label(class_="form-label small") }}
+                            {{ field(class_="form-control form-control-sm") }}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </details>
+
                 <div class="mb-4">
                     {{ form.photo.label(class_="form-label") }}
                     {{ form.photo(class_="form-control" + (" is-invalid" if form.photo.errors else ""), accept="image/*", capture="environment") }}

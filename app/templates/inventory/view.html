@@ -26,7 +26,7 @@
             <div class="stat-icon tint-primary"><i class="bi bi-boxes"></i></div>
             <div>
                 <div class="stat-value">{{ item.quantity_on_hand }} {{ inventory_unit_label(item.unit) }}</div>
-                <div class="stat-label">{{ _('On hand') }}</div>
+                <div class="stat-label">{{ _('On hand') }}{% if available is defined and available != item.quantity_on_hand %} · {{ _('Available %(qty)s', qty=available) }}{% endif %}</div>
             </div>
         </div>
     </div>
@@ -34,7 +34,7 @@
         <div class="stat-card">
             <div class="stat-icon tint-accent"><i class="bi bi-cash"></i></div>
             <div>
-                <div class="stat-value">&euro;{{ "%.2f"|format(item.default_price) }}</div>
+                <div class="stat-value">{{ currency_symbol }}{{ "%.2f"|format(item.default_price) }}</div>
                 <div class="stat-label">{{ _('Default price (%(rate)s%% VAT)', rate=("%.0f"|format(item.default_vat_rate))) }}</div>
             </div>
         </div>
@@ -50,6 +50,25 @@
     </div>
 </div>
 
+{% if item.supplier or item.reorder_point is not none or item.block_at_zero %}
+<div class="card-sds p-3 mb-4">
+    <dl class="row mb-0 small">
+        {% if item.supplier %}
+        <dt class="col-sm-3 text-secondary-custom fw-normal">{{ _('Supplier') }}</dt>
+        <dd class="col-sm-9"><a href="{{ url_for('suppliers.view', supplier_id=item.supplier_id) }}">{{ item.supplier.name }}</a></dd>
+        {% endif %}
+        {% if item.reorder_point is not none %}
+        <dt class="col-sm-3 text-secondary-custom fw-normal">{{ _('Reorder point') }}</dt>
+        <dd class="col-sm-9">{{ item.reorder_point }} {{ inventory_unit_label(item.unit) }}{% if item.needs_reorder %} <span class="badge-soft badge-soft-warning">{{ _('Reorder') }}</span>{% endif %}</dd>
+        {% endif %}
+        {% if item.block_at_zero %}
+        <dt class="col-sm-3 text-secondary-custom fw-normal">{{ _('Stock policy') }}</dt>
+        <dd class="col-sm-9">{{ _('Block orders at zero') }}</dd>
+        {% endif %}
+    </dl>
+</div>
+{% endif %}
+
 {% if item.description %}
 <div class="card-sds p-3 mb-4">
     <div class="eyebrow mb-1">{{ _('Description') }}</div>
@@ -62,11 +81,21 @@
     <div class="col-md-6">
         <div class="card-sds p-4 h-100">
             <div class="eyebrow mb-2">{{ _('Receive stock') }}</div>
-            <form method="post" action="{{ url_for('inventory.receive', item_id=item.id) }}" class="row g-2 align-items-end">
+            <div class="mb-3">
+                <label class="form-label small mb-1" for="scan-sku-file">{{ _('Scan to receive') }}</label>
+                <input type="file" id="scan-sku-file" class="form-control form-control-sm" accept="image/*" capture="environment">
+                <p id="scan-sku-status" class="small text-secondary-custom mb-0 mt-1"></p>
+                <canvas id="scan-sku-canvas" class="d-none"></canvas>
+            </div>
+            <form method="get" action="{{ url_for('inventory.list_items') }}" class="mb-3 d-flex gap-2">
+                <input type="search" name="sku" class="form-control form-control-sm" placeholder="{{ _('SKU search') }}" value="">
+                <button type="submit" class="btn btn-sm btn-outline-secondary">{{ _('Find') }}</button>
+            </form>
+            <form method="post" action="{{ url_for('inventory.receive', item_id=item.id) }}" class="row g-2 align-items-end" id="receive-form">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="col-6">
                     {{ receive_form.quantity.label(class_="form-label small mb-1") }}
-                    {{ receive_form.quantity(class_="form-control form-control-sm") }}
+                    {{ receive_form.quantity(class_="form-control form-control-sm", id="receive-quantity") }}
                 </div>
                 <div class="col-6">
                     {{ receive_form.note.label(class_="form-label small mb-1") }}
@@ -146,5 +175,51 @@
         <p class="mb-0">{{ _('Receive stock or use this material on an order to see history here.') }}</p>
     </div>
 </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts_extra %}
+{% if current_user.is_admin %}
+<script src="{{ url_for('static', filename='vendor/jsqr/jsQR.js') }}"></script>
+<script>
+(function () {
+  const input = document.getElementById('scan-sku-file');
+  if (!input) return;
+  const canvas = document.getElementById('scan-sku-canvas');
+  const status = document.getElementById('scan-sku-status');
+  const ctx = canvas.getContext('2d');
+  const currentSku = {{ (item.sku or '')|tojson }};
+  input.addEventListener('change', function () {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const img = new Image();
+    img.onload = function () {
+      canvas.width = img.width;
+      canvas.height = img.height;
+      ctx.drawImage(img, 0, 0);
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const code = jsQR(imageData.data, imageData.width, imageData.height);
+      if (code && code.data) {
+        let sku = code.data.trim();
+        try {
+          const url = new URL(code.data, window.location.origin);
+          const parts = url.pathname.split('/');
+          sku = parts[parts.length - 1] || sku;
+        } catch (e) {}
+        status.textContent = sku;
+        if (currentSku && sku.toLowerCase() === currentSku.toLowerCase()) {
+          const qty = document.getElementById('receive-quantity');
+          if (qty) { qty.focus(); qty.select(); }
+        } else {
+          window.location.href = {{ url_for('inventory.list_items')|tojson }} + '?sku=' + encodeURIComponent(sku);
+        }
+      } else {
+        status.textContent = {{ _('No QR/barcode found in that image.')|tojson }};
+      }
+    };
+    img.src = URL.createObjectURL(file);
+  });
+})();
+</script>
 {% endif %}
 {% endblock %}

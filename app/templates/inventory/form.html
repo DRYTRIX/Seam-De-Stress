@@ -43,7 +43,7 @@
             <div class="col-md-4 mb-3">
                 {{ form.default_price.label(class_="form-label") }}
                 <div class="input-group">
-                    <span class="input-group-text">&euro;</span>
+                    <span class="input-group-text">{{ currency_symbol }}</span>
                     {{ form.default_price(class_="form-control" + (" is-invalid" if form.default_price.errors else "")) }}
                 </div>
                 {% for error in form.default_price.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
@@ -63,12 +63,35 @@
             </div>
         </div>
 
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                {{ form.estimated_minutes.label(class_="form-label") }}
+                {{ form.estimated_minutes(class_="form-control") }}
+            </div>
+            <div class="col-md-4 mb-3">
+                {{ form.reorder_point.label(class_="form-label") }}
+                {{ form.reorder_point(class_="form-control") }}
+            </div>
+            <div class="col-md-4 mb-3">
+                {{ form.supplier_id.label(class_="form-label") }}
+                {{ form.supplier_id(class_="form-select") }}
+            </div>
+        </div>
+
         {% if item %}
         <p class="small text-secondary-custom">
             {{ _('Current stock: %(quantity)s %(unit)s', quantity=item.quantity_on_hand, unit=inventory_unit_label(item.unit)) }}
             &mdash; <a href="{{ url_for('inventory.view', item_id=item.id) }}">{{ _('Receive / Adjust') }}</a> {{ _('to change it.') }}
         </p>
         {% endif %}
+
+        <div class="form-check mb-2">
+            {{ form.block_at_zero(class_="form-check-input") }}
+            {{ form.block_at_zero.label(class_="form-check-label") }}
+            {% if form.block_at_zero.description %}
+            <div class="form-text">{{ form.block_at_zero.description }}</div>
+            {% endif %}
+        </div>
 
         <div class="form-check mb-4">
             {{ form.active(class_="form-check-input") }}

@@ -3,9 +3,12 @@ from flask_wtf import FlaskForm
 from wtforms import BooleanField, PasswordField, SelectField, StringField
 from wtforms.validators import DataRequired, Email, EqualTo, Length, Optional
 
-from app.constants import LANGUAGE_CHOICES, STAFF_ROLES
+from app.constants import LANGUAGE_CHOICES
 
-ROLE_CHOICES = [(role, role.capitalize()) for role in STAFF_ROLES]
+ROLE_CHOICES = [
+    ("admin", _l("Admin")),
+    ("staff", _l("Staff")),
+]
 
 
 class UserCreateForm(FlaskForm):

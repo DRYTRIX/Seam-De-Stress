@@ -15,7 +15,11 @@ from app.constants import CATALOG_CATEGORIES
 
 class ServiceCatalogItemForm(FlaskForm):
     name = StringField(_l("Name"), validators=[DataRequired(), Length(max=128)])
-    category = SelectField(_l("Category"), choices=CATALOG_CATEGORIES, validators=[DataRequired()])
+    category = SelectField(
+        _l("Category"),
+        choices=[(value, _l(label)) for value, label in CATALOG_CATEGORIES],
+        validators=[DataRequired()],
+    )
     description = TextAreaField(_l("Description"), validators=[Optional()])
     default_price = DecimalField(
         _l("Default price (EUR)"), places=2, validators=[InputRequired(), NumberRange(min=0)]

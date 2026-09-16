@@ -1,3 +1,4 @@
+from app.models.appointment import Appointment
 from app.models.catalog import ServiceCatalogItem
 from app.models.client import Client
 from app.models.closed_date import ClosedDate
@@ -11,7 +12,11 @@ from app.models.order import (
     OrderLine,
     OrderStatusLog,
 )
+from app.models.platform import ApiKey, Webhook
+from app.models.portal_message import PortalMessage
 from app.models.settings import Settings
+from app.models.shop import Shop
+from app.models.supplier import PurchaseOrder, PurchaseOrderLine, StockReservation, Supplier
 from app.models.user import User
 
 __all__ = [
@@ -24,10 +29,19 @@ __all__ = [
     "GarmentPhoto",
     "OrderStatusLog",
     "NotificationLog",
+    "PortalMessage",
     "Settings",
     "ClosedDate",
     "Invoice",
     "InvoiceLine",
     "InventoryItem",
     "StockMovement",
+    "Shop",
+    "ApiKey",
+    "Webhook",
+    "Appointment",
+    "Supplier",
+    "PurchaseOrder",
+    "PurchaseOrderLine",
+    "StockReservation",
 ]

@@ -22,12 +22,20 @@
         <a class="nav-link-sds {{ 'active' if request.blueprint == 'planning' }}" href="{{ url_for('planning.view') }}">
             <i class="bi bi-calendar-week"></i> {{ _('Planning') }}
         </a>
+        <a class="nav-link-sds {{ 'active' if request.blueprint == 'appointments' }}" href="{{ url_for('appointments.week_view') }}">
+            <i class="bi bi-calendar-check"></i> {{ _('Appointments') }}
+        </a>
         <a class="nav-link-sds {{ 'active' if request.blueprint == 'catalog' }}" href="{{ url_for('catalog.list_items') }}">
             <i class="bi bi-tags"></i> {{ _('Catalog') }}
         </a>
         <a class="nav-link-sds {{ 'active' if request.blueprint == 'inventory' }}" href="{{ url_for('inventory.list_items') }}">
             <i class="bi bi-boxes"></i> {{ _('Inventory') }}
         </a>
+        {% if current_user.is_authenticated and current_user.is_admin %}
+        <a class="nav-link-sds {{ 'active' if request.blueprint == 'suppliers' }}" href="{{ url_for('suppliers.list_suppliers') }}">
+            <i class="bi bi-truck"></i> {{ _('Suppliers') }}
+        </a>
+        {% endif %}
     </div>
 
     <div class="sidebar-section">
@@ -35,6 +43,9 @@
         {% if current_user.is_authenticated and current_user.is_admin %}
         <a class="nav-link-sds {{ 'active' if request.blueprint == 'invoices' }}" href="{{ url_for('invoices.list_invoices') }}">
             <i class="bi bi-receipt"></i> {{ _('Invoices') }}
+        </a>
+        <a class="nav-link-sds {{ 'active' if request.blueprint == 'reports' }}" href="{{ url_for('reports.hub') }}">
+            <i class="bi bi-graph-up"></i> {{ _('Reports') }}
         </a>
         <a class="nav-link-sds {{ 'active' if request.blueprint == 'settings' }}" href="{{ url_for('settings.edit') }}">
             <i class="bi bi-gear"></i> {{ _('Settings') }}

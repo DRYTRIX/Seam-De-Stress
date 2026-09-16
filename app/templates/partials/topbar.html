@@ -10,6 +10,9 @@
         <a href="{{ url_for('main.search') }}" class="btn btn-sm btn-outline-secondary d-md-none" aria-label="{{ _('Search') }}">
             <i class="bi bi-search"></i>
         </a>
+        <a href="{{ url_for('main.scan') }}" class="btn btn-sm btn-outline-secondary" aria-label="{{ _('Scan ticket') }}" title="{{ _('Scan ticket') }}">
+            <i class="bi bi-qr-code-scan"></i>
+        </a>
     </div>
 
     {% if current_user.is_authenticated %}

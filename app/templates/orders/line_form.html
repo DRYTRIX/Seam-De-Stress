@@ -32,7 +32,7 @@
                 {% for category, items in inventory_items|groupby('category') %}
                 <optgroup label="{{ inventory_category_label(category) }}">
                     {% for item in items %}
-                    <option value="{{ item.id }}" data-name="{{ item.name }}" data-price="{{ '%.2f'|format(item.default_price) }}" data-vat="{{ '%.0f'|format(item.default_vat_rate) }}" {{ 'selected' if line.inventory_item_id == item.id }}>{{ item.name }}</option>
+                    <option value="{{ item.id }}" data-name="{{ item.name }}" data-price="{{ '%.2f'|format(item.default_price) }}" data-vat="{{ '%.0f'|format(item.default_vat_rate) }}" data-available="{{ item._available_qty }}" {{ 'selected' if line.inventory_item_id == item.id }}>{{ item.name }} ({{ item._available_qty }} {{ inventory_unit_label(item.unit) }})</option>
                     {% endfor %}
                 </optgroup>
                 {% endfor %}

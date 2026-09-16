@@ -69,6 +69,7 @@ def _register_extensions(app):
 
 
 def _register_blueprints(app):
+    from app.blueprints.appointments import bp as appointments_bp
     from app.blueprints.auth import bp as auth_bp
     from app.blueprints.catalog import bp as catalog_bp
     from app.blueprints.clients import bp as clients_bp
@@ -79,6 +80,7 @@ def _register_blueprints(app):
     from app.blueprints.planning import bp as planning_bp
     from app.blueprints.portal import bp as portal_bp
     from app.blueprints.settings import bp as settings_bp
+    from app.blueprints.suppliers import bp as suppliers_bp
     from app.blueprints.users import bp as users_bp
 
     app.register_blueprint(main_bp)
@@ -86,12 +88,21 @@ def _register_blueprints(app):
     app.register_blueprint(clients_bp)
     app.register_blueprint(catalog_bp)
     app.register_blueprint(inventory_bp)
+    app.register_blueprint(suppliers_bp)
     app.register_blueprint(orders_bp)
     app.register_blueprint(planning_bp)
+    app.register_blueprint(appointments_bp)
     app.register_blueprint(settings_bp)
     app.register_blueprint(portal_bp)
     app.register_blueprint(invoices_bp)
     app.register_blueprint(users_bp)
+
+    from app.blueprints.api.v1 import bp as api_v1_bp
+    from app.blueprints.reports import bp as reports_bp
+
+    app.register_blueprint(reports_bp)
+    app.register_blueprint(api_v1_bp)
+    csrf.exempt(api_v1_bp)
 
 
 def _register_error_handlers(app):
@@ -118,6 +129,7 @@ def _register_context(app):
             INVOICE_STATUS_BADGE,
             ORDER_STATUS_BADGE,
             PAYMENT_STATUS_BADGE,
+            PO_STATUS_BADGE,
             STOCK_MOVEMENT_REASON_BADGE,
         )
 
@@ -171,6 +183,7 @@ def _register_context(app):
                 "sent": _("Sent"),
                 "paid": _("Paid"),
                 "overdue": _("Overdue"),
+                "void": _("Void"),
             }.get(code, code)
 
         def invoice_status_badge(code):
@@ -208,6 +221,33 @@ def _register_context(app):
         def stock_movement_reason_badge(code):
             return STOCK_MOVEMENT_REASON_BADGE.get(code, "secondary")
 
+        def appointment_type_label(code):
+            return {
+                "fitting": _("Fitting"),
+                "pickup": _("Pickup"),
+                "intake": _("Intake"),
+                "other": _("Other"),
+            }.get(code, code)
+
+        def po_status_label(code):
+            return {
+                "draft": _("Draft"),
+                "ordered": _("Ordered"),
+                "received": _("Received"),
+                "cancelled": _("Cancelled"),
+            }.get(code, code)
+
+        def po_status_badge(code):
+            return PO_STATUS_BADGE.get(code, "secondary")
+
+        from app.models.settings import Settings
+
+        try:
+            shop_settings = Settings.get_solo()
+            currency_symbol = shop_settings.currency_symbol
+        except Exception:
+            currency_symbol = "€"
+
         return {
             "app_name": app.config["APP_NAME"],
             "get_locale": get_locale,
@@ -223,4 +263,8 @@ def _register_context(app):
             "inventory_unit_label": inventory_unit_label,
             "stock_movement_reason_label": stock_movement_reason_label,
             "stock_movement_reason_badge": stock_movement_reason_badge,
+            "appointment_type_label": appointment_type_label,
+            "po_status_label": po_status_label,
+            "po_status_badge": po_status_badge,
+            "currency_symbol": currency_symbol,
         }

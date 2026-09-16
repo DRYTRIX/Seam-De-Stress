@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ _('API keys') }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('settings.edit') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ _('Settings') }}</a>
+    <h1 class="h3 fw-bold mt-1 mb-0">{{ _('API keys') }}</h1>
+</div>
+
+{% if raw_key %}
+<div class="alert alert-warning">{{ _('New key (copy now):') }} <code>{{ raw_key }}</code></div>
+{% endif %}
+
+<div class="card-sds p-4 mb-3" style="max-width:480px;">
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+            <label class="form-label">{{ _('Description') }}</label>
+            <input type="text" name="description" class="form-control">
+        </div>
+        <button type="submit" class="btn btn-primary">{{ _('Create API key') }}</button>
+    </form>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-sds mb-0">
+        <thead><tr><th>{{ _('Prefix') }}</th><th>{{ _('Description') }}</th><th>{{ _('Last used') }}</th></tr></thead>
+        <tbody>
+            {% for key in keys %}
+            <tr>
+                <td><code>{{ key.key_prefix }}…</code></td>
+                <td>{{ key.description or '—' }}</td>
+                <td>{{ key.last_used_at or '—' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="text-secondary-custom">{{ _('No API keys yet.') }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

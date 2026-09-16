@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Set up 2FA') }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('auth.account') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ _('My account') }}</a>
+    <h1 class="h3 fw-bold mt-1 mb-0">{{ _('Set up two-factor authentication') }}</h1>
+</div>
+<div class="card-sds p-4" style="max-width:480px;">
+    <p>{{ _('Scan this QR code with your authenticator app, then enter a code to confirm.') }}</p>
+    <img src="{{ qr_uri }}" alt="{{ _('2FA QR') }}" width="200" height="200" class="mb-3">
+    <p class="small text-secondary-custom">{{ _('Or enter this key manually:') }} <code>{{ secret }}</code></p>
+    <form method="post">
+        {{ form.hidden_tag() }}
+        {{ form.token.label(class_="form-label") }}
+        {{ form.token(class_="form-control mb-3", autocomplete="one-time-code") }}
+        <button type="submit" class="btn btn-primary">{{ _('Enable 2FA') }}</button>
+    </form>
+</div>
+{% endblock %}

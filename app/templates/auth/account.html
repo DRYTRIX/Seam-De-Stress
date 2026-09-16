@@ -33,4 +33,18 @@
         <button type="submit" class="btn btn-primary">{{ _('Save changes') }}</button>
     </form>
 </div>
+
+<div class="card-sds p-4 mt-3" style="max-width: 480px;">
+    <div class="eyebrow mb-2">{{ _('Two-factor authentication') }}</div>
+    {% if current_user.totp_enabled %}
+    <p class="mb-3">{{ _('Enabled. Enter a code to disable.') }}</p>
+    <form method="post" action="{{ url_for('auth.disable_2fa') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="text" name="token" class="form-control mb-2" placeholder="{{ _('Authentication code') }}" required>
+        <button type="submit" class="btn btn-outline-danger btn-sm">{{ _('Disable 2FA') }}</button>
+    </form>
+    {% else %}
+    <a href="{{ url_for('auth.setup_2fa') }}" class="btn btn-outline-secondary btn-sm">{{ _('Enable 2FA') }}</a>
+    {% endif %}
+</div>
 {% endblock %}

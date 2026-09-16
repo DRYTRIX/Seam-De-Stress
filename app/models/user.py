@@ -22,11 +22,17 @@ class User(UserMixin, TimestampMixin, db.Model):
     is_active_flag = db.Column("is_active", db.Boolean, nullable=False, default=True)
     last_login_at = db.Column(db.DateTime(timezone=True), nullable=True)
 
+    # Per-staff planning capacity; NULL falls back to Settings.daily_capacity_minutes.
+    daily_capacity_minutes = db.Column(db.Integer, nullable=True)
+
     # Short-lived, one-time secret for the forgot-password flow — same
     # random-token shape as Order.portal_token, but with an expiry since this
     # one is meant to be used within the hour, not indefinitely.
     reset_token = db.Column(db.String(64), unique=True, nullable=True, index=True)
     reset_token_expires_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    totp_secret = db.Column(db.String(64), nullable=True)
+    totp_enabled = db.Column(db.Boolean, nullable=False, default=False)
+    shop_id = db.Column(db.Integer, db.ForeignKey("shops.id", name="fk_users_shop_id"), nullable=True)
 
     def set_password(self, raw_password):
         self.password_hash = _hasher.hash(raw_password)

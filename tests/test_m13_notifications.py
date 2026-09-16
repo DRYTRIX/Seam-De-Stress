@@ -106,6 +106,6 @@ def test_payment_link_on_portal(client, demo_client, catalog_item, app):
     resp = client.get(f"/portal/{order.portal_token}")
     assert resp.status_code == 200
     html = resp.data.decode()
-    assert "Pay online" in html
+    assert "pay.example.com" in html
     assert f"amount={order.balance_due:.2f}" in html
     assert f"ref={order.code}" in html

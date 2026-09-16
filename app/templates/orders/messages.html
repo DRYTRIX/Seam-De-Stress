@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Messages') }} — {{ order.code }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('orders.view', order_id=order.id) }}" class="text-secondary-custom small">
+        <i class="bi bi-arrow-left"></i> {{ _('Back to order') }} {{ order.code }}
+    </a>
+    <h1 class="h3 fw-bold mt-1 mb-0">{{ _('Messages') }}</h1>
+    <p class="text-secondary-custom mb-0">{{ order.client.name }}</p>
+</div>
+
+<div class="card-sds p-4 mb-3">
+    {% if messages %}
+    <ul class="list-unstyled mb-0">
+        {% for msg in messages %}
+        <li class="mb-3 p-3 rounded {{ 'border' if True }}" style="background: {{ 'rgba(99,102,241,0.06)' if msg.is_from_client else 'var(--sds-bg-muted, #f8f9fa)' }};">
+            <div class="small text-secondary-custom mb-1">
+                <strong>{{ _('Client') if msg.is_from_client else _('Shop') }}</strong>
+                &middot; {{ msg.created_at.strftime('%d/%m/%Y %H:%M') }}
+                {% if msg.is_from_client and msg.read_at is none %}
+                <span class="badge-soft badge-soft-warning">{{ _('new') }}</span>
+                {% endif %}
+            </div>
+            <div style="white-space: pre-wrap;">{{ msg.body }}</div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-secondary-custom mb-0">{{ _('No messages yet.') }}</p>
+    {% endif %}
+</div>
+
+<div class="card-sds p-4">
+    <div class="eyebrow mb-3">{{ _('Reply') }}</div>
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+            {{ form.body(class_="form-control" + (" is-invalid" if form.body.errors else "")) }}
+            {% for error in form.body.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="form-check mb-3">
+            {{ form.notify_client(class_="form-check-input") }}
+            {{ form.notify_client.label(class_="form-check-label") }}
+        </div>
+        <button type="submit" class="btn btn-primary">{{ _('Send reply') }}</button>
+    </form>
+</div>
+{% endblock %}

@@ -45,11 +45,11 @@ class Settings(TimestampMixin, db.Model):
     invoice_number_format = db.Column(
         db.String(64), nullable=False, default=DEFAULT_INVOICE_NUMBER_FORMAT
     )
+    default_currency = db.Column(db.String(8), nullable=False, default="EUR")
 
     # Blank means "use the shipped default from app/notification_templates.py".
-    # Flat per-language/per-channel columns rather than a generic template
-    # table, since "order_ready" is the only notification template key that
-    # exists — see app/services/notifications.py:_template_override.
+    # order_ready keeps the original column names; other template keys use
+    # notify_<key>_email_subject_<lang> / _email_body_ / _sms_body_.
     notify_email_subject_nl = db.Column(db.String(255), nullable=True)
     notify_email_subject_fr = db.Column(db.String(255), nullable=True)
     notify_email_subject_en = db.Column(db.String(255), nullable=True)
@@ -60,6 +60,41 @@ class Settings(TimestampMixin, db.Model):
     notify_sms_body_fr = db.Column(db.Text, nullable=True)
     notify_sms_body_en = db.Column(db.Text, nullable=True)
 
+    notify_intake_confirmation_email_subject_nl = db.Column(db.String(255), nullable=True)
+    notify_intake_confirmation_email_subject_fr = db.Column(db.String(255), nullable=True)
+    notify_intake_confirmation_email_subject_en = db.Column(db.String(255), nullable=True)
+    notify_intake_confirmation_email_body_nl = db.Column(db.Text, nullable=True)
+    notify_intake_confirmation_email_body_fr = db.Column(db.Text, nullable=True)
+    notify_intake_confirmation_email_body_en = db.Column(db.Text, nullable=True)
+    notify_intake_confirmation_sms_body_nl = db.Column(db.Text, nullable=True)
+    notify_intake_confirmation_sms_body_fr = db.Column(db.Text, nullable=True)
+    notify_intake_confirmation_sms_body_en = db.Column(db.Text, nullable=True)
+
+    notify_promised_date_reminder_email_subject_nl = db.Column(db.String(255), nullable=True)
+    notify_promised_date_reminder_email_subject_fr = db.Column(db.String(255), nullable=True)
+    notify_promised_date_reminder_email_subject_en = db.Column(db.String(255), nullable=True)
+    notify_promised_date_reminder_email_body_nl = db.Column(db.Text, nullable=True)
+    notify_promised_date_reminder_email_body_fr = db.Column(db.Text, nullable=True)
+    notify_promised_date_reminder_email_body_en = db.Column(db.Text, nullable=True)
+    notify_promised_date_reminder_sms_body_nl = db.Column(db.Text, nullable=True)
+    notify_promised_date_reminder_sms_body_fr = db.Column(db.Text, nullable=True)
+    notify_promised_date_reminder_sms_body_en = db.Column(db.Text, nullable=True)
+
+    notify_overdue_chase_email_subject_nl = db.Column(db.String(255), nullable=True)
+    notify_overdue_chase_email_subject_fr = db.Column(db.String(255), nullable=True)
+    notify_overdue_chase_email_subject_en = db.Column(db.String(255), nullable=True)
+    notify_overdue_chase_email_body_nl = db.Column(db.Text, nullable=True)
+    notify_overdue_chase_email_body_fr = db.Column(db.Text, nullable=True)
+    notify_overdue_chase_email_body_en = db.Column(db.Text, nullable=True)
+    notify_overdue_chase_sms_body_nl = db.Column(db.Text, nullable=True)
+    notify_overdue_chase_sms_body_fr = db.Column(db.Text, nullable=True)
+    notify_overdue_chase_sms_body_en = db.Column(db.Text, nullable=True)
+
+    auto_notify_on_ready = db.Column(db.Boolean, nullable=False, default=False)
+    auto_notify_channel = db.Column(db.String(20), nullable=False, default="email")
+
+    payment_link_template = db.Column(db.Text, nullable=True)
+
     @classmethod
     def get_solo(cls):
         settings = db.session.get(cls, 1)
@@ -69,6 +104,8 @@ class Settings(TimestampMixin, db.Model):
                 daily_capacity_minutes=DEFAULT_DAILY_CAPACITY_MINUTES,
                 default_low_stock_threshold=DEFAULT_LOW_STOCK_THRESHOLD,
                 invoice_number_format=DEFAULT_INVOICE_NUMBER_FORMAT,
+                auto_notify_on_ready=False,
+                auto_notify_channel="email",
             )
             db.session.add(settings)
             db.session.commit()
@@ -88,6 +125,12 @@ class Settings(TimestampMixin, db.Model):
         ]
         value = getattr(self, attrs[weekday_index])
         return value if value is not None else self.daily_capacity_minutes
+
+    @property
+    def currency_symbol(self):
+        from app.models.invoice import CURRENCY_SYMBOLS
+
+        return CURRENCY_SYMBOLS.get(self.default_currency or "EUR", f"{self.default_currency} ")
 
     def __repr__(self):
         return f"<Settings daily_capacity_minutes={self.daily_capacity_minutes}>"

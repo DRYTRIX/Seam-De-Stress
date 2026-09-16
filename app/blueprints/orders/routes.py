@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime, timezone
 
 from flask import (
     Blueprint,
@@ -16,13 +16,21 @@ from flask_babel import gettext as _
 from flask_login import current_user, login_required
 from sqlalchemy import func
 
-from app.blueprints.orders.forms import GarmentForm, OrderEditForm, OrderForm, OrderLineForm
+from app.blueprints.orders.forms import (
+    GarmentForm,
+    OrderEditForm,
+    OrderForm,
+    OrderLineForm,
+    StaffPortalMessageForm,
+)
 from app.constants import (
     ACTIVE_ORDER_STATUSES,
     ORDER_STATUS_CANCELLED,
     ORDER_STATUS_PICKED_UP,
     ORDER_STATUSES,
     PAYMENT_STATUSES,
+    ROLE_ADMIN,
+    STATUS_TRANSITIONS,
     next_order_status,
 )
 from app.extensions import db
@@ -37,18 +45,38 @@ from app.models.order import (
     OrderStatusLog,
     generate_portal_token,
 )
+from app.models.portal_message import (
+    PORTAL_MSG_CLIENT_TO_SHOP,
+    PORTAL_MSG_SHOP_TO_CLIENT,
+    PortalMessage,
+)
 from app.models.settings import Settings
-from app.services.inventory import sync_order_line_stock
-from app.services.notifications import notify_order_ready
+from app.models.user import User
+from app.services.inventory import (
+    InsufficientStockError,
+    release_order_reservations,
+    release_reservation,
+    reserve_stock,
+    sync_order_line_stock,
+)
+from app.services.notifications import CHANNELS, notify_order_ready
 from app.services.planning import get_daily_loads, suggest_work_day
+from app.utils.decorators import roles_required
 from app.utils.qr import qr_data_uri
 from app.utils.uploads import allowed_file, delete_garment_photo_files, save_garment_photo
 
 bp = Blueprint("orders", __name__, url_prefix="/orders")
 
 
+def _populate_staff_choices(form):
+    staff = User.query.filter(User.is_active_flag.is_(True)).order_by(User.full_name).all()
+    form.assigned_staff_id.choices = [("", "— Unassigned —")] + [
+        (u.id, u.full_name) for u in staff
+    ]
+
+
 def _populate_client_choices(form, preselected_id=None):
-    clients = Client.query.order_by(Client.name).all()
+    clients = Client.query.filter_by(is_active=True).order_by(Client.name).all()
     form.client_id.choices = [(c.id, f"{c.name} — {c.phone}" if c.phone else c.name) for c in clients]
     if preselected_id is not None and request.method == "GET":
         form.client_id.data = preselected_id
@@ -69,6 +97,8 @@ def _populate_catalog_choices(form):
 
 def _populate_inventory_choices(form):
     """Active inventory items, grouped by category and ordered most-used first within it."""
+    from app.services.inventory import available_quantity
+
     usage_counts = dict(
         db.session.query(OrderLine.inventory_item_id, func.count(OrderLine.id))
         .group_by(OrderLine.inventory_item_id)
@@ -76,7 +106,12 @@ def _populate_inventory_choices(form):
     )
     items = InventoryItem.query.filter_by(active=True).all()
     items.sort(key=lambda i: (i.category, -usage_counts.get(i.id, 0), i.name))
-    form.inventory_item_id.choices = [("", "— Custom line —")] + [(item.id, item.name) for item in items]
+    # Annotate for templates that show available stock next to the name.
+    for item in items:
+        item._available_qty = available_quantity(item)
+    form.inventory_item_id.choices = [("", "— Custom line —")] + [
+        (item.id, f"{item.name} ({item._available_qty} avail)") for item in items
+    ]
     return items
 
 
@@ -101,7 +136,7 @@ def _get_order_garment(order_id, garment_id):
 def list_orders():
     status = request.args.get("status", "")
     q = request.args.get("q", "").strip()
-    query = Order.query.join(Client)
+    query = Order.query.join(Client).filter(Order.deleted_at.is_(None))
     if status:
         query = query.filter(Order.status == status)
     if q:
@@ -146,6 +181,8 @@ def create():
 @login_required
 def view(order_id):
     order = db.get_or_404(Order, order_id)
+    if order.deleted_at is not None:
+        abort(404)
     garment_form = GarmentForm()
     line_form = OrderLineForm()
     catalog_items = _populate_catalog_choices(line_form)
@@ -153,6 +190,11 @@ def view(order_id):
     suggested_date = None
     if order.status in ACTIVE_ORDER_STATUSES:
         suggested_date = suggest_work_day(order, Settings.get_solo())
+    unread_client_messages = sum(
+        1
+        for m in order.portal_messages
+        if m.direction == PORTAL_MSG_CLIENT_TO_SHOP and m.read_at is None
+    )
     return render_template(
         "orders/view.html",
         order=order,
@@ -162,7 +204,17 @@ def view(order_id):
         inventory_items=inventory_items,
         next_status=next_order_status(order.status),
         suggested_date=suggested_date,
+        unread_client_messages=unread_client_messages,
     )
+
+
+@bp.route("/<int:order_id>/totals")
+@login_required
+def totals_partial(order_id):
+    order = db.get_or_404(Order, order_id)
+    if order.deleted_at is not None:
+        abort(404)
+    return render_template("orders/_totals.html", order=order)
 
 
 @bp.route("/<int:order_id>/edit", methods=["GET", "POST"])
@@ -170,9 +222,11 @@ def view(order_id):
 def edit(order_id):
     order = db.get_or_404(Order, order_id)
     form = OrderEditForm(obj=order)
+    _populate_staff_choices(form)
     if form.validate_on_submit():
         order.promised_date = form.promised_date.data
         order.scheduled_date = form.scheduled_date.data
+        order.assigned_staff_id = form.assigned_staff_id.data
         order.express = form.express.data
         order.internal_notes = form.internal_notes.data
         db.session.commit()
@@ -189,20 +243,74 @@ def edit(order_id):
 @login_required
 def update_status(order_id):
     order = db.get_or_404(Order, order_id)
+    if order.deleted_at is not None:
+        abort(404)
     new_status = request.form.get("status")
     if new_status not in dict(ORDER_STATUSES):
         abort(400)
+    allowed = STATUS_TRANSITIONS.get(order.status, set())
+    if new_status != order.status and new_status not in allowed:
+        flash(_("That status change is not allowed."), "warning")
+        return redirect(url_for("orders.view", order_id=order.id))
     if new_status != order.status:
         db.session.add(
             OrderStatusLog(order_id=order.id, user_id=current_user.id, from_status=order.status, to_status=new_status)
         )
         order.status = new_status
+        if new_status in (ORDER_STATUS_CANCELLED, ORDER_STATUS_PICKED_UP):
+            release_order_reservations(order)
         db.session.commit()
+        try:
+            from app.services.webhooks import dispatch_webhook
+
+            dispatch_webhook(
+                "order.status_changed",
+                {"order_id": order.id, "code": order.code, "status": new_status},
+            )
+            if new_status == "ready":
+                dispatch_webhook("order.ready", {"order_id": order.id, "code": order.code})
+        except Exception:
+            current_app.logger.exception("Webhook dispatch failed")
         flash(
             _("Order %(code)s marked as %(status)s.", code=order.code, status=dict(ORDER_STATUSES)[new_status]),
             "success",
         )
+        if new_status == "ready":
+            settings = Settings.get_solo()
+            client = order.client
+            channel = settings.auto_notify_channel or "email"
+            if (
+                settings.auto_notify_on_ready
+                and client.consent_notifications
+                and channel in CHANNELS
+            ):
+                recipient = client.email if channel == "email" else client.phone
+                if recipient:
+                    log = notify_order_ready(order, channel=channel)
+                    if log.status == "sent":
+                        flash(_("Client notified automatically."), "info")
+                    else:
+                        flash(
+                            _("Auto-notify failed: %(error)s", error=log.error_message),
+                            "warning",
+                        )
     return redirect(url_for("orders.view", order_id=order.id))
+
+
+@bp.route("/<int:order_id>/delete", methods=["POST"])
+@roles_required(ROLE_ADMIN)
+def delete_order(order_id):
+    order = db.get_or_404(Order, order_id)
+    if order.deleted_at is not None:
+        abort(404)
+    if order.status != ORDER_STATUS_CANCELLED or order.invoice_id is not None:
+        flash(_("Only cancelled, uninvoiced orders can be deleted."), "warning")
+        return redirect(url_for("orders.view", order_id=order.id))
+    order.deleted_at = datetime.now(timezone.utc)
+    order.portal_revoked = True
+    db.session.commit()
+    flash(_("Order %(code)s deleted.", code=order.code), "info")
+    return redirect(url_for("orders.list_orders"))
 
 
 @bp.route("/<int:order_id>/reschedule", methods=["POST"])
@@ -229,13 +337,42 @@ def reschedule(order_id):
 @bp.route("/<int:order_id>/payment-status", methods=["POST"])
 @login_required
 def update_payment_status(order_id):
+    """Record a payment amount (preferred) or set absolute amount_paid."""
     order = db.get_or_404(Order, order_id)
-    new_status = request.form.get("payment_status")
-    if new_status not in dict(PAYMENT_STATUSES):
-        abort(400)
-    order.payment_status = new_status
+    if order.deleted_at is not None:
+        abort(404)
+    from decimal import Decimal, InvalidOperation
+
+    raw_amount = request.form.get("amount_paid", "").strip()
+    raw_add = request.form.get("payment_amount", "").strip()
+    try:
+        if raw_add:
+            order.record_payment(Decimal(raw_add))
+        elif raw_amount:
+            order.amount_paid = Decimal(raw_amount)
+            order.sync_payment_status()
+        else:
+            # Legacy select still accepted for older templates/tests.
+            new_status = request.form.get("payment_status")
+            if new_status not in dict(PAYMENT_STATUSES):
+                abort(400)
+            if new_status == "paid":
+                order.amount_paid = order.total
+            elif new_status == "unpaid":
+                order.amount_paid = Decimal("0.00")
+            order.payment_status = new_status
+            if new_status == "partially_paid" and order.amount_paid <= 0 and order.total > 0:
+                order.amount_paid = (order.total / 2).quantize(Decimal("0.01"))
+            order.sync_payment_status()
+    except (InvalidOperation, ValueError):
+        flash(_("Invalid payment amount."), "danger")
+        return redirect(url_for("orders.view", order_id=order.id))
+
     db.session.commit()
-    flash(_("Payment status updated to %(status)s.", status=dict(PAYMENT_STATUSES)[new_status]), "info")
+    flash(
+        _("Payment updated — %(status)s (balance %(balance)s).", status=dict(PAYMENT_STATUSES)[order.payment_status], balance=str(order.balance_due)),
+        "info",
+    )
     return redirect(url_for("orders.view", order_id=order.id))
 
 
@@ -252,6 +389,12 @@ def create_garment(order_id):
             brand=form.brand.data,
             description=form.description.data,
             measurements_notes=form.measurements_notes.data,
+            measurement_bust=form.measurement_bust.data,
+            measurement_waist=form.measurement_waist.data,
+            measurement_hips=form.measurement_hips.data,
+            measurement_length=form.measurement_length.data,
+            measurement_inseam=form.measurement_inseam.data,
+            measurement_sleeve=form.measurement_sleeve.data,
         )
         db.session.add(garment)
         db.session.flush()
@@ -273,6 +416,12 @@ def edit_garment(order_id, garment_id):
         garment.brand = form.brand.data
         garment.description = form.description.data
         garment.measurements_notes = form.measurements_notes.data
+        garment.measurement_bust = form.measurement_bust.data
+        garment.measurement_waist = form.measurement_waist.data
+        garment.measurement_hips = form.measurement_hips.data
+        garment.measurement_length = form.measurement_length.data
+        garment.measurement_inseam = form.measurement_inseam.data
+        garment.measurement_sleeve = form.measurement_sleeve.data
         _attach_photo_if_present(form, garment)
         db.session.commit()
         flash(_("Garment updated."), "success")
@@ -331,19 +480,34 @@ def create_line(order_id, garment_id):
             quantity=form.quantity.data,
             unit_price=form.unit_price.data,
             vat_rate=form.vat_rate.data,
+            line_discount_rate=form.line_discount_rate.data,
+            custom_estimated_minutes=form.custom_estimated_minutes.data,
             notes=form.notes.data,
         )
         db.session.add(line)
         db.session.flush()
         if line.inventory_item_id:
-            touched = sync_order_line_stock(
-                old_item_id=None,
-                old_quantity=0,
-                new_item_id=line.inventory_item_id,
-                new_quantity=line.quantity,
-                order_line=line,
-                user=current_user,
-            )
+            try:
+                touched = sync_order_line_stock(
+                    old_item_id=None,
+                    old_quantity=0,
+                    new_item_id=line.inventory_item_id,
+                    new_quantity=line.quantity,
+                    order_line=line,
+                    user=current_user,
+                )
+            except InsufficientStockError as exc:
+                db.session.rollback()
+                flash(
+                    _(
+                        "Not enough stock of “%(name)s” (available %(available)s).",
+                        name=exc.item.name,
+                        available=exc.available,
+                    ),
+                    "danger",
+                )
+                return redirect(url_for("orders.view", order_id=order.id))
+            reserve_stock(line)
             for item in touched:
                 if item.quantity_on_hand < 0:
                     flash(
@@ -357,6 +521,8 @@ def create_line(order_id, garment_id):
                     )
         db.session.commit()
         flash(_("Alteration added."), "success")
+        if request.headers.get("HX-Request"):
+            return render_template("orders/_totals.html", order=order), 200, {"HX-Redirect": url_for("orders.view", order_id=order.id)}
     else:
         for field_name, errors in form.errors.items():
             label = getattr(form, field_name).label.text
@@ -390,16 +556,36 @@ def edit_line(order_id, garment_id, line_id):
         line.quantity = form.quantity.data
         line.unit_price = form.unit_price.data
         line.vat_rate = form.vat_rate.data
+        line.line_discount_rate = form.line_discount_rate.data
+        line.custom_estimated_minutes = form.custom_estimated_minutes.data
         line.notes = form.notes.data
 
-        touched = sync_order_line_stock(
-            old_item_id=old_inventory_item_id,
-            old_quantity=old_quantity,
-            new_item_id=line.inventory_item_id,
-            new_quantity=line.quantity,
-            order_line=line,
-            user=current_user,
-        )
+        try:
+            touched = sync_order_line_stock(
+                old_item_id=old_inventory_item_id,
+                old_quantity=old_quantity,
+                new_item_id=line.inventory_item_id,
+                new_quantity=line.quantity,
+                order_line=line,
+                user=current_user,
+            )
+        except InsufficientStockError as exc:
+            db.session.rollback()
+            flash(
+                _(
+                    "Not enough stock of “%(name)s” (available %(available)s).",
+                    name=exc.item.name,
+                    available=exc.available,
+                ),
+                "danger",
+            )
+            return redirect(url_for("orders.view", order_id=order.id))
+
+        if line.inventory_item_id:
+            reserve_stock(line)
+        else:
+            release_reservation(line)
+
         for item in touched:
             if item.quantity_on_hand < 0:
                 flash(
@@ -434,6 +620,7 @@ def delete_line(order_id, garment_id, line_id):
     if line.garment_id != garment.id:
         abort(404)
     if line.inventory_item_id:
+        release_reservation(line)
         sync_order_line_stock(
             old_item_id=line.inventory_item_id,
             old_quantity=line.quantity,
@@ -505,7 +692,7 @@ def notify_client(order_id):
     order = db.get_or_404(Order, order_id)
     client = order.client
     channel = request.form.get("channel", "email")
-    if channel not in ("email", "sms"):
+    if channel not in CHANNELS:
         abort(400)
     recipient_on_file = client.email if channel == "email" else client.phone
 
@@ -521,12 +708,54 @@ def notify_client(order_id):
     else:
         log = notify_order_ready(order, channel=channel)
         if log.status == "sent":
-            flash(
-                _("Notified %(name)s by email.", name=client.name)
-                if channel == "email"
-                else _("Notified %(name)s by SMS.", name=client.name),
-                "success",
-            )
+            if channel == "email":
+                flash(_("Notified %(name)s by email.", name=client.name), "success")
+            elif channel == "sms":
+                flash(_("Notified %(name)s by SMS.", name=client.name), "success")
+            else:
+                flash(_("Notified %(name)s by WhatsApp.", name=client.name), "success")
         else:
             flash(_("Could not send the notification: %(error)s", error=log.error_message), "danger")
     return redirect(url_for("orders.view", order_id=order.id))
+
+
+@bp.route("/<int:order_id>/messages", methods=["GET", "POST"])
+@login_required
+def messages(order_id):
+    order = db.get_or_404(Order, order_id)
+    if order.deleted_at is not None:
+        abort(404)
+    form = StaffPortalMessageForm()
+    if form.validate_on_submit():
+        db.session.add(
+            PortalMessage(
+                order_id=order.id,
+                direction=PORTAL_MSG_SHOP_TO_CLIENT,
+                body=form.body.data.strip(),
+            )
+        )
+        db.session.commit()
+        flash(_("Reply sent."), "success")
+        if form.notify_client.data and order.client.consent_notifications and order.client.email:
+            subject = _("New message about order %(code)s", code=order.code)
+            body = _(
+                "Hi %(name)s,\n\nYou have a new message about order %(code)s:\n\n%(message)s\n\n",
+                name=order.client.name,
+                code=order.code,
+                message=form.body.data.strip(),
+            )
+            if order.portal_active:
+                body += url_for("portal.view", token=order.portal_token, _external=True) + "\n"
+            try:
+                CHANNELS["email"].send(to=order.client.email, subject=subject, body=body)
+            except Exception as exc:
+                flash(_("Could not email the client: %(error)s", error=str(exc)), "warning")
+        return redirect(url_for("orders.messages", order_id=order.id))
+
+    now = datetime.now(timezone.utc)
+    for msg in order.portal_messages:
+        if msg.direction == PORTAL_MSG_CLIENT_TO_SHOP and msg.read_at is None:
+            msg.read_at = now
+    db.session.commit()
+
+    return render_template("orders/messages.html", order=order, form=form, messages=order.portal_messages)

@@ -1,7 +1,15 @@
 from flask_babel import lazy_gettext as _l
 from flask_wtf import FlaskForm
 from flask_wtf.file import FileAllowed, FileField
-from wtforms import BooleanField, DateField, DecimalField, IntegerField, StringField, TextAreaField
+from wtforms import (
+    BooleanField,
+    DateField,
+    DecimalField,
+    IntegerField,
+    SelectField,
+    StringField,
+    TextAreaField,
+)
 from wtforms.validators import (
     DataRequired,
     InputRequired,
@@ -39,15 +47,46 @@ class SettingsForm(FlaskForm):
         _l("Opening hours"), validators=[Optional()], render_kw={"placeholder": "Mon-Fri 9:00-18:00, Sat 9:00-13:00"}
     )
     portal_show_prices = BooleanField(_l("Show prices on the client tracking page"))
+    payment_link_template = TextAreaField(
+        _l("Payment link template"),
+        validators=[Optional()],
+        render_kw={"placeholder": "https://pay.example.com/?amount={amount}&ref={reference}", "rows": 2},
+    )
 
     company_vat_number = StringField(_l("VAT number"), validators=[Optional(), Length(max=32)], render_kw={"placeholder": "BE 0123.456.789"})
     company_iban = StringField(_l("IBAN"), validators=[Optional(), Length(max=48)], render_kw={"placeholder": "BE00 0000 0000 0000"})
-    logo = FileField(_l("Logo"), validators=[Optional(), FileAllowed(["jpg", "jpeg", "png", "webp"], "Images only.")])
+    logo = FileField(
+        _l("Logo"),
+        validators=[Optional(), FileAllowed(["jpg", "jpeg", "png", "webp"], _l("Images only."))],
+    )
 
     invoice_number_format = StringField(
         _l("Invoice number format"),
         validators=[InputRequired(), Length(max=64)],
         render_kw={"placeholder": "{year}-{seq:04d}"},
+    )
+    default_currency = SelectField(
+        _l("Currency"),
+        choices=[
+            ("EUR", _l("EUR (€)")),
+            ("USD", _l("USD ($)")),
+            ("GBP", _l("GBP (£)")),
+            ("CHF", _l("CHF")),
+        ],
+        default="EUR",
+        validators=[DataRequired()],
+    )
+
+    auto_notify_on_ready = BooleanField(_l("Automatically notify client when order is marked ready"))
+    auto_notify_channel = SelectField(
+        _l("Auto-notify channel"),
+        choices=[
+            ("email", _l("Email")),
+            ("sms", _l("SMS")),
+            ("whatsapp", _l("WhatsApp")),
+        ],
+        default="email",
+        validators=[DataRequired()],
     )
 
     def validate_invoice_number_format(self, field):
@@ -67,6 +106,90 @@ class SettingsForm(FlaskForm):
     notify_sms_body_nl = TextAreaField(_l("SMS text (Dutch)"), validators=[Optional()])
     notify_sms_body_fr = TextAreaField(_l("SMS text (French)"), validators=[Optional()])
     notify_sms_body_en = TextAreaField(_l("SMS text (English)"), validators=[Optional()])
+
+    notify_intake_confirmation_email_subject_nl = StringField(
+        _l("Intake confirmation — email subject (Dutch)"), validators=[Optional(), Length(max=255)]
+    )
+    notify_intake_confirmation_email_subject_fr = StringField(
+        _l("Intake confirmation — email subject (French)"), validators=[Optional(), Length(max=255)]
+    )
+    notify_intake_confirmation_email_subject_en = StringField(
+        _l("Intake confirmation — email subject (English)"), validators=[Optional(), Length(max=255)]
+    )
+    notify_intake_confirmation_email_body_nl = TextAreaField(
+        _l("Intake confirmation — email body (Dutch)"), validators=[Optional()]
+    )
+    notify_intake_confirmation_email_body_fr = TextAreaField(
+        _l("Intake confirmation — email body (French)"), validators=[Optional()]
+    )
+    notify_intake_confirmation_email_body_en = TextAreaField(
+        _l("Intake confirmation — email body (English)"), validators=[Optional()]
+    )
+    notify_intake_confirmation_sms_body_nl = TextAreaField(
+        _l("Intake confirmation — SMS text (Dutch)"), validators=[Optional()]
+    )
+    notify_intake_confirmation_sms_body_fr = TextAreaField(
+        _l("Intake confirmation — SMS text (French)"), validators=[Optional()]
+    )
+    notify_intake_confirmation_sms_body_en = TextAreaField(
+        _l("Intake confirmation — SMS text (English)"), validators=[Optional()]
+    )
+
+    notify_promised_date_reminder_email_subject_nl = StringField(
+        _l("Promised-date reminder — email subject (Dutch)"), validators=[Optional(), Length(max=255)]
+    )
+    notify_promised_date_reminder_email_subject_fr = StringField(
+        _l("Promised-date reminder — email subject (French)"), validators=[Optional(), Length(max=255)]
+    )
+    notify_promised_date_reminder_email_subject_en = StringField(
+        _l("Promised-date reminder — email subject (English)"), validators=[Optional(), Length(max=255)]
+    )
+    notify_promised_date_reminder_email_body_nl = TextAreaField(
+        _l("Promised-date reminder — email body (Dutch)"), validators=[Optional()]
+    )
+    notify_promised_date_reminder_email_body_fr = TextAreaField(
+        _l("Promised-date reminder — email body (French)"), validators=[Optional()]
+    )
+    notify_promised_date_reminder_email_body_en = TextAreaField(
+        _l("Promised-date reminder — email body (English)"), validators=[Optional()]
+    )
+    notify_promised_date_reminder_sms_body_nl = TextAreaField(
+        _l("Promised-date reminder — SMS text (Dutch)"), validators=[Optional()]
+    )
+    notify_promised_date_reminder_sms_body_fr = TextAreaField(
+        _l("Promised-date reminder — SMS text (French)"), validators=[Optional()]
+    )
+    notify_promised_date_reminder_sms_body_en = TextAreaField(
+        _l("Promised-date reminder — SMS text (English)"), validators=[Optional()]
+    )
+
+    notify_overdue_chase_email_subject_nl = StringField(
+        _l("Overdue chase — email subject (Dutch)"), validators=[Optional(), Length(max=255)]
+    )
+    notify_overdue_chase_email_subject_fr = StringField(
+        _l("Overdue chase — email subject (French)"), validators=[Optional(), Length(max=255)]
+    )
+    notify_overdue_chase_email_subject_en = StringField(
+        _l("Overdue chase — email subject (English)"), validators=[Optional(), Length(max=255)]
+    )
+    notify_overdue_chase_email_body_nl = TextAreaField(
+        _l("Overdue chase — email body (Dutch)"), validators=[Optional()]
+    )
+    notify_overdue_chase_email_body_fr = TextAreaField(
+        _l("Overdue chase — email body (French)"), validators=[Optional()]
+    )
+    notify_overdue_chase_email_body_en = TextAreaField(
+        _l("Overdue chase — email body (English)"), validators=[Optional()]
+    )
+    notify_overdue_chase_sms_body_nl = TextAreaField(
+        _l("Overdue chase — SMS text (Dutch)"), validators=[Optional()]
+    )
+    notify_overdue_chase_sms_body_fr = TextAreaField(
+        _l("Overdue chase — SMS text (French)"), validators=[Optional()]
+    )
+    notify_overdue_chase_sms_body_en = TextAreaField(
+        _l("Overdue chase — SMS text (English)"), validators=[Optional()]
+    )
 
 
 class ClosedDateForm(FlaskForm):

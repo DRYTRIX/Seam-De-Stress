@@ -36,6 +36,52 @@ def register_cli(app):
             _ensure_demo_invoice()
         click.echo("Seed complete.")
 
+    @app.cli.command("notify-reminders")
+    def notify_reminders():
+        """Send promised-date reminders (tomorrow) and overdue-chase messages."""
+        from datetime import datetime, timezone
+
+        from app.constants import ACTIVE_ORDER_STATUSES
+        from app.models.order import NotificationLog, Order
+        from app.services.notifications import notify_order
+
+        today = date.today()
+        tomorrow = today + timedelta(days=1)
+        start_of_day = datetime.combine(today, datetime.min.time()).replace(tzinfo=timezone.utc)
+
+        reminder_count = 0
+        chase_count = 0
+
+        for order in Order.query.filter(
+            Order.promised_date == tomorrow,
+            Order.deleted_at.is_(None),
+            Order.status.in_(ACTIVE_ORDER_STATUSES),
+        ):
+            if not order.client.consent_notifications:
+                continue
+            notify_order(order, "promised_date_reminder", channel="email")
+            reminder_count += 1
+
+        for order in Order.query.filter(
+            Order.promised_date < today,
+            Order.promised_date.isnot(None),
+            Order.deleted_at.is_(None),
+            Order.status.in_(ACTIVE_ORDER_STATUSES),
+        ):
+            if not order.client.consent_notifications:
+                continue
+            already = NotificationLog.query.filter(
+                NotificationLog.order_id == order.id,
+                NotificationLog.template_key == "overdue_chase",
+                NotificationLog.created_at >= start_of_day,
+            ).first()
+            if already:
+                continue
+            notify_order(order, "overdue_chase", channel="email")
+            chase_count += 1
+
+        click.echo(f"Sent {reminder_count} promised-date reminder(s) and {chase_count} overdue chase(s).")
+
 
 def _ensure_admin_user():
     username = os.environ.get("ADMIN_USERNAME", "admin")

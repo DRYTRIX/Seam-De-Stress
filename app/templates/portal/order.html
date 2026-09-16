@@ -5,9 +5,15 @@
 <div class="auth-shell" style="align-items: flex-start; padding-top: 2rem; padding-bottom: 2rem;">
     <div style="width: 100%; max-width: 560px;">
         <div class="d-flex align-items-center gap-2 justify-content-center mb-4">
+            {% if settings.logo_filename %}
+            <img src="{{ url_for('main.uploaded_file', filename=settings.logo_filename) }}" alt="" width="36" height="36" style="object-fit: contain;">
+            {% else %}
             <img src="{{ url_for('static', filename='images/logo-icon.svg') }}" alt="" width="36" height="36">
+            {% endif %}
             <span class="h5 fw-bold mb-0">{{ settings.company_name or app_name }}</span>
         </div>
+
+        {% include "partials/flashes.html" %}
 
         {% if order.status == 'ready' %}
         <div class="card-sds p-3 mb-3 text-center" style="background: rgba(16,185,129,0.08); border-color: rgba(16,185,129,0.3);">
@@ -52,6 +58,14 @@
                 {{ _('Promised date:') }} {{ order.promised_date.strftime('%d/%m/%Y') if order.promised_date else _('to be confirmed') }}
                 {% if order.express %}&middot; <span class="text-warning fw-semibold">{{ _('Express') }}</span>{% endif %}
             </p>
+            {% if next_appointment %}
+            <p class="mb-0 mt-2 small">
+                <i class="bi bi-calendar-check me-1"></i>
+                {{ _('Next appointment:') }}
+                <strong>{{ next_appointment.date.strftime('%d/%m/%Y') }} {{ next_appointment.start_time.strftime('%H:%M') }}</strong>
+                &middot; {{ appointment_type_label(next_appointment.appointment_type) }}
+            </p>
+            {% endif %}
         </div>
 
         <div class="card-sds p-4 mb-3">
@@ -66,7 +80,7 @@
                     {% for line in garment.lines %}
                     <li class="d-flex justify-content-between">
                         <span>{{ line.description }}{{ ' x' + line.quantity|string if line.quantity > 1 }}</span>
-                        {% if settings.portal_show_prices %}<span>&euro;{{ "%.2f"|format(line.line_total_with_vat) }}</span>{% endif %}
+                        {% if settings.portal_show_prices %}<span>{{ currency_symbol }}{{ "%.2f"|format(line.line_total_with_vat) }}</span>{% endif %}
                     </li>
                     {% else %}
                     <li class="text-secondary-custom">{{ _('Alterations to be confirmed.') }}</li>
@@ -78,9 +92,50 @@
             {% if settings.portal_show_prices %}
             <div class="d-flex justify-content-between fw-bold pt-2 border-top">
                 <span>{{ _('Total (incl. VAT)') }}</span>
-                <span>&euro;{{ "%.2f"|format(order.total) }}</span>
+                <span>{{ currency_symbol }}{{ "%.2f"|format(order.total) }}</span>
+            </div>
+            {% if order.balance_due > 0 %}
+            <div class="d-flex justify-content-between small pt-1">
+                <span>{{ _('Balance due') }}</span>
+                <span>{{ currency_symbol }}{{ "%.2f"|format(order.balance_due) }}</span>
             </div>
             {% endif %}
+            {% endif %}
+        </div>
+
+        {% if payment_url %}
+        <div class="mb-3 text-center">
+            <a href="{{ payment_url }}" class="btn btn-primary" target="_blank" rel="noopener">
+                <i class="bi bi-credit-card me-1"></i> {{ _('Pay online') }}
+            </a>
+        </div>
+        {% endif %}
+
+        <div class="card-sds p-4 mb-3">
+            <div class="eyebrow mb-3">{{ _('Messages') }}</div>
+            {% if messages %}
+            <ul class="list-unstyled mb-3">
+                {% for msg in messages %}
+                <li class="mb-2 p-2 rounded" style="background: {{ 'rgba(99,102,241,0.06)' if msg.is_from_client else 'var(--sds-bg-muted, #f8f9fa)' }};">
+                    <div class="small text-secondary-custom mb-1">
+                        {{ _('You') if msg.is_from_client else (settings.company_name or app_name) }}
+                        &middot; {{ msg.created_at.strftime('%d/%m/%Y %H:%M') }}
+                    </div>
+                    <div style="white-space: pre-wrap;">{{ msg.body }}</div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="small text-secondary-custom mb-3">{{ _('No messages yet. Ask a question below.') }}</p>
+            {% endif %}
+            <form method="post" action="{{ url_for('portal.post_message', token=order.portal_token) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="mb-2">
+                    {{ form.body(class_="form-control" + (" is-invalid" if form.body.errors else "")) }}
+                    {% for error in form.body.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+                <button type="submit" class="btn btn-sm btn-outline-primary">{{ _('Send message') }}</button>
+            </form>
         </div>
 
         {% if settings.company_address or settings.company_phone or settings.opening_hours %}

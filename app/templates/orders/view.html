@@ -20,6 +20,7 @@
             &middot; {{ _('Intake %(date)s', date=order.intake_date.strftime('%d/%m/%Y')) }}
             &middot; {{ _('Promised %(date)s', date=order.promised_date.strftime('%d/%m/%Y')) if order.promised_date else _('Promised: not set') }}
             {% if order.scheduled_date %}&middot; {{ _('Scheduled %(date)s', date=order.scheduled_date.strftime('%d/%m/%Y')) }}{% endif %}
+            {% if order.assigned_staff %}&middot; {{ _('Assigned to %(name)s', name=order.assigned_staff.full_name) }}{% endif %}
             &middot; <a href="{{ url_for('orders.edit', order_id=order.id) }}">{{ _('Edit dates') }}</a>
         </p>
         {% if suggested_date and suggested_date != order.scheduled_date %}
@@ -30,6 +31,12 @@
         {% endif %}
     </div>
     <div class="d-flex gap-2">
+        <a href="{{ url_for('orders.messages', order_id=order.id) }}" class="btn btn-outline-secondary">
+            <i class="bi bi-chat-left-text me-1"></i> {{ _('Messages') }}
+            {% if unread_client_messages %}
+            <span class="badge text-bg-danger">{{ unread_client_messages }}</span>
+            {% endif %}
+        </a>
         <a href="{{ url_for('orders.receipt', order_id=order.id) }}" class="btn btn-outline-secondary" target="_blank">
             <i class="bi bi-receipt me-1"></i> {{ _('Receipt') }}
         </a>
@@ -66,6 +73,11 @@
                         <input type="hidden" name="status" value="cancelled">
                         <button type="submit" class="btn btn-outline-danger btn-sm">{{ _('Cancel order') }}</button>
                     </form>
+                    {% elif order.status == 'cancelled' and not order.invoice_id and current_user.is_admin %}
+                    <form method="post" action="{{ url_for('orders.delete_order', order_id=order.id) }}" onsubmit="return confirm('{{ _('Permanently delete this cancelled order?') }}');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">{{ _('Delete order') }}</button>
+                    </form>
                     {% endif %}
                 </div>
             </div>
@@ -74,14 +86,16 @@
     <div class="col-lg-4">
         <div class="card-sds p-4">
             <div class="eyebrow mb-1">{{ _('Payment') }}</div>
-            <form method="post" action="{{ url_for('orders.update_payment_status', order_id=order.id) }}" class="d-flex gap-2">
+            <div class="small mb-2">
+                {{ _('Paid') }}: {{ currency_symbol }}{{ "%.2f"|format(order.amount_paid or 0) }}
+                &middot; {{ _('Balance') }}: {{ currency_symbol }}{{ "%.2f"|format(order.balance_due) }}
+                <span class="badge-soft badge-soft-{{ payment_status_badge(order.payment_status) }} ms-1">{{ payment_status_label(order.payment_status) }}</span>
+            </div>
+            <form method="post" action="{{ url_for('orders.update_payment_status', order_id=order.id) }}" class="d-flex gap-2 flex-wrap">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <select name="payment_status" class="form-select form-select-sm">
-                    {% for value, label in [('unpaid','Unpaid'), ('partially_paid','Partially paid'), ('paid','Paid')] %}
-                    <option value="{{ value }}" {{ 'selected' if order.payment_status == value }}>{{ payment_status_label(value) }}</option>
-                    {% endfor %}
-                </select>
-                <button type="submit" class="btn btn-outline-secondary btn-sm">{{ _('Update') }}</button>
+                <input type="number" step="0.01" min="0" name="payment_amount" class="form-control form-control-sm" style="max-width: 120px;" placeholder="{{ _('Amount') }}">
+                <button type="submit" class="btn btn-outline-secondary btn-sm">{{ _('Record payment') }}</button>
+                <button type="submit" name="amount_paid" value="{{ '%.2f'|format(order.total) }}" class="btn btn-outline-secondary btn-sm">{{ _('Mark paid') }}</button>
             </form>
         </div>
     </div>
@@ -141,6 +155,13 @@
                         <i class="bi bi-chat-dots me-1"></i> {{ _('SMS') }}
                     </button>
                 </form>
+                <form method="post" action="{{ url_for('orders.notify_client', order_id=order.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="channel" value="whatsapp">
+                    <button type="submit" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-whatsapp me-1"></i> {{ _('WhatsApp') }}
+                    </button>
+                </form>
                 {% endif %}
             </div>
             {% endif %}
@@ -159,35 +180,7 @@
 </div>
 {% endif %}
 
-<div class="row g-3 mb-4">
-    <div class="col-sm-4">
-        <div class="stat-card">
-            <div class="stat-icon tint-primary"><i class="bi bi-cash"></i></div>
-            <div>
-                <div class="stat-value">&euro;{{ "%.2f"|format(order.total) }}</div>
-                <div class="stat-label">{{ _('Total (incl. VAT €%(vat)s)', vat=("%.2f"|format(order.vat_total))) }}</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-sm-4">
-        <div class="stat-card">
-            <div class="stat-icon tint-accent"><i class="bi bi-stopwatch"></i></div>
-            <div>
-                <div class="stat-value">{{ order.total_estimated_minutes }}</div>
-                <div class="stat-label">{{ _('Estimated minutes') }}</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-sm-4">
-        <div class="stat-card">
-            <div class="stat-icon tint-info"><i class="bi bi-bag"></i></div>
-            <div>
-                <div class="stat-value">{{ order.garments|length }}</div>
-                <div class="stat-label">{{ _('Garment(s)') }}</div>
-            </div>
-        </div>
-    </div>
-</div>
+{% include "orders/_totals.html" %}
 
 {% if order.internal_notes %}
 <div class="card-sds p-3 mb-4">
@@ -195,6 +188,44 @@
     <p class="mb-0" style="white-space: pre-wrap;">{{ order.internal_notes }}</p>
 </div>
 {% endif %}
+
+<div class="card-sds p-3 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <div class="eyebrow mb-0">{{ _('Appointments') }}</div>
+        <a href="{{ url_for('appointments.create', order_id=order.id, client_id=order.client_id) }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-plus-lg me-1"></i> {{ _('Schedule') }}
+        </a>
+    </div>
+    {% if order.appointments %}
+    <ul class="list-unstyled mb-0 small">
+        {% for appt in order.appointments %}
+        <li class="d-flex justify-content-between align-items-center py-1 {{ 'border-bottom' if not loop.last }}">
+            <div>
+                <a href="{{ url_for('appointments.edit', appointment_id=appt.id) }}">
+                    {{ appt.date.strftime('%d/%m/%Y') }} {{ appt.start_time.strftime('%H:%M') }}
+                </a>
+                &middot; {{ appointment_type_label(appt.appointment_type) }}
+                {% if appt.confirmed %}<span class="badge-soft badge-soft-success ms-1">{{ _('Confirmed') }}</span>{% endif %}
+            </div>
+            <div class="d-flex gap-2">
+                {% if not appt.confirmed %}
+                <form method="post" action="{{ url_for('appointments.confirm', appointment_id=appt.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-link btn-sm p-0">{{ _('Confirm') }}</button>
+                </form>
+                {% endif %}
+                <form method="post" action="{{ url_for('appointments.cancel', appointment_id=appt.id) }}" onsubmit="return confirm('{{ _('Cancel this appointment?') }}');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-link btn-sm p-0 text-danger">{{ _('Cancel') }}</button>
+                </form>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-secondary-custom small mb-0">{{ _('No appointments linked to this order.') }}</p>
+    {% endif %}
+</div>
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="h5 fw-bold mb-0">{{ _('Garments') }}</h2>
@@ -268,9 +299,9 @@
                         {% if line.notes %}<div class="small text-secondary-custom">{{ line.notes }}</div>{% endif %}
                     </td>
                     <td>{{ line.quantity }}</td>
-                    <td>&euro;{{ "%.2f"|format(line.unit_price) }}</td>
+                    <td>{{ currency_symbol }}{{ "%.2f"|format(line.unit_price) }}</td>
                     <td>{{ "%.0f"|format(line.vat_rate) }}%</td>
-                    <td class="text-end">&euro;{{ "%.2f"|format(line.line_total_with_vat) }}</td>
+                    <td class="text-end">{{ currency_symbol }}{{ "%.2f"|format(line.line_total_with_vat) }}</td>
                     <td class="text-end">
                         <a href="{{ url_for('orders.edit_line', order_id=order.id, garment_id=garment.id, line_id=line.id) }}" class="btn btn-sm btn-outline-secondary">{{ _('Edit') }}</a>
                         <form method="post" action="{{ url_for('orders.delete_line', order_id=order.id, garment_id=garment.id, line_id=line.id) }}" class="d-inline">
@@ -285,7 +316,11 @@
     </div>
     {% endif %}
 
-    <form method="post" action="{{ url_for('orders.create_line', order_id=order.id, garment_id=garment.id) }}" class="border-top pt-3">
+    <form method="post" action="{{ url_for('orders.create_line', order_id=order.id, garment_id=garment.id) }}"
+          class="border-top pt-3"
+          hx-post="{{ url_for('orders.create_line', order_id=order.id, garment_id=garment.id) }}"
+          hx-target="#order-totals"
+          hx-swap="outerHTML">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="row g-2 align-items-end">
             <div class="col-md-3">
@@ -308,7 +343,7 @@
                     {% for category, items in inventory_items|groupby('category') %}
                     <optgroup label="{{ inventory_category_label(category) }}">
                         {% for item in items %}
-                        <option value="{{ item.id }}" data-name="{{ item.name }}" data-price="{{ '%.2f'|format(item.default_price) }}" data-vat="{{ '%.0f'|format(item.default_vat_rate) }}">{{ item.name }}</option>
+                        <option value="{{ item.id }}" data-name="{{ item.name }}" data-price="{{ '%.2f'|format(item.default_price) }}" data-vat="{{ '%.0f'|format(item.default_vat_rate) }}" data-available="{{ item._available_qty }}">{{ item.name }} ({{ item._available_qty }} {{ inventory_unit_label(item.unit) }})</option>
                         {% endfor %}
                     </optgroup>
                     {% endfor %}
@@ -323,12 +358,16 @@
                 <input type="number" name="quantity" class="form-control form-control-sm" value="1" min="1" required>
             </div>
             <div class="col-md-2">
-                <label class="form-label small mb-1">{{ _('Price (€)') }}</label>
+                <label class="form-label small mb-1">{{ _('Price') }} ({{ currency_symbol }})</label>
                 <input type="number" name="unit_price" class="form-control form-control-sm" data-role="unit_price" step="0.01" min="0" required>
             </div>
             <div class="col-md-1">
                 <label class="form-label small mb-1">{{ _('VAT %%') }}</label>
                 <input type="number" name="vat_rate" class="form-control form-control-sm" data-role="vat_rate" step="0.01" min="0" max="100" value="21">
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small mb-1">{{ _('Min') }}</label>
+                <input type="number" name="custom_estimated_minutes" class="form-control form-control-sm" min="0" placeholder="—">
             </div>
             <div class="col-md-12 col-lg-1">
                 <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-plus-lg"></i></button>

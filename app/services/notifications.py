@@ -11,6 +11,9 @@ from app.notification_templates import NOTIFICATION_TEMPLATES, PORTAL_LINE
 
 TWILIO_MESSAGES_URL = "https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json"
 
+# Channels that send a short body (SMS / WhatsApp) rather than subject+body email.
+TEXT_CHANNELS = frozenset({"sms", "whatsapp"})
+
 
 class NotificationError(Exception):
     """Raised when a channel can't deliver — always caught and logged, never
@@ -79,25 +82,67 @@ class SmsChannel(NotificationChannel):
             raise NotificationError(f"Twilio rejected the message (HTTP {response.status_code}).")
 
 
-# Registry so a future channel is a new class + one line here.
-CHANNELS = {"email": EmailChannel(), "sms": SmsChannel()}
+class WhatsAppChannel(NotificationChannel):
+    key = "whatsapp"
+
+    def send(self, *, to, subject, body):
+        sid = current_app.config.get("TWILIO_ACCOUNT_SID")
+        token = current_app.config.get("TWILIO_AUTH_TOKEN")
+        from_number = current_app.config.get("TWILIO_WHATSAPP_FROM")
+        if not sid or not token or not from_number:
+            raise NotificationError("WhatsApp is not configured (TWILIO_WHATSAPP_FROM is empty).")
+        if not to:
+            raise NotificationError("Recipient has no phone number on file.")
+
+        to_addr = to if str(to).startswith("whatsapp:") else f"whatsapp:{to}"
+        from_addr = from_number if str(from_number).startswith("whatsapp:") else f"whatsapp:{from_number}"
+
+        try:
+            response = requests.post(
+                TWILIO_MESSAGES_URL.format(sid=sid),
+                data={"To": to_addr, "From": from_addr, "Body": body},
+                auth=(sid, token),
+                timeout=10,
+            )
+        except requests.RequestException as exc:
+            raise NotificationError(f"Could not reach Twilio: {exc}") from exc
+
+        if not response.ok:
+            raise NotificationError(f"Twilio rejected the message (HTTP {response.status_code}).")
+
+
+CHANNELS = {"email": EmailChannel(), "sms": SmsChannel(), "whatsapp": WhatsAppChannel()}
+
+
+def _settings_attr_prefix(template_key):
+    """order_ready keeps the original notify_* column names; other keys nest
+    the template name: notify_<key>_email_subject_<lang>."""
+    if template_key == "order_ready":
+        return "notify"
+    return f"notify_{template_key}"
 
 
 def _template_override(template_key, channel, language):
     """A Settings-configured override for this template/channel/language, or
-    None if blank — there's exactly one template key in the app today
-    ("order_ready"), so a flat set of Settings columns is simpler than a
-    generalized per-template-key table until a second key exists."""
-    if template_key != "order_ready" or language not in ("nl", "fr", "en"):
+    None if blank."""
+    if language not in ("nl", "fr", "en") or template_key not in NOTIFICATION_TEMPLATES:
         return None
     settings = Settings.get_solo()
-    if channel == "sms":
-        body = getattr(settings, f"notify_sms_body_{language}", None)
+    prefix = _settings_attr_prefix(template_key)
+    if channel in TEXT_CHANNELS:
+        body = getattr(settings, f"{prefix}_sms_body_{language}", None)
         return {"subject": "", "body": body} if body else None
 
-    subject = getattr(settings, f"notify_email_subject_{language}", None)
-    body = getattr(settings, f"notify_email_body_{language}", None)
+    subject = getattr(settings, f"{prefix}_email_subject_{language}", None)
+    body = getattr(settings, f"{prefix}_email_body_{language}", None)
     return {"subject": subject, "body": body} if subject and body else None
+
+
+def _default_template(template_key, language, channel):
+    by_language = NOTIFICATION_TEMPLATES[template_key].get(language) or NOTIFICATION_TEMPLATES[template_key]["en"]
+    if channel in TEXT_CHANNELS:
+        return {"subject": "", "body": by_language.get("sms_body", by_language["body"])}
+    return by_language
 
 
 def render_notification(template_key, language, channel="email", **placeholders):
@@ -105,12 +150,7 @@ def render_notification(template_key, language, channel="email", **placeholders)
     if override is not None:
         template = override
     else:
-        templates = NOTIFICATION_TEMPLATES[template_key]
-        by_language = templates.get(language) or templates["en"]
-        if channel == "sms":
-            template = {"subject": "", "body": by_language.get("sms_body", by_language["body"])}
-        else:
-            template = by_language
+        template = _default_template(template_key, language, channel)
 
     try:
         subject = template["subject"].format(**placeholders)
@@ -121,44 +161,46 @@ def render_notification(template_key, language, channel="email", **placeholders)
             template_key,
             channel,
         )
-        by_language = NOTIFICATION_TEMPLATES[template_key].get(language) or NOTIFICATION_TEMPLATES[template_key]["en"]
-        default = (
-            {"subject": "", "body": by_language.get("sms_body", by_language["body"])}
-            if channel == "sms"
-            else by_language
-        )
+        default = _default_template(template_key, language, channel)
         subject = default["subject"].format(**placeholders)
         body = default["body"].format(**placeholders)
     return subject, body
 
 
-def notify_order_ready(order, channel="email"):
-    """Notify the client that their order is ready over the given channel
-    ("email" or "sms"), logging the attempt on the order regardless of
-    outcome. Returns the NotificationLog row."""
+def _recipient_for_channel(client, channel):
+    if channel == "email":
+        return client.email
+    return client.phone
+
+
+def notify_order(order, template_key, channel="email", **extra_placeholders):
+    """Send a templated notification for an order over the given channel,
+    logging the attempt regardless of outcome. Returns the NotificationLog row."""
     client = order.client
     language = client.preferred_language or "nl"
-    recipient = client.email if channel == "email" else client.phone
+    recipient = _recipient_for_channel(client, channel)
 
     portal_line = ""
     if order.portal_active:
         portal_url = url_for("portal.view", token=order.portal_token, _external=True)
         portal_line = PORTAL_LINE.get(language, PORTAL_LINE["en"]).format(portal_url=portal_url)
 
-    subject, body = render_notification(
-        "order_ready",
-        language,
-        channel=channel,
-        client_name=client.name,
-        order_code=order.code,
-        shop_name=current_app.config["APP_NAME"],
-        portal_line=portal_line,
-    )
+    placeholders = {
+        "client_name": client.name,
+        "order_code": order.code,
+        "shop_name": current_app.config["APP_NAME"],
+        "portal_line": portal_line,
+        **extra_placeholders,
+    }
+    if "promised_date" not in placeholders and order.promised_date:
+        placeholders["promised_date"] = order.promised_date.strftime("%d/%m/%Y")
+
+    subject, body = render_notification(template_key, language, channel=channel, **placeholders)
 
     log = NotificationLog(
         order_id=order.id,
         channel=channel,
-        template_key="order_ready",
+        template_key=template_key,
         recipient=recipient,
         language=language,
         status="sent",
@@ -172,3 +214,10 @@ def notify_order_ready(order, channel="email"):
     db.session.add(log)
     db.session.commit()
     return log
+
+
+def notify_order_ready(order, channel="email"):
+    """Notify the client that their order is ready over the given channel
+    ("email", "sms", or "whatsapp"), logging the attempt on the order regardless of
+    outcome. Returns the NotificationLog row."""
+    return notify_order(order, "order_ready", channel=channel)

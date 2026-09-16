@@ -23,6 +23,10 @@ class Order(TimestampMixin, db.Model):
     scheduled_date = db.Column(db.Date, nullable=True)
     status = db.Column(db.String(20), nullable=False, default="received", index=True)
     payment_status = db.Column(db.String(20), nullable=False, default="unpaid")
+    amount_paid = db.Column(db.Numeric(8, 2), nullable=False, default=Decimal("0.00"))
+    deposit = db.Column(db.Numeric(8, 2), nullable=False, default=Decimal("0.00"))
+    discount_rate = db.Column(db.Numeric(5, 2), nullable=True)
+    discount_fixed = db.Column(db.Numeric(8, 2), nullable=True)
     express = db.Column(db.Boolean, nullable=False, default=False)
     internal_notes = db.Column(db.Text, nullable=True)
 
@@ -35,7 +39,17 @@ class Order(TimestampMixin, db.Model):
     # Set once an order is folded into an invoice; orders don't get invoiced twice.
     invoice_id = db.Column(db.Integer, db.ForeignKey("invoices.id"), nullable=True, index=True)
 
+    # Soft-delete timestamp — set by admin delete of a cancelled, uninvoiced order.
+    deleted_at = db.Column(db.DateTime, nullable=True)
+    assigned_staff_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id", name="fk_orders_assigned_staff_id_users"),
+        nullable=True,
+        index=True,
+    )
+
     client = db.relationship("Client", backref=db.backref("orders", order_by="Order.intake_date.desc()"))
+    assigned_staff = db.relationship("User", foreign_keys=[assigned_staff_id])
     garments = db.relationship(
         "Garment", backref="order", cascade="all, delete-orphan", order_by="Garment.id"
     )
@@ -63,7 +77,14 @@ class Order(TimestampMixin, db.Model):
 
     @property
     def subtotal(self):
-        return sum((line.line_total for g in self.garments for line in g.lines), Decimal("0.00"))
+        lines_subtotal = sum((line.line_total for g in self.garments for line in g.lines), Decimal("0.00"))
+        if self.discount_rate:
+            lines_subtotal = (lines_subtotal * (Decimal("100") - self.discount_rate) / Decimal("100")).quantize(
+                Decimal("0.01")
+            )
+        if self.discount_fixed:
+            lines_subtotal = max(lines_subtotal - self.discount_fixed, Decimal("0.00"))
+        return lines_subtotal
 
     @property
     def vat_total(self):
@@ -74,12 +95,37 @@ class Order(TimestampMixin, db.Model):
         return self.subtotal + self.vat_total
 
     @property
+    def balance_due(self):
+        return max(self.total - (self.amount_paid or Decimal("0.00")), Decimal("0.00"))
+
+    def sync_payment_status(self):
+        """Derive payment_status from amount_paid vs total and write the column
+        so list filters and existing queries keep working."""
+        paid = self.amount_paid or Decimal("0.00")
+        total = self.total
+        if paid <= 0 and total > 0:
+            self.payment_status = "unpaid"
+        elif paid >= total:
+            self.payment_status = "paid"
+        else:
+            self.payment_status = "partially_paid"
+
+    def record_payment(self, amount):
+        self.amount_paid = (self.amount_paid or Decimal("0.00")) + Decimal(str(amount))
+        self.sync_payment_status()
+
+    @property
     def total_estimated_minutes(self):
-        return sum(
-            (line.catalog_item.estimated_minutes if line.catalog_item else 0)
-            for g in self.garments
-            for line in g.lines
-        )
+        total = 0
+        for g in self.garments:
+            for line in g.lines:
+                if line.catalog_item:
+                    total += line.catalog_item.estimated_minutes or 0
+                elif line.inventory_item and getattr(line.inventory_item, "estimated_minutes", None):
+                    total += line.inventory_item.estimated_minutes or 0
+                elif line.custom_estimated_minutes:
+                    total += line.custom_estimated_minutes
+        return total
 
     @property
     def is_overdue(self):
@@ -107,6 +153,12 @@ class Garment(TimestampMixin, db.Model):
     brand = db.Column(db.String(64), nullable=True)
     description = db.Column(db.Text, nullable=True)
     measurements_notes = db.Column(db.Text, nullable=True)
+    measurement_bust = db.Column(db.Numeric(5, 1), nullable=True)
+    measurement_waist = db.Column(db.Numeric(5, 1), nullable=True)
+    measurement_hips = db.Column(db.Numeric(5, 1), nullable=True)
+    measurement_length = db.Column(db.Numeric(5, 1), nullable=True)
+    measurement_inseam = db.Column(db.Numeric(5, 1), nullable=True)
+    measurement_sleeve = db.Column(db.Numeric(5, 1), nullable=True)
 
     lines = db.relationship(
         "OrderLine", backref="garment", cascade="all, delete-orphan", order_by="OrderLine.id"
@@ -138,14 +190,19 @@ class OrderLine(TimestampMixin, db.Model):
     quantity = db.Column(db.Integer, nullable=False, default=1)
     unit_price = db.Column(db.Numeric(8, 2), nullable=False)
     vat_rate = db.Column(db.Numeric(5, 2), nullable=False, default=21)
+    line_discount_rate = db.Column(db.Numeric(5, 2), nullable=True)
     notes = db.Column(db.Text, nullable=True)
+    custom_estimated_minutes = db.Column(db.Integer, nullable=True)
 
     catalog_item = db.relationship("ServiceCatalogItem")
     inventory_item = db.relationship("InventoryItem")
 
     @property
     def line_total(self):
-        return (self.unit_price * self.quantity).quantize(Decimal("0.01"))
+        base = self.unit_price * self.quantity
+        if self.line_discount_rate:
+            base = base * (Decimal("100") - self.line_discount_rate) / Decimal("100")
+        return base.quantize(Decimal("0.01"))
 
     @property
     def vat_amount(self):

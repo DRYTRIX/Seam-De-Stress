@@ -1,0 +1,29 @@
+<div class="row g-3 mb-4" id="order-totals">
+    <div class="col-sm-4">
+        <div class="stat-card">
+            <div class="stat-icon tint-primary"><i class="bi bi-cash"></i></div>
+            <div>
+                <div class="stat-value">{{ currency_symbol }}{{ "%.2f"|format(order.total) }}</div>
+                <div class="stat-label">{{ _('Total (incl. VAT %(sym)s%(vat)s)', sym=currency_symbol, vat=("%.2f"|format(order.vat_total))) }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="stat-card">
+            <div class="stat-icon tint-accent"><i class="bi bi-stopwatch"></i></div>
+            <div>
+                <div class="stat-value">{{ order.total_estimated_minutes }}</div>
+                <div class="stat-label">{{ _('Estimated minutes') }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-4">
+        <div class="stat-card">
+            <div class="stat-icon tint-info"><i class="bi bi-bag"></i></div>
+            <div>
+                <div class="stat-value">{{ order.garments|length }}</div>
+                <div class="stat-label">{{ _('Garment(s)') }}</div>
+            </div>
+        </div>
+    </div>
+</div>

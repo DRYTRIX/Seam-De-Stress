@@ -5,16 +5,19 @@ from decimal import Decimal
 from app.extensions import db
 from app.models.mixins import TimestampMixin
 
+CURRENCY_SYMBOLS = {
+    "EUR": "€",
+    "USD": "$",
+    "GBP": "£",
+    "CHF": "CHF ",
+}
+
 
 class Invoice(TimestampMixin, db.Model):
     __tablename__ = "invoices"
 
     id = db.Column(db.Integer, primary_key=True)
     invoice_number = db.Column(db.String(20), unique=True, nullable=False, index=True)
-    # Real columns rather than parsing invoice_number: the display string's
-    # shape depends on the admin-configurable format
-    # (Settings.invoice_number_format), so "next number for this year" has to
-    # come from a query on these, not from splitting an arbitrary string.
     year = db.Column(db.Integer, nullable=False, index=True)
     sequence_number = db.Column(db.Integer, nullable=False)
     client_id = db.Column(db.Integer, db.ForeignKey("clients.id"), nullable=False, index=True)
@@ -22,24 +25,23 @@ class Invoice(TimestampMixin, db.Model):
     due_date = db.Column(db.Date, nullable=True)
     status = db.Column(db.String(20), nullable=False, default="draft")
     notes = db.Column(db.Text, nullable=True)
+    invoice_type = db.Column(db.String(20), nullable=False, default="invoice")
+    credited_invoice_id = db.Column(
+        db.Integer, db.ForeignKey("invoices.id", name="fk_invoices_credited_invoice_id"), nullable=True
+    )
+    amount_paid = db.Column(db.Numeric(8, 2), nullable=False, default=Decimal("0.00"))
 
     client = db.relationship("Client", backref=db.backref("invoices", order_by="Invoice.issue_date.desc()"))
     lines = db.relationship(
         "InvoiceLine", backref="invoice", cascade="all, delete-orphan", order_by="InvoiceLine.id"
     )
+    credited_invoice = db.relationship(
+        "Invoice", remote_side=[id], backref=db.backref("credit_notes", lazy="dynamic")
+    )
 
     @classmethod
     def generate_number(cls, year, number_format=None):
-        """Sequential per year, e.g. 2026-0001 by default, or whatever shape
-        Settings.invoice_number_format asks for — the sequence itself always
-        comes from the year/sequence_number columns, never by parsing the
-        formatted string, so an admin can change the format at any time
-        without breaking numbering continuity.
-
-        Returns (invoice_number, sequence_number). Caller is responsible for
-        retrying on a unique-constraint collision (see invoices.routes.create)
-        — this is a plain read-then-format, not locked, so a genuine
-        concurrent create can still race."""
+        """Sequential per year. Returns (invoice_number, sequence_number)."""
         number_format = number_format or "{year}-{seq:04d}"
         latest = cls.query.filter_by(year=year).order_by(cls.sequence_number.desc()).first()
         seq = (latest.sequence_number + 1) if latest else 1
@@ -62,6 +64,18 @@ class Invoice(TimestampMixin, db.Model):
         return self.subtotal + self.vat_total
 
     @property
+    def balance_due(self):
+        return max(self.total - (self.amount_paid or Decimal("0.00")), Decimal("0.00"))
+
+    @property
+    def is_paid(self):
+        return self.total > 0 and (self.amount_paid or Decimal("0.00")) >= self.total
+
+    @property
+    def is_credit_note(self):
+        return self.invoice_type == "credit_note"
+
+    @property
     def vat_breakdown(self):
         """{vat_rate: {"subtotal": Decimal, "vat_amount": Decimal}}, sorted by rate."""
         breakdown = defaultdict(lambda: {"subtotal": Decimal("0.00"), "vat_amount": Decimal("0.00")})
@@ -73,19 +87,22 @@ class Invoice(TimestampMixin, db.Model):
 
     @property
     def is_editable(self):
-        """Lines can only be added/edited/removed while an invoice is still a
-        draft — once sent/paid/overdue, it's a document the client may already
-        have, so it stays a frozen snapshot."""
         return self.status == "draft"
+
+    def record_payment(self, amount):
+        self.amount_paid = (self.amount_paid or Decimal("0.00")) + Decimal(str(amount))
+        if self.is_paid:
+            self.status = "paid"
+            for order in self.orders:
+                order.amount_paid = order.total
+                order.sync_payment_status()
 
     def __repr__(self):
         return f"<Invoice {self.invoice_number}>"
 
 
 class InvoiceLine(TimestampMixin, db.Model):
-    """A snapshot of an OrderLine at invoicing time — deliberately copied, not
-    referenced live, so later edits to an order or catalog price can't alter
-    an already-issued invoice."""
+    """Snapshot of an OrderLine at invoicing time."""
 
     __tablename__ = "invoice_lines"
 

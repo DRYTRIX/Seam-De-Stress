@@ -74,9 +74,9 @@
             <tr>
                 <td>{{ line.description }}</td>
                 <td>{{ line.quantity }}</td>
-                <td>&euro;{{ "%.2f"|format(line.unit_price) }}</td>
+                <td>{{ currency_symbol }}{{ "%.2f"|format(line.unit_price) }}</td>
                 <td>{{ "%.0f"|format(line.vat_rate) }}%</td>
-                <td class="text-end">&euro;{{ "%.2f"|format(line.line_total_with_vat) }}</td>
+                <td class="text-end">{{ currency_symbol }}{{ "%.2f"|format(line.line_total_with_vat) }}</td>
             </tr>
             {% endfor %}
         </tbody>
@@ -84,10 +84,10 @@
 
     <div class="totals">
         {% for rate, amounts in invoice.vat_breakdown.items() %}
-        <div><span>{{ _('VAT') }} {{ "%.0f"|format(rate) }}% {{ _('on') }} &euro;{{ "%.2f"|format(amounts.subtotal) }}</span><span>&euro;{{ "%.2f"|format(amounts.vat_amount) }}</span></div>
+        <div><span>{{ _('VAT') }} {{ "%.0f"|format(rate) }}% {{ _('on') }} {{ currency_symbol }}{{ "%.2f"|format(amounts.subtotal) }}</span><span>{{ currency_symbol }}{{ "%.2f"|format(amounts.vat_amount) }}</span></div>
         {% endfor %}
-        <div><span>{{ _('Subtotal') }}</span><span>&euro;{{ "%.2f"|format(invoice.subtotal) }}</span></div>
-        <div class="grand"><span>{{ _('Total') }}</span><span>&euro;{{ "%.2f"|format(invoice.total) }}</span></div>
+        <div><span>{{ _('Subtotal') }}</span><span>{{ currency_symbol }}{{ "%.2f"|format(invoice.subtotal) }}</span></div>
+        <div class="grand"><span>{{ _('Total') }}</span><span>{{ currency_symbol }}{{ "%.2f"|format(invoice.total) }}</span></div>
     </div>
 
     {% if settings.company_iban %}

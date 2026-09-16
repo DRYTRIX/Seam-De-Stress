@@ -59,6 +59,7 @@ def _eligible_orders(client_id):
             Order.client_id == client_id,
             Order.invoice_id.is_(None),
             Order.status != "cancelled",
+            Order.deleted_at.is_(None),
         )
         .order_by(Order.intake_date)
         .all()
@@ -239,12 +240,111 @@ def update_status(invoice_id):
     if new_status not in dict(INVOICE_STATUSES):
         abort(400)
     invoice.status = new_status
+    if new_status == "paid":
+        invoice.amount_paid = invoice.total
+        for order in invoice.orders:
+            order.amount_paid = order.total
+            order.sync_payment_status()
     db.session.commit()
     flash(
         _("Invoice %(number)s marked as %(status)s.", number=invoice.invoice_number, status=dict(INVOICE_STATUSES)[new_status]),
         "success",
     )
     return redirect(url_for("invoices.view", invoice_id=invoice.id))
+
+
+@bp.route("/<int:invoice_id>/record-payment", methods=["POST"])
+@roles_required(ROLE_ADMIN)
+def record_payment(invoice_id):
+    invoice = db.get_or_404(Invoice, invoice_id)
+    raw = request.form.get("amount", "").strip()
+    try:
+        amount = Decimal(raw)
+    except Exception:
+        flash(_("Invalid payment amount."), "danger")
+        return redirect(url_for("invoices.view", invoice_id=invoice.id))
+    if amount <= 0:
+        flash(_("Payment amount must be positive."), "warning")
+        return redirect(url_for("invoices.view", invoice_id=invoice.id))
+    invoice.record_payment(amount)
+    db.session.commit()
+    flash(_("Payment of %(amount)s recorded.", amount=str(amount)), "success")
+    return redirect(url_for("invoices.view", invoice_id=invoice.id))
+
+
+@bp.route("/<int:invoice_id>/credit-note", methods=["POST"])
+@roles_required(ROLE_ADMIN)
+def create_credit_note(invoice_id):
+    """Create a credit note that reverses the given sent/paid/overdue invoice."""
+    original = db.get_or_404(Invoice, invoice_id)
+    if original.is_credit_note:
+        flash(_("Cannot credit a credit note."), "warning")
+        return redirect(url_for("invoices.view", invoice_id=original.id))
+    if original.status == "draft":
+        flash(_("Void the draft instead of issuing a credit note."), "warning")
+        return redirect(url_for("invoices.view", invoice_id=original.id))
+
+    settings = Settings.get_solo()
+    year = date.today().year
+    credit = None
+    for _attempt in range(5):
+        invoice_number, seq = Invoice.generate_number(year, settings.invoice_number_format)
+        candidate = Invoice(
+            invoice_number=invoice_number,
+            year=year,
+            sequence_number=seq,
+            client_id=original.client_id,
+            status="sent",
+            invoice_type="credit_note",
+            credited_invoice_id=original.id,
+            notes=_("Credit note for %(number)s", number=original.invoice_number),
+        )
+        db.session.add(candidate)
+        try:
+            db.session.flush()
+            credit = candidate
+            break
+        except IntegrityError:
+            db.session.rollback()
+    if credit is None:
+        flash(_("Could not allocate a credit-note number. Try again."), "danger")
+        return redirect(url_for("invoices.view", invoice_id=original.id))
+
+    for line in original.lines:
+        db.session.add(
+            InvoiceLine(
+                invoice_id=credit.id,
+                description=line.description,
+                quantity=line.quantity,
+                unit_price=-abs(line.unit_price),
+                vat_rate=line.vat_rate,
+            )
+        )
+    original.status = "void"
+    db.session.commit()
+    flash(
+        _("Credit note %(number)s created.", number=credit.invoice_number),
+        "success",
+    )
+    return redirect(url_for("invoices.view", invoice_id=credit.id))
+
+
+@bp.route("/<int:invoice_id>/void", methods=["POST"])
+@roles_required(ROLE_ADMIN)
+def void_invoice(invoice_id):
+    """Alias: create a credit note for a non-draft invoice, or delete a draft."""
+    invoice = db.get_or_404(Invoice, invoice_id)
+    if invoice.is_credit_note:
+        flash(_("Credit notes cannot be voided this way."), "warning")
+        return redirect(url_for("invoices.view", invoice_id=invoice.id))
+    if invoice.status == "draft":
+        for order in list(invoice.orders):
+            order.invoice_id = None
+        db.session.delete(invoice)
+        db.session.commit()
+        flash(_("Draft invoice deleted."), "info")
+        return redirect(url_for("invoices.list_invoices"))
+    return create_credit_note(invoice_id)
 
 
 @bp.route("/<int:invoice_id>/pdf")

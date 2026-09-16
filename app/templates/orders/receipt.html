@@ -61,7 +61,7 @@
             {% for line in garment.lines %}
             <div class="line">
                 <span>{{ line.description }}{{ ' x' + line.quantity|string if line.quantity > 1 }}</span>
-                <span>&euro;{{ "%.2f"|format(line.line_total_with_vat) }}</span>
+                <span>{{ currency_symbol }}{{ "%.2f"|format(line.line_total_with_vat) }}</span>
             </div>
             {% else %}
             <div class="line"><span>{{ _('No alterations added yet') }}</span></div>
@@ -70,15 +70,15 @@
         {% endfor %}
         <div class="totals">
             <span>{{ _('Subtotal') }}</span>
-            <span>&euro;{{ "%.2f"|format(order.subtotal) }}</span>
+            <span>{{ currency_symbol }}{{ "%.2f"|format(order.subtotal) }}</span>
         </div>
         <div class="totals">
             <span>{{ _('VAT') }}</span>
-            <span>&euro;{{ "%.2f"|format(order.vat_total) }}</span>
+            <span>{{ currency_symbol }}{{ "%.2f"|format(order.vat_total) }}</span>
         </div>
         <div class="totals grand">
             <span>{{ _('Total') }}</span>
-            <span>&euro;{{ "%.2f"|format(order.total) }}</span>
+            <span>{{ currency_symbol }}{{ "%.2f"|format(order.total) }}</span>
         </div>
         {% if portal_qr_data_uri %}
         <div class="qr">

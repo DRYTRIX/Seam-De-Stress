@@ -31,7 +31,7 @@
             <div class="col-md-4 mb-3">
                 {{ form.default_price.label(class_="form-label") }}
                 <div class="input-group">
-                    <span class="input-group-text">&euro;</span>
+                    <span class="input-group-text">{{ currency_symbol }}</span>
                     {{ form.default_price(class_="form-control" + (" is-invalid" if form.default_price.errors else "")) }}
                 </div>
                 {% for error in form.default_price.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}

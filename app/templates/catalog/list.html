@@ -43,7 +43,7 @@
                     {% if item.description %}<div class="small text-secondary-custom">{{ item.description }}</div>{% endif %}
                 </td>
                 <td><span class="badge-soft badge-soft-info">{{ category_label(item.category) }}</span></td>
-                <td>&euro;{{ "%.2f"|format(item.default_price) }}</td>
+                <td>{{ currency_symbol }}{{ "%.2f"|format(item.default_price) }}</td>
                 <td>{{ "%.0f"|format(item.default_vat_rate) }}%</td>
                 <td>{{ _('%(minutes)s min', minutes=item.estimated_minutes) }}</td>
                 <td>

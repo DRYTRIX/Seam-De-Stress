@@ -28,8 +28,8 @@
                 {% for row in revenue %}
                 <tr>
                     <td>{{ '%04d-%02d'|format(row.year, row.month) }}</td>
-                    <td class="text-end">&euro;{{ "%.2f"|format(row.invoiced) }}</td>
-                    <td class="text-end">&euro;{{ "%.2f"|format(row.paid) }}</td>
+                    <td class="text-end">{{ currency_symbol }}{{ "%.2f"|format(row.invoiced) }}</td>
+                    <td class="text-end">{{ currency_symbol }}{{ "%.2f"|format(row.paid) }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -74,7 +74,7 @@
                 <td>{{ invoice.client.name }}</td>
                 <td>{{ invoice.issue_date.strftime('%d/%m/%Y') }}</td>
                 <td><span class="badge-soft badge-soft-{{ invoice_status_badge(invoice.status) }}">{{ invoice_status_label(invoice.status) }}</span></td>
-                <td class="text-end">&euro;{{ "%.2f"|format(invoice.total) }}</td>
+                <td class="text-end">{{ currency_symbol }}{{ "%.2f"|format(invoice.total) }}</td>
                 <td class="text-end">
                     <a href="{{ url_for('invoices.view', invoice_id=invoice.id) }}" class="btn btn-sm btn-outline-secondary">{{ _('Open') }}</a>
                 </td>

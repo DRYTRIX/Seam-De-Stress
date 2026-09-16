@@ -49,7 +49,7 @@
                         <td><a href="{{ url_for('orders.view', order_id=order.id) }}" target="_blank">{{ order.code }}</a></td>
                         <td>{{ order.intake_date.strftime('%d/%m/%Y') }}</td>
                         <td><span class="badge-soft badge-soft-{{ order_status_badge(order.status) }}">{{ order_status_label(order.status) }}</span></td>
-                        <td class="text-end">&euro;{{ "%.2f"|format(order.total) }}</td>
+                        <td class="text-end">{{ currency_symbol }}{{ "%.2f"|format(order.total) }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>

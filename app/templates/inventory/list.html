@@ -46,7 +46,7 @@
                     {% if item.sku %}<div class="small text-secondary-custom">{{ item.sku }}</div>{% endif %}
                 </td>
                 <td><span class="badge-soft badge-soft-info">{{ inventory_category_label(item.category) }}</span></td>
-                <td>&euro;{{ "%.2f"|format(item.default_price) }}</td>
+                <td>{{ currency_symbol }}{{ "%.2f"|format(item.default_price) }}</td>
                 <td>{{ "%.0f"|format(item.default_vat_rate) }}%</td>
                 <td>
                     {{ item.quantity_on_hand }} {{ inventory_unit_label(item.unit) }}

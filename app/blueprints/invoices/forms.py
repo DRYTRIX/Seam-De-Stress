@@ -3,8 +3,6 @@ from flask_wtf import FlaskForm
 from wtforms import DateField, DecimalField, SelectField, StringField, TextAreaField
 from wtforms.validators import DataRequired, InputRequired, Length, NumberRange, Optional
 
-from app.constants import VAT_RATE_CHOICES
-
 
 class InvoiceCreateForm(FlaskForm):
     due_date = DateField(_l("Due date"), validators=[Optional()])
@@ -19,4 +17,13 @@ class InvoiceLineForm(FlaskForm):
     unit_price = DecimalField(
         _l("Unit price (EUR)"), places=2, validators=[InputRequired(), NumberRange(min=0)]
     )
-    vat_rate = SelectField(_l("VAT rate (%)"), choices=VAT_RATE_CHOICES, validators=[DataRequired()])
+    vat_rate = SelectField(
+        _l("VAT rate (%)"),
+        choices=[
+            ("21", _l("21% (standard)")),
+            ("12", _l("12% (reduced)")),
+            ("6", _l("6% (reduced)")),
+            ("0", _l("0% (exempt)")),
+        ],
+        validators=[DataRequired()],
+    )

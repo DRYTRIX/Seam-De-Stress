@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Suppliers') }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
+    <div>
+        <h1 class="h3 fw-bold mb-1">{{ _('Suppliers') }}</h1>
+        <p class="text-secondary-custom mb-0">{{ _('%(count)s supplier(s)', count=suppliers|length) }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('suppliers.list_purchase_orders') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-truck me-1"></i> {{ _('Purchase orders') }}
+        </a>
+        <a href="{{ url_for('suppliers.create') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i> {{ _('New supplier') }}
+        </a>
+    </div>
+</div>
+
+<form method="get" class="mb-3">
+    <div class="form-check">
+        <input type="checkbox" class="form-check-input" name="inactive" value="1" id="show-inactive" {{ 'checked' if show_inactive }} onchange="this.form.submit()">
+        <label class="form-check-label" for="show-inactive">{{ _('Show inactive') }}</label>
+    </div>
+</form>
+
+{% if suppliers %}
+<div class="table-responsive">
+    <table class="table table-sds mb-0">
+        <thead>
+            <tr>
+                <th>{{ _('Name') }}</th>
+                <th>{{ _('Contact') }}</th>
+                <th>{{ _('Phone') }}</th>
+                <th>{{ _('Email') }}</th>
+                <th class="text-end">{{ _('Actions') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for supplier in suppliers %}
+            <tr>
+                <td>
+                    <a href="{{ url_for('suppliers.view', supplier_id=supplier.id) }}" class="fw-semibold">{{ supplier.name }}</a>
+                    {% if not supplier.is_active %}<span class="badge-soft badge-soft-secondary ms-1">{{ _('Inactive') }}</span>{% endif %}
+                </td>
+                <td>{{ supplier.contact or '—' }}</td>
+                <td>{{ supplier.phone or '—' }}</td>
+                <td>{{ supplier.email or '—' }}</td>
+                <td class="text-end">
+                    <a href="{{ url_for('suppliers.edit', supplier_id=supplier.id) }}" class="btn btn-sm btn-outline-secondary">{{ _('Edit') }}</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card-sds">
+    <div class="empty-state">
+        <img src="{{ url_for('static', filename='images/empty-state.svg') }}" alt="" width="140" height="105">
+        <h2 class="h5">{{ _('No suppliers yet') }}</h2>
+        <p class="mb-3">{{ _('Add suppliers to track purchase orders for materials.') }}</p>
+        <a href="{{ url_for('suppliers.create') }}" class="btn btn-primary">{{ _('New supplier') }}</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

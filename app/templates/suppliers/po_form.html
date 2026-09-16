@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ (_('Edit purchase order') if purchase_order else _('New purchase order')) }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('suppliers.view', supplier_id=supplier.id) }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ _('Back to %(name)s', name=supplier.name) }}</a>
+    <h1 class="h3 fw-bold mt-1 mb-0">
+        {% if purchase_order %}{{ _('Edit %(code)s', code=purchase_order.code) }}{% else %}{{ _('New purchase order') }} — {{ supplier.name }}{% endif %}
+    </h1>
+</div>
+
+<div class="card-sds p-4" style="max-width: 800px;">
+    <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                {{ form.order_date.label(class_="form-label") }}
+                {{ form.order_date(class_="form-control") }}
+            </div>
+            <div class="col-md-4 mb-3">
+                {{ form.expected_date.label(class_="form-label") }}
+                {{ form.expected_date(class_="form-control") }}
+            </div>
+            <div class="col-md-4 mb-3">
+                {{ form.status.label(class_="form-label") }}
+                {{ form.status(class_="form-select") }}
+            </div>
+        </div>
+
+        <div class="mb-3">
+            {{ form.notes.label(class_="form-label") }}
+            {{ form.notes(class_="form-control", rows=2) }}
+        </div>
+
+        <div class="eyebrow mb-2">{{ _('Lines') }}</div>
+        {% for line_form in form.lines %}
+        <div class="row g-2 align-items-end mb-2 border-bottom pb-2">
+            <div class="col-md-5">
+                {{ line_form.inventory_item_id.label(class_="form-label small mb-1") }}
+                {{ line_form.inventory_item_id(class_="form-select form-select-sm") }}
+            </div>
+            <div class="col-md-2">
+                {{ line_form.quantity.label(class_="form-label small mb-1") }}
+                {{ line_form.quantity(class_="form-control form-control-sm") }}
+            </div>
+            <div class="col-md-3">
+                {{ line_form.unit_cost.label(class_="form-label small mb-1") }}
+                {{ line_form.unit_cost(class_="form-control form-control-sm") }}
+            </div>
+            <div class="col-md-2">
+                {{ line_form.vat_rate.label(class_="form-label small mb-1") }}
+                {{ line_form.vat_rate(class_="form-control form-control-sm") }}
+            </div>
+        </div>
+        {% endfor %}
+        <p class="small text-secondary-custom mb-3">{{ _('Add more lines by saving, then editing the purchase order.') }}</p>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">{{ _('Save purchase order') }}</button>
+            <a href="{{ url_for('suppliers.view', supplier_id=supplier.id) }}" class="btn btn-outline-secondary">{{ _('Cancel') }}</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

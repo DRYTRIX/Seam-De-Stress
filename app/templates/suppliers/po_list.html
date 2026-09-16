@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Purchase orders') }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
+    <div>
+        <a href="{{ url_for('suppliers.list_suppliers') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ _('Back to suppliers') }}</a>
+        <h1 class="h3 fw-bold mt-1 mb-1">{{ _('Purchase orders') }}</h1>
+    </div>
+</div>
+
+<form method="get" class="mb-3 d-flex gap-2 align-items-end">
+    <div>
+        <label class="form-label small mb-1" for="status">{{ _('Status') }}</label>
+        <select name="status" id="status" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">{{ _('All') }}</option>
+            {% for code, label in statuses %}
+            <option value="{{ code }}" {{ 'selected' if selected_status == code }}>{{ _(label) }}</option>
+            {% endfor %}
+        </select>
+    </div>
+</form>
+
+{% if purchase_orders %}
+<div class="table-responsive">
+    <table class="table table-sds mb-0">
+        <thead>
+            <tr>
+                <th>{{ _('PO') }}</th>
+                <th>{{ _('Supplier') }}</th>
+                <th>{{ _('Date') }}</th>
+                <th>{{ _('Expected') }}</th>
+                <th>{{ _('Status') }}</th>
+                <th>{{ _('Lines') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for po in purchase_orders %}
+            <tr>
+                <td><a href="{{ url_for('suppliers.view_purchase_order', po_id=po.id) }}" class="fw-semibold">{{ po.code }}</a></td>
+                <td><a href="{{ url_for('suppliers.view', supplier_id=po.supplier_id) }}">{{ po.supplier.name }}</a></td>
+                <td>{{ po.order_date.strftime('%d/%m/%Y') }}</td>
+                <td>{{ po.expected_date.strftime('%d/%m/%Y') if po.expected_date else '—' }}</td>
+                <td><span class="badge-soft badge-soft-{{ po_status_badge(po.status) }}">{{ po_status_label(po.status) }}</span></td>
+                <td>{{ po.lines|length }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card-sds">
+    <div class="empty-state">
+        <h2 class="h5">{{ _('No purchase orders') }}</h2>
+        <p class="mb-0">{{ _('Create a purchase order from a supplier’s page.') }}</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

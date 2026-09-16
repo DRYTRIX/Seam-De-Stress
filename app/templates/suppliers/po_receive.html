@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Receive') }} {{ purchase_order.code }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('suppliers.view_purchase_order', po_id=purchase_order.id) }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ purchase_order.code }}</a>
+    <h1 class="h3 fw-bold mt-1 mb-1">{{ _('Receive stock') }} — {{ purchase_order.code }}</h1>
+    <p class="text-secondary-custom mb-0">{{ purchase_order.supplier.name }}</p>
+</div>
+
+<div class="card-sds p-4" style="max-width: 720px;">
+    <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="table-responsive mb-3">
+            <table class="table table-sds mb-0">
+                <thead>
+                    <tr>
+                        <th>{{ _('Material') }}</th>
+                        <th>{{ _('Outstanding') }}</th>
+                        <th>{{ _('Receive now') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for line in purchase_order.lines %}
+                    <tr>
+                        <td>{{ line.inventory_item.name }}</td>
+                        <td>{{ line.outstanding_quantity }} {{ inventory_unit_label(line.inventory_item.unit) }}</td>
+                        <td style="max-width: 140px;">
+                            {% if line.outstanding_quantity > 0 %}
+                            <input type="number" step="0.01" min="0" max="{{ line.outstanding_quantity }}"
+                                   name="receive_{{ line.id }}" class="form-control form-control-sm"
+                                   value="{{ line.outstanding_quantity }}"
+                                   {% if loop.first %}autofocus{% endif %}>
+                            {% else %}
+                            <span class="text-secondary-custom">{{ _('Fully received') }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-box-seam me-1"></i> {{ _('Receive') }}</button>
+            <a href="{{ url_for('suppliers.view_purchase_order', po_id=purchase_order.id) }}" class="btn btn-outline-secondary">{{ _('Cancel') }}</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

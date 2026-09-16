@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ supplier.name }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
+    <div>
+        <a href="{{ url_for('suppliers.list_suppliers') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ _('Back to suppliers') }}</a>
+        <h1 class="h3 fw-bold mt-1 mb-1">
+            {{ supplier.name }}
+            {% if not supplier.is_active %}<span class="badge-soft badge-soft-secondary">{{ _('Inactive') }}</span>{% endif %}
+        </h1>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{{ url_for('suppliers.create_purchase_order', supplier_id=supplier.id) }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i> {{ _('New purchase order') }}
+        </a>
+        <a href="{{ url_for('suppliers.edit', supplier_id=supplier.id) }}" class="btn btn-outline-secondary">{{ _('Edit') }}</a>
+        <form method="post" action="{{ url_for('suppliers.toggle_active', supplier_id=supplier.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-secondary">
+                {{ _('Deactivate') if supplier.is_active else _('Reactivate') }}
+            </button>
+        </form>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-5">
+        <div class="card-sds p-4">
+            <div class="eyebrow mb-3">{{ _('Contact details') }}</div>
+            <dl class="row mb-0">
+                <dt class="col-5 text-secondary-custom fw-normal">{{ _('Contact') }}</dt>
+                <dd class="col-7">{{ supplier.contact or '—' }}</dd>
+                <dt class="col-5 text-secondary-custom fw-normal">{{ _('Phone') }}</dt>
+                <dd class="col-7">{{ supplier.phone or '—' }}</dd>
+                <dt class="col-5 text-secondary-custom fw-normal">{{ _('Email') }}</dt>
+                <dd class="col-7">{{ supplier.email or '—' }}</dd>
+            </dl>
+            {% if supplier.notes %}
+            <div class="eyebrow mt-3 mb-1">{{ _('Notes') }}</div>
+            <p class="mb-0" style="white-space: pre-wrap;">{{ supplier.notes }}</p>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <h2 class="h5 fw-bold mb-3">{{ _('Purchase orders') }}</h2>
+        {% if supplier.purchase_orders %}
+        <div class="table-responsive">
+            <table class="table table-sds mb-0">
+                <thead>
+                    <tr>
+                        <th>{{ _('PO') }}</th>
+                        <th>{{ _('Date') }}</th>
+                        <th>{{ _('Expected') }}</th>
+                        <th>{{ _('Status') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for po in supplier.purchase_orders %}
+                    <tr>
+                        <td><a href="{{ url_for('suppliers.view_purchase_order', po_id=po.id) }}" class="fw-semibold">{{ po.code }}</a></td>
+                        <td>{{ po.order_date.strftime('%d/%m/%Y') }}</td>
+                        <td>{{ po.expected_date.strftime('%d/%m/%Y') if po.expected_date else '—' }}</td>
+                        <td><span class="badge-soft badge-soft-{{ po_status_badge(po.status) }}">{{ po_status_label(po.status) }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="card-sds">
+            <div class="empty-state py-4">
+                <h2 class="h6">{{ _('No purchase orders yet') }}</h2>
+                <a href="{{ url_for('suppliers.create_purchase_order', supplier_id=supplier.id) }}" class="btn btn-sm btn-primary">{{ _('New purchase order') }}</a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

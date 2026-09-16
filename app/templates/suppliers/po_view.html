@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{{ purchase_order.code }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
+    <div>
+        <a href="{{ url_for('suppliers.view', supplier_id=purchase_order.supplier_id) }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ purchase_order.supplier.name }}</a>
+        <h1 class="h3 fw-bold mt-1 mb-1">
+            {{ purchase_order.code }}
+            <span class="badge-soft badge-soft-{{ po_status_badge(purchase_order.status) }}">{{ po_status_label(purchase_order.status) }}</span>
+        </h1>
+        <p class="text-secondary-custom mb-0">
+            {{ _('Ordered %(date)s', date=purchase_order.order_date.strftime('%d/%m/%Y')) }}
+            {% if purchase_order.expected_date %} · {{ _('Expected %(date)s', date=purchase_order.expected_date.strftime('%d/%m/%Y')) }}{% endif %}
+        </p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        {% if purchase_order.status not in ('received', 'cancelled') %}
+        <a href="{{ url_for('suppliers.receive_purchase_order', po_id=purchase_order.id) }}" class="btn btn-primary">
+            <i class="bi bi-box-seam me-1"></i> {{ _('Receive stock') }}
+        </a>
+        <a href="{{ url_for('suppliers.edit_purchase_order', po_id=purchase_order.id) }}" class="btn btn-outline-secondary">{{ _('Edit') }}</a>
+        {% endif %}
+        {% if purchase_order.status == 'draft' %}
+        <form method="post" action="{{ url_for('suppliers.update_po_status', po_id=purchase_order.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="status" value="ordered">
+            <button type="submit" class="btn btn-outline-secondary">{{ _('Mark ordered') }}</button>
+        </form>
+        {% endif %}
+        {% if purchase_order.status not in ('received', 'cancelled') %}
+        <form method="post" action="{{ url_for('suppliers.update_po_status', po_id=purchase_order.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="status" value="cancelled">
+            <button type="submit" class="btn btn-outline-danger">{{ _('Cancel PO') }}</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+{% if purchase_order.notes %}
+<div class="card-sds p-3 mb-4">
+    <div class="eyebrow mb-1">{{ _('Notes') }}</div>
+    <p class="mb-0" style="white-space: pre-wrap;">{{ purchase_order.notes }}</p>
+</div>
+{% endif %}
+
+<div class="table-responsive">
+    <table class="table table-sds mb-0">
+        <thead>
+            <tr>
+                <th>{{ _('Material') }}</th>
+                <th>{{ _('Ordered') }}</th>
+                <th>{{ _('Received') }}</th>
+                <th>{{ _('Outstanding') }}</th>
+                <th>{{ _('Unit cost') }}</th>
+                <th>{{ _('VAT') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for line in purchase_order.lines %}
+            <tr>
+                <td>
+                    <a href="{{ url_for('inventory.view', item_id=line.inventory_item_id) }}">{{ line.inventory_item.name }}</a>
+                </td>
+                <td>{{ line.quantity }} {{ inventory_unit_label(line.inventory_item.unit) }}</td>
+                <td>{{ line.received_quantity }}</td>
+                <td>{{ line.outstanding_quantity }}</td>
+                <td>{{ currency_symbol }}{{ "%.2f"|format(line.unit_cost) }}</td>
+                <td>{{ "%.0f"|format(line.vat_rate) }}%</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

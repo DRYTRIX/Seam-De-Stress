@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ (_('Edit supplier') if supplier else _('New supplier')) }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('suppliers.list_suppliers') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ _('Back to suppliers') }}</a>
+    <h1 class="h3 fw-bold mt-1 mb-0">{{ (_('Edit %(name)s', name=supplier.name) if supplier else _('New supplier')) }}</h1>
+</div>
+
+<div class="card-sds p-4" style="max-width: 640px;">
+    <form method="post" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="mb-3">
+            {{ form.name.label(class_="form-label") }}
+            {{ form.name(class_="form-control" + (" is-invalid" if form.name.errors else ""), autofocus=true) }}
+            {% for error in form.name.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+        </div>
+
+        <div class="mb-3">
+            {{ form.contact.label(class_="form-label") }}
+            {{ form.contact(class_="form-control") }}
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                {{ form.phone.label(class_="form-label") }}
+                {{ form.phone(class_="form-control") }}
+            </div>
+            <div class="col-md-6 mb-3">
+                {{ form.email.label(class_="form-label") }}
+                {{ form.email(class_="form-control" + (" is-invalid" if form.email.errors else "")) }}
+                {% for error in form.email.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+            </div>
+        </div>
+
+        <div class="mb-3">
+            {{ form.notes.label(class_="form-label") }}
+            {{ form.notes(class_="form-control", rows=3) }}
+        </div>
+
+        <div class="form-check mb-4">
+            {{ form.is_active(class_="form-check-input") }}
+            {{ form.is_active.label(class_="form-check-label") }}
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">{{ _('Save changes') if supplier else _('Create supplier') }}</button>
+            <a href="{{ url_for('suppliers.list_suppliers') }}" class="btn btn-outline-secondary">{{ _('Cancel') }}</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -334,10 +334,16 @@ def test_delete_line_removes_it(client, staff_user, login, demo_client, app):
     assert db.session.get(OrderLine, line.id) is None
 
 
-def test_create_line_with_inventory_item_consumes_stock(client, staff_user, login, demo_client, inventory_item, app):
+def test_create_line_with_inventory_item_reserves_without_consuming(
+    client, staff_user, login, demo_client, inventory_item, app
+):
+    from app.models.supplier import StockReservation
+    from app.services.inventory import available_quantity
+
     order = _create_order(client, staff_user, login, demo_client)
     client.post(f"/orders/{order.id}/garments/new", data={"garment_type": "dress"}, follow_redirects=True)
     garment = Garment.query.filter_by(order_id=order.id).first()
+    start_qty = db.session.get(InventoryItem, inventory_item.id).quantity_on_hand
 
     resp = client.post(
         f"/orders/{order.id}/garments/{garment.id}/lines",
@@ -356,15 +362,18 @@ def test_create_line_with_inventory_item_consumes_stock(client, staff_user, logi
     assert line.inventory_item_id == inventory_item.id
 
     updated_item = db.session.get(InventoryItem, inventory_item.id)
-    assert updated_item.quantity_on_hand == Decimal("23.00")  # 25 - 2
-
-    movement = StockMovement.query.filter_by(order_line_id=line.id).first()
-    assert movement is not None
-    assert movement.reason == "consumption"
-    assert movement.quantity_delta == Decimal("-2.00")
+    assert updated_item.quantity_on_hand == start_qty
+    assert available_quantity(updated_item) == start_qty - Decimal("2")
+    assert StockReservation.query.filter_by(order_line_id=line.id, released_at=None).count() == 1
+    assert StockMovement.query.filter_by(order_line_id=line.id).count() == 0
 
 
-def test_edit_line_quantity_change_adjusts_stock_delta(client, staff_user, login, demo_client, inventory_item, app):
+def test_edit_line_quantity_change_updates_reservation_only(
+    client, staff_user, login, demo_client, inventory_item, app
+):
+    from app.models.supplier import StockReservation
+    from app.services.inventory import available_quantity
+
     order = _create_order(client, staff_user, login, demo_client)
     client.post(f"/orders/{order.id}/garments/new", data={"garment_type": "dress"}, follow_redirects=True)
     garment = Garment.query.filter_by(order_id=order.id).first()
@@ -380,6 +389,7 @@ def test_edit_line_quantity_change_adjusts_stock_delta(client, staff_user, login
         follow_redirects=True,
     )
     line = OrderLine.query.filter_by(garment_id=garment.id).first()
+    start_qty = db.session.get(InventoryItem, inventory_item.id).quantity_on_hand
 
     resp = client.post(
         f"/orders/{order.id}/garments/{garment.id}/lines/{line.id}/edit",
@@ -395,12 +405,17 @@ def test_edit_line_quantity_change_adjusts_stock_delta(client, staff_user, login
     assert resp.status_code == 200
 
     updated_item = db.session.get(InventoryItem, inventory_item.id)
-    assert updated_item.quantity_on_hand == Decimal("20.00")  # 25 - 5
+    assert updated_item.quantity_on_hand == start_qty
+    assert available_quantity(updated_item) == start_qty - Decimal("5")
+    reservation = StockReservation.query.filter_by(order_line_id=line.id, released_at=None).one()
+    assert reservation.quantity == Decimal("5")
 
 
-def test_edit_line_swap_inventory_item_restocks_old_and_consumes_new(
+def test_edit_line_swap_inventory_item_moves_reservation(
     client, staff_user, login, demo_client, inventory_item, app
 ):
+    from app.services.inventory import available_quantity
+
     with app.app_context():
         other_item = InventoryItem(
             name="Trouser zipper 15cm — black",
@@ -445,11 +460,20 @@ def test_edit_line_swap_inventory_item_restocks_old_and_consumes_new(
     assert resp.status_code == 200
 
     with app.app_context():
-        assert db.session.get(InventoryItem, inventory_item.id).quantity_on_hand == Decimal("25.00")  # restocked
-        assert db.session.get(InventoryItem, other_item_id).quantity_on_hand == Decimal("29.00")  # consumed 1
+        first = db.session.get(InventoryItem, inventory_item.id)
+        second = db.session.get(InventoryItem, other_item_id)
+        assert first.quantity_on_hand == Decimal("25.00")
+        assert second.quantity_on_hand == Decimal("30.00")
+        assert available_quantity(first) == Decimal("25.00")
+        assert available_quantity(second) == Decimal("29.00")
 
 
-def test_delete_line_restocks_inventory_item(client, staff_user, login, demo_client, inventory_item, app):
+def test_delete_line_releases_reservation_without_stock_movement(
+    client, staff_user, login, demo_client, inventory_item, app
+):
+    from app.models.supplier import StockReservation
+    from app.services.inventory import available_quantity
+
     order = _create_order(client, staff_user, login, demo_client)
     client.post(f"/orders/{order.id}/garments/new", data={"garment_type": "dress"}, follow_redirects=True)
     garment = Garment.query.filter_by(order_id=order.id).first()
@@ -466,19 +490,90 @@ def test_delete_line_restocks_inventory_item(client, staff_user, login, demo_cli
     )
     line = OrderLine.query.filter_by(garment_id=garment.id).first()
     line_id = line.id
-    assert db.session.get(InventoryItem, inventory_item.id).quantity_on_hand == Decimal("22.00")
+    start_qty = db.session.get(InventoryItem, inventory_item.id).quantity_on_hand
+    assert available_quantity(db.session.get(InventoryItem, inventory_item.id)) == start_qty - Decimal("3")
 
     resp = client.post(
         f"/orders/{order.id}/garments/{garment.id}/lines/{line_id}/delete", follow_redirects=True
     )
     assert resp.status_code == 200
-    assert db.session.get(InventoryItem, inventory_item.id).quantity_on_hand == Decimal("25.00")
+    item = db.session.get(InventoryItem, inventory_item.id)
+    assert item.quantity_on_hand == start_qty
+    assert available_quantity(item) == start_qty
+    assert StockReservation.query.filter_by(order_line_id=line_id, released_at=None).count() == 0
 
-    # The original consumption movement survives the delete with its
-    # quantity_delta/reason intact — only the dangling order_line_id is nulled.
-    consumption = StockMovement.query.filter_by(reason="consumption", quantity_delta=Decimal("-3.00")).first()
-    assert consumption is not None
-    assert consumption.order_line_id is None
+
+def test_pickup_consumes_reserved_stock(client, staff_user, login, demo_client, inventory_item, app):
+    order = _create_order(client, staff_user, login, demo_client)
+    client.post(f"/orders/{order.id}/garments/new", data={"garment_type": "dress"}, follow_redirects=True)
+    garment = Garment.query.filter_by(order_id=order.id).first()
+    client.post(
+        f"/orders/{order.id}/garments/{garment.id}/lines",
+        data={
+            "inventory_item_id": str(inventory_item.id),
+            "description": inventory_item.name,
+            "quantity": "2",
+            "unit_price": str(inventory_item.default_price),
+            "vat_rate": str(inventory_item.default_vat_rate),
+        },
+        follow_redirects=True,
+    )
+    line = OrderLine.query.filter_by(garment_id=garment.id).first()
+    start_qty = db.session.get(InventoryItem, inventory_item.id).quantity_on_hand
+
+    client.post(f"/orders/{order.id}/status", data={"status": "in_progress"}, follow_redirects=True)
+    client.post(f"/orders/{order.id}/status", data={"status": "ready"}, follow_redirects=True)
+    client.post(f"/orders/{order.id}/status", data={"status": "picked_up"}, follow_redirects=True)
+
+    item = db.session.get(InventoryItem, inventory_item.id)
+    assert item.quantity_on_hand == start_qty - Decimal("2")
+    movement = StockMovement.query.filter_by(order_line_id=line.id, reason="consumption").one()
+    assert movement.quantity_delta == Decimal("-2.00")
+
+
+def test_cancel_restocks_legacy_consumption_and_releases_reservation(
+    client, staff_user, login, demo_client, inventory_item, app
+):
+    """Legacy consume-at-create rows must be restocked on cancel."""
+    from app.models.supplier import StockReservation
+    from app.services.inventory import record_movement, reserve_stock
+
+    login(staff_user)
+    with app.app_context():
+        order = Order(client_id=demo_client.id, status="received")
+        db.session.add(order)
+        db.session.flush()
+        garment = Garment(order_id=order.id, garment_type="dress")
+        db.session.add(garment)
+        db.session.flush()
+        line = OrderLine(
+            garment_id=garment.id,
+            inventory_item_id=inventory_item.id,
+            description="Zip",
+            quantity=2,
+            unit_price=Decimal("1.80"),
+            vat_rate=Decimal("6"),
+        )
+        db.session.add(line)
+        db.session.flush()
+        reserve_stock(line)
+        record_movement(
+            db.session.get(InventoryItem, inventory_item.id),
+            Decimal("-2"),
+            "consumption",
+            None,
+            order_line_id=line.id,
+        )
+        db.session.commit()
+        order_id = order.id
+        start_after_legacy = db.session.get(InventoryItem, inventory_item.id).quantity_on_hand
+
+    client.post(f"/orders/{order_id}/status", data={"status": "cancelled"}, follow_redirects=True)
+
+    with app.app_context():
+        item = db.session.get(InventoryItem, inventory_item.id)
+        assert item.quantity_on_hand == start_after_legacy + Decimal("2")
+        assert StockReservation.query.filter_by(order_id=order_id, released_at=None).count() == 0
 
 
 def test_order_line_cannot_reference_both_catalog_and_inventory_item(

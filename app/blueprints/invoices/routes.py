@@ -133,17 +133,16 @@ def create():
 
             for order in orders:
                 order.invoice_id = invoice.id
-                for garment in order.garments:
-                    for line in garment.lines:
-                        db.session.add(
-                            InvoiceLine(
-                                invoice_id=invoice.id,
-                                description=f"{order.code} — {line.description}",
-                                quantity=line.quantity,
-                                unit_price=line.unit_price,
-                                vat_rate=line.vat_rate,
-                            )
+                for snap in order.iter_invoice_line_snapshots():
+                    db.session.add(
+                        InvoiceLine(
+                            invoice_id=invoice.id,
+                            description=f"{order.code} — {snap['description']}",
+                            quantity=snap["quantity"],
+                            unit_price=snap["unit_price"],
+                            vat_rate=snap["vat_rate"],
                         )
+                    )
             db.session.commit()
             flash(_("Invoice %(number)s created.", number=invoice.invoice_number), "success")
             return redirect(url_for("invoices.view", invoice_id=invoice.id))

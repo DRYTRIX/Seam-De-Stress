@@ -10,7 +10,9 @@ from app.extensions import db
 from app.models.appointment import Appointment
 from app.models.client import Client
 from app.models.order import Order
+from app.models.settings import Settings
 from app.models.user import User
+from app.services.planning import validate_appointment_slot
 
 bp = Blueprint("appointments", __name__, url_prefix="/appointments")
 
@@ -95,20 +97,30 @@ def create():
             form.client_id.data = order.client_id
 
     if form.validate_on_submit():
-        appt = Appointment(
-            client_id=form.client_id.data,
-            order_id=form.order_id.data,
+        conflict = validate_appointment_slot(
+            form.date.data,
+            form.start_time.data,
+            form.duration_minutes.data,
+            Settings.get_solo(),
             staff_user_id=form.staff_user_id.data,
-            date=form.date.data,
-            start_time=form.start_time.data,
-            duration_minutes=form.duration_minutes.data,
-            appointment_type=form.appointment_type.data,
-            notes=form.notes.data,
         )
-        db.session.add(appt)
-        db.session.commit()
-        flash(_("Appointment scheduled."), "success")
-        return redirect(url_for("appointments.week_view", week=appt.date.isoformat()))
+        if conflict:
+            flash(_(conflict), "danger")
+        else:
+            appt = Appointment(
+                client_id=form.client_id.data,
+                order_id=form.order_id.data,
+                staff_user_id=form.staff_user_id.data,
+                date=form.date.data,
+                start_time=form.start_time.data,
+                duration_minutes=form.duration_minutes.data,
+                appointment_type=form.appointment_type.data,
+                notes=form.notes.data,
+            )
+            db.session.add(appt)
+            db.session.commit()
+            flash(_("Appointment scheduled."), "success")
+            return redirect(url_for("appointments.week_view", week=appt.date.isoformat()))
 
     return render_template("appointments/form.html", form=form, appointment=None)
 
@@ -121,17 +133,28 @@ def edit(appointment_id):
     _populate_form_choices(form)
 
     if form.validate_on_submit():
-        appt.client_id = form.client_id.data
-        appt.order_id = form.order_id.data
-        appt.staff_user_id = form.staff_user_id.data
-        appt.date = form.date.data
-        appt.start_time = form.start_time.data
-        appt.duration_minutes = form.duration_minutes.data
-        appt.appointment_type = form.appointment_type.data
-        appt.notes = form.notes.data
-        db.session.commit()
-        flash(_("Appointment updated."), "success")
-        return redirect(url_for("appointments.week_view", week=appt.date.isoformat()))
+        conflict = validate_appointment_slot(
+            form.date.data,
+            form.start_time.data,
+            form.duration_minutes.data,
+            Settings.get_solo(),
+            staff_user_id=form.staff_user_id.data,
+            exclude_id=appt.id,
+        )
+        if conflict:
+            flash(_(conflict), "danger")
+        else:
+            appt.client_id = form.client_id.data
+            appt.order_id = form.order_id.data
+            appt.staff_user_id = form.staff_user_id.data
+            appt.date = form.date.data
+            appt.start_time = form.start_time.data
+            appt.duration_minutes = form.duration_minutes.data
+            appt.appointment_type = form.appointment_type.data
+            appt.notes = form.notes.data
+            db.session.commit()
+            flash(_("Appointment updated."), "success")
+            return redirect(url_for("appointments.week_view", week=appt.date.isoformat()))
 
     return render_template("appointments/form.html", form=form, appointment=appt)
 

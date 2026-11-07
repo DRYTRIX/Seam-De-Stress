@@ -105,3 +105,68 @@ def test_planning_date_falls_back_to_promised_date(app, demo_client):
 
     assert no_override.planning_date == promised
     assert with_override.planning_date == scheduled
+
+
+def test_line_discount_reduces_net_and_vat(app, demo_client):
+    order = _make_order_with_lines(demo_client.id, [("100.00", 1, "21.00")])
+    line = order.garments[0].lines[0]
+    line.line_discount_rate = Decimal("10.00")
+    db.session.commit()
+
+    assert line.line_total == Decimal("90.00")
+    assert line.vat_amount == Decimal("18.90")
+    assert order.subtotal == Decimal("90.00")
+    assert order.vat_total == Decimal("18.90")
+    assert order.total == Decimal("108.90")
+
+
+def test_order_percent_discount_allocates_before_vat_across_mixed_rates(app, demo_client):
+    """Order-level % discount reduces each line's taxable base proportionally
+    before VAT — mixed 21%/6% must not keep full pre-discount VAT."""
+    order = _make_order_with_lines(demo_client.id, [("100.00", 1, "21.00"), ("50.00", 1, "6.00")])
+    order.discount_rate = Decimal("10.00")
+    db.session.commit()
+
+    # Pre-discount nets 100 + 50; 10% → 90 + 45
+    assert order.subtotal == Decimal("135.00")
+    assert order.vat_total == Decimal("18.90") + Decimal("2.70")  # 90*0.21 + 45*0.06
+    assert order.total == Decimal("156.60")
+
+
+def test_order_fixed_discount_allocates_before_vat(app, demo_client):
+    order = _make_order_with_lines(demo_client.id, [("100.00", 1, "21.00"), ("50.00", 1, "6.00")])
+    order.discount_fixed = Decimal("15.00")
+    db.session.commit()
+
+    # 15 off 150 → nets 90 + 45 (proportional 100:50)
+    assert order.subtotal == Decimal("135.00")
+    assert order.vat_total == Decimal("18.90") + Decimal("2.70")
+    assert order.total == Decimal("156.60")
+
+
+def test_order_discount_capped_at_lines_subtotal(app, demo_client):
+    order = _make_order_with_lines(demo_client.id, [("10.00", 1, "21.00")])
+    order.discount_fixed = Decimal("999.00")
+    db.session.commit()
+
+    assert order.subtotal == Decimal("0.00")
+    assert order.vat_total == Decimal("0.00")
+    assert order.total == Decimal("0.00")
+
+
+def test_discounted_line_snapshots_for_invoice(app, demo_client):
+    order = _make_order_with_lines(demo_client.id, [("100.00", 2, "21.00")])
+    line = order.garments[0].lines[0]
+    line.line_discount_rate = Decimal("10.00")
+    order.discount_rate = Decimal("10.00")
+    db.session.commit()
+
+    snapshots = list(order.iter_invoice_line_snapshots())
+    assert len(snapshots) == 1
+    snap = snapshots[0]
+    # line 200 → 10% line = 180 → 10% order = 162; unit = 81.00
+    assert snap["quantity"] == 2
+    assert snap["unit_price"] == Decimal("81.00")
+    assert snap["vat_rate"] == Decimal("21.00")
+    assert snap["line_total"] == Decimal("162.00")
+    assert order.total == snap["line_total"] + snap["vat_amount"]

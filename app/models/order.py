@@ -75,20 +75,87 @@ class Order(TimestampMixin, db.Model):
     def code(self):
         return f"SDS-{self.id:05d}"
 
+    def _iter_lines(self):
+        return [line for g in self.garments for line in g.lines]
+
+    def order_discount_amount(self):
+        """Absolute ex-VAT discount from rate then fixed, capped at lines' nets.
+
+        Rate and fixed both apply to the sum of per-line nets (after any
+        line_discount_rate). Belgian B2C treatment: discount reduces the
+        taxable base before VAT, not the VAT itself.
+        """
+        base = sum((line.line_total for line in self._iter_lines()), Decimal("0.00"))
+        if base <= 0:
+            return Decimal("0.00")
+        amount = Decimal("0.00")
+        if self.discount_rate:
+            amount += (base * Decimal(str(self.discount_rate)) / Decimal("100")).quantize(Decimal("0.01"))
+        if self.discount_fixed:
+            amount += Decimal(str(self.discount_fixed))
+        return min(amount, base)
+
+    def iter_discounted_line_nets(self):
+        """Yield (line, discounted_net_ex_vat) with order discount allocated
+        proportionally by pre-order-discount line_total. Last line absorbs
+        the rounding remainder so the nets sum exactly to subtotal."""
+        lines = self._iter_lines()
+        if not lines:
+            return
+        base = sum((line.line_total for line in lines), Decimal("0.00"))
+        discount = self.order_discount_amount()
+        if base <= 0 or discount <= 0:
+            for line in lines:
+                yield line, line.line_total
+            return
+
+        allocated = Decimal("0.00")
+        for index, line in enumerate(lines):
+            if index == len(lines) - 1:
+                share = discount - allocated
+            else:
+                share = (line.line_total * discount / base).quantize(Decimal("0.01"))
+                allocated += share
+            yield line, max(line.line_total - share, Decimal("0.00"))
+
+    def iter_invoice_line_snapshots(self):
+        """Post-discount amounts for InvoiceLine snapshots so issued invoices
+        match Order.total. When net/qty is not cent-exact, quantity is stored
+        as 1 with unit_price = net so InvoiceLine math cannot drift."""
+        for line, net in self.iter_discounted_line_nets():
+            qty = Decimal(str(line.quantity))
+            if qty and (net / qty).quantize(Decimal("0.01")) * qty == net:
+                unit_price = (net / qty).quantize(Decimal("0.01"))
+                quantity = line.quantity
+                description = line.description
+            else:
+                unit_price = net
+                quantity = 1
+                description = (
+                    f"{line.description} ×{line.quantity}" if line.quantity != 1 else line.description
+                )
+            line_total = (Decimal(str(unit_price)) * Decimal(str(quantity))).quantize(Decimal("0.01"))
+            vat_amount = (line_total * Decimal(str(line.vat_rate)) / Decimal("100")).quantize(Decimal("0.01"))
+            yield {
+                "line": line,
+                "description": description,
+                "quantity": quantity,
+                "unit_price": unit_price,
+                "vat_rate": line.vat_rate,
+                "line_total": line_total,
+                "vat_amount": vat_amount,
+            }
+
     @property
     def subtotal(self):
-        lines_subtotal = sum((line.line_total for g in self.garments for line in g.lines), Decimal("0.00"))
-        if self.discount_rate:
-            lines_subtotal = (lines_subtotal * (Decimal("100") - self.discount_rate) / Decimal("100")).quantize(
-                Decimal("0.01")
-            )
-        if self.discount_fixed:
-            lines_subtotal = max(lines_subtotal - self.discount_fixed, Decimal("0.00"))
-        return lines_subtotal
+        return sum((net for _, net in self.iter_discounted_line_nets()), Decimal("0.00"))
 
     @property
     def vat_total(self):
-        return sum((line.vat_amount for g in self.garments for line in g.lines), Decimal("0.00"))
+        total = Decimal("0.00")
+        for line, net in self.iter_discounted_line_nets():
+            total += (net * Decimal(str(line.vat_rate)) / Decimal("100")).quantize(Decimal("0.01"))
+        return total
 
     @property
     def total(self):

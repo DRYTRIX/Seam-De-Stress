@@ -54,10 +54,11 @@ from app.models.settings import Settings
 from app.models.user import User
 from app.services.inventory import (
     InsufficientStockError,
-    release_order_reservations,
+    clear_order_line_stock,
+    consume_order_on_pickup,
     release_reservation,
-    reserve_stock,
-    sync_order_line_stock,
+    reserve_order_line,
+    restock_order_on_cancel,
 )
 from app.services.notifications import CHANNELS, notify_order_ready
 from app.services.planning import get_daily_loads, suggest_work_day
@@ -155,6 +156,7 @@ def create():
     form = OrderForm()
     _populate_client_choices(form, preselected_id=request.args.get("client_id", type=int))
 
+    settings = Settings.get_solo()
     if form.validate_on_submit():
         order = Order(
             client_id=form.client_id.data,
@@ -163,6 +165,10 @@ def create():
             express=form.express.data,
             internal_notes=form.internal_notes.data,
         )
+        if order.promised_date is None and order.scheduled_date is None:
+            suggested = suggest_work_day(order, settings)
+            if suggested is not None:
+                order.promised_date = suggested
         db.session.add(order)
         db.session.flush()
         db.session.add(
@@ -172,7 +178,6 @@ def create():
         flash(_("Order %(code)s created — add garments below.", code=order.code), "success")
         return redirect(url_for("orders.view", order_id=order.id))
 
-    settings = Settings.get_solo()
     upcoming_loads = get_daily_loads(date.today(), 14, settings)
     return render_template("orders/form.html", form=form, upcoming_loads=upcoming_loads)
 
@@ -227,8 +232,11 @@ def edit(order_id):
         order.promised_date = form.promised_date.data
         order.scheduled_date = form.scheduled_date.data
         order.assigned_staff_id = form.assigned_staff_id.data
+        order.discount_rate = form.discount_rate.data
+        order.discount_fixed = form.discount_fixed.data
         order.express = form.express.data
         order.internal_notes = form.internal_notes.data
+        order.sync_payment_status()
         db.session.commit()
         flash(_("Order %(code)s updated.", code=order.code), "success")
         return redirect(url_for("orders.view", order_id=order.id))
@@ -257,8 +265,10 @@ def update_status(order_id):
             OrderStatusLog(order_id=order.id, user_id=current_user.id, from_status=order.status, to_status=new_status)
         )
         order.status = new_status
-        if new_status in (ORDER_STATUS_CANCELLED, ORDER_STATUS_PICKED_UP):
-            release_order_reservations(order)
+        if new_status == ORDER_STATUS_CANCELLED:
+            restock_order_on_cancel(order, current_user)
+        elif new_status == ORDER_STATUS_PICKED_UP:
+            consume_order_on_pickup(order, current_user)
         db.session.commit()
         try:
             from app.services.webhooks import dispatch_webhook
@@ -488,14 +498,7 @@ def create_line(order_id, garment_id):
         db.session.flush()
         if line.inventory_item_id:
             try:
-                touched = sync_order_line_stock(
-                    old_item_id=None,
-                    old_quantity=0,
-                    new_item_id=line.inventory_item_id,
-                    new_quantity=line.quantity,
-                    order_line=line,
-                    user=current_user,
-                )
+                reserve_order_line(line, current_user)
             except InsufficientStockError as exc:
                 db.session.rollback()
                 flash(
@@ -507,18 +510,6 @@ def create_line(order_id, garment_id):
                     "danger",
                 )
                 return redirect(url_for("orders.view", order_id=order.id))
-            reserve_stock(line)
-            for item in touched:
-                if item.quantity_on_hand < 0:
-                    flash(
-                        _(
-                            "Warning: “%(name)s” stock is now negative (%(quantity)s %(unit)s).",
-                            name=item.name,
-                            quantity=item.quantity_on_hand,
-                            unit=item.unit,
-                        ),
-                        "warning",
-                    )
         db.session.commit()
         flash(_("Alteration added."), "success")
         if request.headers.get("HX-Request"):
@@ -550,6 +541,12 @@ def edit_line(order_id, garment_id, line_id):
         old_inventory_item_id = line.inventory_item_id
         old_quantity = line.quantity
 
+        if old_inventory_item_id and (
+            old_inventory_item_id != form.inventory_item_id.data or old_quantity != form.quantity.data
+        ):
+            # Drop prior reservation / any legacy consumption before re-binding.
+            clear_order_line_stock(line, current_user)
+
         line.catalog_item_id = form.catalog_item_id.data
         line.inventory_item_id = form.inventory_item_id.data
         line.description = form.description.data
@@ -561,14 +558,10 @@ def edit_line(order_id, garment_id, line_id):
         line.notes = form.notes.data
 
         try:
-            touched = sync_order_line_stock(
-                old_item_id=old_inventory_item_id,
-                old_quantity=old_quantity,
-                new_item_id=line.inventory_item_id,
-                new_quantity=line.quantity,
-                order_line=line,
-                user=current_user,
-            )
+            if line.inventory_item_id:
+                reserve_order_line(line, current_user)
+            else:
+                release_reservation(line)
         except InsufficientStockError as exc:
             db.session.rollback()
             flash(
@@ -580,23 +573,6 @@ def edit_line(order_id, garment_id, line_id):
                 "danger",
             )
             return redirect(url_for("orders.view", order_id=order.id))
-
-        if line.inventory_item_id:
-            reserve_stock(line)
-        else:
-            release_reservation(line)
-
-        for item in touched:
-            if item.quantity_on_hand < 0:
-                flash(
-                    _(
-                        "Warning: “%(name)s” stock is now negative (%(quantity)s %(unit)s).",
-                        name=item.name,
-                        quantity=item.quantity_on_hand,
-                        unit=item.unit,
-                    ),
-                    "warning",
-                )
 
         db.session.commit()
         flash(_("Alteration updated."), "success")
@@ -620,15 +596,7 @@ def delete_line(order_id, garment_id, line_id):
     if line.garment_id != garment.id:
         abort(404)
     if line.inventory_item_id:
-        release_reservation(line)
-        sync_order_line_stock(
-            old_item_id=line.inventory_item_id,
-            old_quantity=line.quantity,
-            new_item_id=None,
-            new_quantity=0,
-            order_line=line,
-            user=current_user,
-        )
+        clear_order_line_stock(line, current_user)
     db.session.delete(line)
     db.session.commit()
     flash(_("Alteration removed."), "info")

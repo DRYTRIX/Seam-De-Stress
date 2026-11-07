@@ -106,6 +106,39 @@ def test_invoices_require_admin(client, staff_user, login):
     assert resp.status_code == 403
 
 
+def test_create_invoice_snapshots_line_and_order_discounts(client, admin_user, login, demo_client, app):
+    login(admin_user)
+    order = Order(client_id=demo_client.id, status="picked_up", payment_status="paid")
+    order.discount_rate = Decimal("10.00")
+    db.session.add(order)
+    db.session.flush()
+    garment = Garment(order_id=order.id, garment_type="trousers")
+    db.session.add(garment)
+    db.session.flush()
+    db.session.add(
+        OrderLine(
+            garment_id=garment.id,
+            description="Hem",
+            quantity=1,
+            unit_price=Decimal("100.00"),
+            vat_rate=Decimal("21.00"),
+            line_discount_rate=Decimal("10.00"),
+        )
+    )
+    db.session.commit()
+
+    client.post(
+        "/invoices/new",
+        data={"client_id": demo_client.id, "order_ids": str(order.id), "due_date": ""},
+        follow_redirects=True,
+    )
+    invoice = Invoice.query.one()
+    # 100 → 10% line = 90 → 10% order = 81; VAT 21% of 81 = 17.01
+    assert invoice.lines[0].unit_price == Decimal("81.00")
+    assert invoice.total == Decimal("98.01")
+    assert invoice.total == db.session.get(Order, order.id).total
+
+
 def test_create_invoice_from_order_copies_lines_and_links_order(client, admin_user, login, demo_client, app):
     login(admin_user)
     order = _make_invoiceable_order(demo_client.id)

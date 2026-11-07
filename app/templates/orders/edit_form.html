@@ -36,6 +36,18 @@
             {{ form.assigned_staff_id(class_="form-select") }}
         </div>
 
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                {{ form.discount_rate.label(class_="form-label") }}
+                {{ form.discount_rate(class_="form-control") }}
+                <div class="form-text">{{ _('Applied to line nets before VAT, split across VAT rates.') }}</div>
+            </div>
+            <div class="col-md-6 mb-3">
+                {{ form.discount_fixed.label(class_="form-label") }}
+                {{ form.discount_fixed(class_="form-control") }}
+            </div>
+        </div>
+
         <div class="mb-3">
             <div class="form-check">
                 {{ form.express(class_="form-check-input") }}

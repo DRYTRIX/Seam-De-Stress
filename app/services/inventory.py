@@ -21,21 +21,25 @@ class InsufficientStockError(Exception):
         )
 
 
-def available_quantity(item):
-    """Physical on-hand minus quantities held by active (unreleased) reservations."""
-    reserved = (
-        db.session.query(func.coalesce(func.sum(StockReservation.quantity), 0))
-        .filter(
-            StockReservation.inventory_item_id == item.id,
-            StockReservation.released_at.is_(None),
-        )
-        .scalar()
+def available_quantity(item, exclude_order_line_id=None):
+    """Physical on-hand minus quantities held by active (unreleased) reservations.
+
+    ``exclude_order_line_id`` ignores that line's own reservation so an edit
+    increasing quantity only checks the *additional* units needed.
+    """
+    query = db.session.query(func.coalesce(func.sum(StockReservation.quantity), 0)).filter(
+        StockReservation.inventory_item_id == item.id,
+        StockReservation.released_at.is_(None),
     )
+    if exclude_order_line_id is not None:
+        query = query.filter(StockReservation.order_line_id != exclude_order_line_id)
+    reserved = query.scalar()
     return Decimal(str(item.quantity_on_hand)) - Decimal(str(reserved))
 
 
 def reserve_stock(order_line):
-    """Create an active reservation for an inventory-sourced order line.
+    """Create or update an active reservation for an inventory-sourced line.
+    Does not change quantity_on_hand — consumption happens on pickup.
     No-op when the line has no inventory_item_id. Caller commits."""
     if not order_line.inventory_item_id:
         return None
@@ -74,12 +78,110 @@ def release_reservation(order_line):
 
 
 def release_order_reservations(order):
-    """Release every active reservation belonging to an order (cancel / picked_up)."""
+    """Release every active reservation belonging to an order."""
     now = datetime.now(timezone.utc)
     reservations = StockReservation.query.filter_by(order_id=order.id, released_at=None).all()
     for reservation in reservations:
         reservation.released_at = now
     return reservations
+
+
+def line_consumption_net(order_line):
+    """Net quantity_on_hand change from consumption movements for this line.
+    Negative means units have been taken out of stock."""
+    if order_line is None or order_line.id is None:
+        return Decimal("0.00")
+    total = (
+        db.session.query(func.coalesce(func.sum(StockMovement.quantity_delta), 0))
+        .filter(
+            StockMovement.order_line_id == order_line.id,
+            StockMovement.reason == STOCK_MOVEMENT_REASON_CONSUMPTION,
+        )
+        .scalar()
+    )
+    return Decimal(str(total))
+
+
+def reconcile_line_consumption(order_line, target_consumed, user, note=None):
+    """Move quantity_on_hand so this line's consumption net equals
+    ``-target_consumed``. Used for pickup (target=qty) and cancel/delete
+    (target=0, which restocks any earlier consumption)."""
+    if not order_line.inventory_item_id:
+        return None
+    item = db.session.get(InventoryItem, order_line.inventory_item_id)
+    target_net = -Decimal(str(target_consumed))
+    current_net = line_consumption_net(order_line)
+    delta = target_net - current_net
+    if delta == 0:
+        return item
+    if delta < 0:
+        _check_block_at_zero(item, delta)
+    record_movement(
+        item,
+        delta,
+        STOCK_MOVEMENT_REASON_CONSUMPTION,
+        user,
+        order_line_id=order_line.id,
+        note=note,
+    )
+    return item
+
+
+def assert_reservable(item, quantity, exclude_order_line_id=None):
+    """Raise InsufficientStockError when block_at_zero and available < quantity."""
+    needed = Decimal(str(quantity))
+    available = available_quantity(item, exclude_order_line_id=exclude_order_line_id)
+    if item.block_at_zero and needed > available:
+        raise InsufficientStockError(item, needed, available)
+    return available
+
+
+def reserve_order_line(order_line, user=None):
+    """Reserve stock for a line after an availability check. No on_hand change."""
+    if not order_line.inventory_item_id:
+        return None
+    item = db.session.get(InventoryItem, order_line.inventory_item_id)
+    assert_reservable(item, order_line.quantity, exclude_order_line_id=order_line.id)
+    return reserve_stock(order_line)
+
+
+def clear_order_line_stock(order_line, user):
+    """Restock any consumption and release reservation (delete line / cancel)."""
+    if not order_line.inventory_item_id:
+        return None
+    item = reconcile_line_consumption(order_line, Decimal("0"), user, note="Line cleared")
+    release_reservation(order_line)
+    return item
+
+
+def consume_order_on_pickup(order, user):
+    """Turn reservations into consumption when the client collects the order."""
+    touched = []
+    for garment in order.garments:
+        for line in garment.lines:
+            if not line.inventory_item_id:
+                continue
+            item = reconcile_line_consumption(
+                line, line.quantity, user, note="Order picked up"
+            )
+            release_reservation(line)
+            if item is not None:
+                touched.append(item)
+    return touched
+
+
+def restock_order_on_cancel(order, user):
+    """Release reservations and reverse any consumption (incl. legacy
+    consume-at-create rows) so cancelled work does not leave stock depleted."""
+    touched = []
+    for garment in order.garments:
+        for line in garment.lines:
+            if not line.inventory_item_id:
+                continue
+            item = clear_order_line_stock(line, user)
+            if item is not None:
+                touched.append(item)
+    return touched
 
 
 def record_movement(item, quantity_delta, reason, user, order_line_id=None, note=None):
@@ -117,17 +219,9 @@ def record_movement(item, quantity_delta, reason, user, order_line_id=None, note
 
 
 def sync_order_line_stock(*, old_item_id, old_quantity, new_item_id, new_quantity, order_line, user):
-    """Reconciles quantity_on_hand + StockMovement rows when an order line's
-    inventory_item_id/quantity changes. Covers all three call sites:
-      - create_line: old_item_id=None, old_quantity=0
-      - edit_line:    both old_* and new_* populated from before/after the edit
-      - delete_line:  new_item_id=None, new_quantity=0
-    Returns the InventoryItem rows touched, so the caller can flash a warning
-    for any that end up negative.
-
-    When an item has block_at_zero=True and a consumption would drive
-    quantity_on_hand below zero, raises InsufficientStockError before any
-    movement is written."""
+    """Legacy reconcile helper kept for admin/tests that still speak in
+    consume-at-write terms. Prefer reserve_order_line / clear_order_line_stock
+    / consume_order_on_pickup for the order lifecycle."""
     touched = []
     if old_item_id == new_item_id:
         if new_item_id is not None and old_quantity != new_quantity:

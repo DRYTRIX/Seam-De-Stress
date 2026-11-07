@@ -8,8 +8,8 @@ from app.models.supplier import PurchaseOrder, PurchaseOrderLine, StockReservati
 from app.services.inventory import (
     InsufficientStockError,
     available_quantity,
+    reserve_order_line,
     reserve_stock,
-    sync_order_line_stock,
 )
 
 
@@ -168,9 +168,9 @@ def test_reserve_stock_on_create_line(client, staff_user, login, demo_client, in
         reservation = StockReservation.query.filter_by(order_line_id=line.id, released_at=None).one()
         assert reservation.quantity == Decimal("3")
         item = db.session.get(InventoryItem, item_id)
-        assert item.quantity_on_hand == start_qty - Decimal("3")
-        # available = on_hand - active reservations
-        assert available_quantity(item) == item.quantity_on_hand - Decimal("3")
+        # Reserve-then-consume: on_hand unchanged until pickup
+        assert item.quantity_on_hand == start_qty
+        assert available_quantity(item) == start_qty - Decimal("3")
 
 
 def test_release_reservation_on_delete_line(client, staff_user, login, demo_client, inventory_item, app):
@@ -193,29 +193,21 @@ def test_release_reservation_on_delete_line(client, staff_user, login, demo_clie
         db.session.add(line)
         db.session.flush()
         reserve_stock(line)
-        sync_order_line_stock(
-            old_item_id=None,
-            old_quantity=0,
-            new_item_id=line.inventory_item_id,
-            new_quantity=line.quantity,
-            order_line=line,
-            user=None,
-        )
         db.session.commit()
         order_id, garment_id, line_id = order.id, garment.id, line.id
 
     client.post(f"/orders/{order_id}/garments/{garment_id}/lines/{line_id}/delete", follow_redirects=True)
 
     with app.app_context():
-        # order_line_id may be SET NULL after delete; check by order
         reservations = StockReservation.query.filter_by(order_id=order_id).all()
         assert reservations
         assert all(r.released_at is not None for r in reservations)
 
 
-def test_release_reservations_on_cancel_and_picked_up(client, staff_user, login, demo_client, inventory_item, app):
+def test_pickup_consumes_and_cancel_releases(client, staff_user, login, demo_client, inventory_item, app):
     login(staff_user)
     with app.app_context():
+        start_qty = db.session.get(InventoryItem, inventory_item.id).quantity_on_hand
         order = Order(client_id=demo_client.id, intake_date=date.today(), status="ready")
         db.session.add(order)
         db.session.flush()
@@ -235,24 +227,52 @@ def test_release_reservations_on_cancel_and_picked_up(client, staff_user, login,
         reserve_stock(line)
         db.session.commit()
         order_id = order.id
+        item_id = inventory_item.id
 
     client.post(f"/orders/{order_id}/status", data={"status": "picked_up"}, follow_redirects=True)
 
     with app.app_context():
         assert StockReservation.query.filter_by(order_id=order_id, released_at=None).count() == 0
+        assert db.session.get(InventoryItem, item_id).quantity_on_hand == start_qty - Decimal("1")
+
+    with app.app_context():
+        order2 = Order(client_id=demo_client.id, intake_date=date.today(), status="received")
+        db.session.add(order2)
+        db.session.flush()
+        garment2 = Garment(order_id=order2.id, garment_type="trousers", description="Jeans")
+        db.session.add(garment2)
+        db.session.flush()
+        line2 = OrderLine(
+            garment_id=garment2.id,
+            inventory_item_id=item_id,
+            description="Zipper",
+            quantity=1,
+            unit_price=Decimal("1.80"),
+            vat_rate=Decimal("6"),
+        )
+        db.session.add(line2)
+        db.session.flush()
+        reserve_stock(line2)
+        db.session.commit()
+        order2_id = order2.id
+        qty_before_cancel = db.session.get(InventoryItem, item_id).quantity_on_hand
+
+    client.post(f"/orders/{order2_id}/status", data={"status": "cancelled"}, follow_redirects=True)
+
+    with app.app_context():
+        assert StockReservation.query.filter_by(order_id=order2_id, released_at=None).count() == 0
+        assert db.session.get(InventoryItem, item_id).quantity_on_hand == qty_before_cancel
 
 
 def test_block_at_zero_rejects_overdraw(app, admin_user):
     with app.app_context():
         item = _make_item(quantity_on_hand=Decimal("2.00"), block_at_zero=True)
-        order = Order(client_id=1, intake_date=date.today(), status="received")
-        # Need a real client — create one
         from app.models.client import Client
 
         client_row = Client(name="Test", preferred_language="en")
         db.session.add(client_row)
         db.session.flush()
-        order.client_id = client_row.id
+        order = Order(client_id=client_row.id, intake_date=date.today(), status="received")
         db.session.add(order)
         db.session.flush()
         garment = Garment(order_id=order.id, garment_type="other", description="X")
@@ -270,19 +290,13 @@ def test_block_at_zero_rejects_overdraw(app, admin_user):
         db.session.flush()
 
         try:
-            sync_order_line_stock(
-                old_item_id=None,
-                old_quantity=0,
-                new_item_id=item.id,
-                new_quantity=5,
-                order_line=line,
-                user=admin_user,
-            )
+            reserve_order_line(line, admin_user)
             raised = False
         except InsufficientStockError:
             raised = True
         assert raised
         assert item.quantity_on_hand == Decimal("2.00")
+        assert StockReservation.query.filter_by(order_line_id=line.id, released_at=None).count() == 0
 
 
 def test_available_quantity_subtracts_active_reservations(app):

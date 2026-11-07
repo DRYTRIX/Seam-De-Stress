@@ -111,6 +111,38 @@ def get_daily_loads(start_date, num_days, settings, staff_user_id=None):
     return days
 
 
+def validate_appointment_slot(day, start_time, duration_minutes, settings, staff_user_id=None, exclude_id=None):
+    """Return an error msgid (English source string) if the slot cannot be
+    booked, else None. Checks closed/zero-capacity days, shop hours
+    (09:00–18:00), and overlapping appointments (same staff when assigned,
+    otherwise any shop appointment)."""
+    closed_by_date = {
+        cd.date: cd for cd in ClosedDate.query.filter(ClosedDate.date == day).all()
+    }
+    capacity = effective_capacity_minutes(day, settings, closed_by_date)
+    if capacity <= 0:
+        return "The shop is closed or has no capacity on that day."
+
+    start_dt = datetime.combine(day, start_time)
+    end_dt = start_dt + timedelta(minutes=duration_minutes)
+    day_start = datetime.combine(day, _SLOT_DAY_START)
+    day_end = datetime.combine(day, _SLOT_DAY_END)
+    if start_dt < day_start or end_dt > day_end:
+        return "Appointment must fall within shop hours (09:00–18:00)."
+
+    query = Appointment.query.filter_by(date=day)
+    if exclude_id is not None:
+        query = query.filter(Appointment.id != exclude_id)
+    if staff_user_id is not None:
+        query = query.filter(Appointment.staff_user_id == staff_user_id)
+    for appt in query.all():
+        appt_start = datetime.combine(day, appt.start_time)
+        appt_end = appt_start + timedelta(minutes=appt.duration_minutes)
+        if start_dt < appt_end and end_dt > appt_start:
+            return "That time overlaps an existing appointment."
+    return None
+
+
 def get_time_slots(day, settings, granularity_minutes=30):
     """List of {time, available, appointment} for ``day`` at the given
     granularity. Slots span a fixed 09:00–18:00 window. A slot is unavailable

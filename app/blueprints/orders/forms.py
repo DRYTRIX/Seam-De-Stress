@@ -43,6 +43,12 @@ class OrderEditForm(FlaskForm):
     promised_date = DateField(_l("Promised date"), validators=[Optional()])
     scheduled_date = DateField(_l("Scheduled date"), validators=[Optional()])
     assigned_staff_id = SelectField(_l("Assigned staff"), coerce=_optional_int, validators=[Optional()])
+    discount_rate = DecimalField(
+        _l("Order discount (%)"), places=2, validators=[Optional(), NumberRange(min=0, max=100)]
+    )
+    discount_fixed = DecimalField(
+        _l("Order discount (fixed, ex-VAT)"), places=2, validators=[Optional(), NumberRange(min=0)]
+    )
     express = BooleanField(_l("Express / priority"))
     internal_notes = TextAreaField(_l("Internal notes"), validators=[Optional()])
 

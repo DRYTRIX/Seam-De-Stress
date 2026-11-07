@@ -146,6 +146,82 @@ def test_get_daily_loads_filters_by_staff(app, demo_client, staff_user):
     assert len(mine[0]["orders"]) == 1
 
 
+def test_overlapping_appointment_rejected(client, staff_user, login, demo_client, app):
+    login(staff_user)
+    today = date.today()
+    settings = Settings.get_solo()
+    settings.daily_capacity_minutes = 240
+    for attr in (
+        "capacity_monday",
+        "capacity_tuesday",
+        "capacity_wednesday",
+        "capacity_thursday",
+        "capacity_friday",
+        "capacity_saturday",
+        "capacity_sunday",
+    ):
+        setattr(settings, attr, None)
+    db.session.commit()
+
+    client.post(
+        "/appointments/new",
+        data={
+            "client_id": demo_client.id,
+            "order_id": "",
+            "staff_user_id": staff_user.id,
+            "date": today.isoformat(),
+            "start_time": "10:00",
+            "duration_minutes": "60",
+            "appointment_type": "fitting",
+            "notes": "",
+        },
+        follow_redirects=True,
+    )
+    resp = client.post(
+        "/appointments/new",
+        data={
+            "client_id": demo_client.id,
+            "order_id": "",
+            "staff_user_id": staff_user.id,
+            "date": today.isoformat(),
+            "start_time": "10:30",
+            "duration_minutes": "30",
+            "appointment_type": "fitting",
+            "notes": "",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert b"overlaps" in resp.data.lower()
+    assert Appointment.query.filter_by(client_id=demo_client.id).count() == 1
+
+
+def test_closed_day_appointment_rejected(client, staff_user, login, demo_client, app):
+    from app.models.closed_date import ClosedDate
+
+    login(staff_user)
+    today = date.today()
+    db.session.add(ClosedDate(date=today, capacity_minutes=0, reason="Holiday"))
+    db.session.commit()
+
+    resp = client.post(
+        "/appointments/new",
+        data={
+            "client_id": demo_client.id,
+            "order_id": "",
+            "staff_user_id": "",
+            "date": today.isoformat(),
+            "start_time": "10:00",
+            "duration_minutes": "30",
+            "appointment_type": "fitting",
+            "notes": "",
+        },
+        follow_redirects=True,
+    )
+    assert b"closed" in resp.data.lower() or b"capacity" in resp.data.lower()
+    assert Appointment.query.count() == 0
+
+
 def test_get_time_slots_marks_booked(app, demo_client):
     today = date.today()
     # Pick a weekday that isn't capacity-zero via default weekday overrides.

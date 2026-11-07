@@ -2,6 +2,7 @@ from datetime import date, timedelta
 
 from flask import Blueprint, current_app, render_template, request, send_from_directory
 from flask_login import login_required
+from sqlalchemy.orm import selectinload
 
 from app.constants import ACTIVE_ORDER_STATUSES, next_order_status
 from app.extensions import db
@@ -25,8 +26,10 @@ def dashboard():
     today = date.today()
     due_soon_until = today + timedelta(days=3)
 
+    _order_load = selectinload(Order.client)
     today_pickups = (
-        Order.query.filter(
+        Order.query.options(_order_load)
+        .filter(
             Order.promised_date == today,
             Order.status.in_(ACTIVE_ORDER_STATUSES),
             Order.deleted_at.is_(None),
@@ -35,7 +38,8 @@ def dashboard():
         .all()
     )
     due_soon = (
-        Order.query.filter(
+        Order.query.options(_order_load)
+        .filter(
             Order.promised_date > today,
             Order.promised_date <= due_soon_until,
             Order.status.in_(ACTIVE_ORDER_STATUSES),
@@ -45,7 +49,8 @@ def dashboard():
         .all()
     )
     overdue = (
-        Order.query.filter(
+        Order.query.options(_order_load)
+        .filter(
             Order.promised_date < today,
             Order.status.in_(ACTIVE_ORDER_STATUSES),
             Order.deleted_at.is_(None),
@@ -57,7 +62,13 @@ def dashboard():
         Order.status == "in_progress", Order.deleted_at.is_(None)
     ).count()
     recent_activity = (
-        OrderStatusLog.query.order_by(OrderStatusLog.created_at.desc()).limit(8).all()
+        OrderStatusLog.query.options(
+            selectinload(OrderStatusLog.order).selectinload(Order.client),
+            selectinload(OrderStatusLog.user),
+        )
+        .order_by(OrderStatusLog.created_at.desc())
+        .limit(8)
+        .all()
     )
 
     quick_action_orders = today_pickups + due_soon + overdue

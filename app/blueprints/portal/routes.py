@@ -5,7 +5,7 @@ from flask import Blueprint, flash, g, redirect, render_template, url_for
 from flask_babel import gettext as _
 
 from app.blueprints.portal.forms import PortalMessageForm
-from app.extensions import db
+from app.extensions import db, limiter
 from app.models.appointment import Appointment
 from app.models.order import Order
 from app.models.portal_message import PORTAL_MSG_CLIENT_TO_SHOP, PortalMessage
@@ -25,6 +25,7 @@ def _payment_url(settings, order):
 
 
 @bp.route("/<token>", methods=["GET"])
+@limiter.limit("60 per hour")
 def view(token):
     order = Order.query.filter_by(portal_token=token, portal_revoked=False).first()
     if order is None or order.deleted_at is not None:
@@ -58,6 +59,7 @@ def view(token):
 
 
 @bp.route("/<token>/messages", methods=["POST"])
+@limiter.limit("30 per hour")
 def post_message(token):
     order = Order.query.filter_by(portal_token=token, portal_revoked=False).first()
     if order is None or order.deleted_at is not None:

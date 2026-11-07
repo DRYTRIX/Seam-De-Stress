@@ -12,7 +12,8 @@ from app.models.order import (
     OrderLine,
     OrderStatusLog,
 )
-from app.models.platform import ApiKey, Webhook
+from app.models.invoice_sequence import InvoiceSequence
+from app.models.platform import ApiKey, Webhook, WebhookDelivery
 from app.models.portal_message import PortalMessage
 from app.models.settings import Settings
 from app.models.shop import Shop
@@ -34,11 +35,13 @@ __all__ = [
     "ClosedDate",
     "Invoice",
     "InvoiceLine",
+    "InvoiceSequence",
     "InventoryItem",
     "StockMovement",
     "Shop",
     "ApiKey",
     "Webhook",
+    "WebhookDelivery",
     "Appointment",
     "Supplier",
     "PurchaseOrder",

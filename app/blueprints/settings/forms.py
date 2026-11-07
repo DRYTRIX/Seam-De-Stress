@@ -77,6 +77,12 @@ class SettingsForm(FlaskForm):
         validators=[DataRequired()],
     )
 
+    data_retention_days = IntegerField(
+        _l("Data retention (days)"),
+        validators=[Optional(), NumberRange(min=30, max=3650)],
+        render_kw={"placeholder": _l("Leave blank to keep indefinitely")},
+    )
+
     auto_notify_on_ready = BooleanField(_l("Automatically notify client when order is marked ready"))
     auto_notify_channel = SelectField(
         _l("Auto-notify channel"),

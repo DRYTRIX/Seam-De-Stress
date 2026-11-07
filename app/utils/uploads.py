@@ -70,6 +70,9 @@ def save_logo(file_storage, upload_folder):
     abs_path = os.path.join(abs_subdir, filename)
     with Image.open(file_storage.stream, formats=ALLOWED_IMAGE_FORMATS) as img:
         img = ImageOps.exif_transpose(img)
+        # Re-encode without passing img.info so GPS/EXIF metadata is not kept.
+        if img.mode not in ("RGB", "RGBA", "P"):
+            img = img.convert("RGBA" if "A" in img.getbands() else "RGB")
         img.thumbnail((LOGO_MAX_DIMENSION, LOGO_MAX_DIMENSION))
         save_kwargs = {"quality": 90} if ext in ("jpg", "jpeg") else {}
         img.save(abs_path, **save_kwargs)

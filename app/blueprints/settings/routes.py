@@ -59,6 +59,7 @@ def edit():
         settings.company_iban = form.company_iban.data
         settings.invoice_number_format = form.invoice_number_format.data
         settings.default_currency = form.default_currency.data
+        settings.data_retention_days = form.data_retention_days.data
         settings.auto_notify_on_ready = form.auto_notify_on_ready.data
         settings.auto_notify_channel = form.auto_notify_channel.data
 
@@ -126,8 +127,13 @@ def webhooks():
             db.session.commit()
             flash(_("Webhook added."), "success")
         return redirect(url_for("settings.webhooks"))
+    from app.models.platform import WebhookDelivery
+
     hooks = Webhook.query.order_by(Webhook.id.desc()).all()
-    return render_template("settings/webhooks.html", hooks=hooks)
+    deliveries = (
+        WebhookDelivery.query.order_by(WebhookDelivery.created_at.desc()).limit(50).all()
+    )
+    return render_template("settings/webhooks.html", hooks=hooks, deliveries=deliveries)
 
 
 @bp.route("/webhooks/<int:webhook_id>/delete", methods=["POST"])

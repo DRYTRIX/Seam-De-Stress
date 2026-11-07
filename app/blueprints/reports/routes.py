@@ -1,8 +1,10 @@
+import csv
+import io
 from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
 
-from flask import Blueprint, render_template, request
+from flask import Blueprint, Response, render_template, request
 from sqlalchemy import func
 
 from app.constants import ACTIVE_ORDER_STATUSES, ROLE_ADMIN
@@ -14,6 +16,18 @@ from app.models.user import User
 from app.utils.decorators import roles_required
 
 bp = Blueprint("reports", __name__, url_prefix="/reports")
+
+
+def _csv_response(filename, header, rows):
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(header)
+    writer.writerows(rows)
+    return Response(
+        buf.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
 
 
 def _parse_date(value):
@@ -59,6 +73,12 @@ def turnaround():
                 "count": len(values),
                 "avg_days": round(avg, 1),
             }
+        )
+    if request.args.get("format") == "csv":
+        return _csv_response(
+            "turnaround.csv",
+            ["week_start", "orders", "avg_days"],
+            [[r["week"].isoformat(), r["count"], r["avg_days"]] for r in rows],
         )
     return render_template("reports/turnaround.html", rows=rows)
 
@@ -110,9 +130,16 @@ def catalog_usage():
     ]
     unused.sort(key=lambda i: i.name)
 
+    top = top[:30]
+    if request.args.get("format") == "csv":
+        return _csv_response(
+            "catalog-usage.csv",
+            ["item", "category", "count", "revenue"],
+            [[r["item"].name, r["item"].category, r["count"], str(r["revenue"])] for r in top],
+        )
     return render_template(
         "reports/catalog_usage.html",
-        top=top[:30],
+        top=top,
         unused=unused,
         start=start,
         end=end,

@@ -14,6 +14,7 @@ class InventoryItem(TimestampMixin, db.Model):
     default_price = db.Column(db.Numeric(8, 2), nullable=False)
     default_vat_rate = db.Column(db.Numeric(5, 2), nullable=False, default=21)
     quantity_on_hand = db.Column(db.Numeric(10, 2), nullable=False, default=0)
+    average_cost = db.Column(db.Numeric(8, 2), nullable=True)
     low_stock_threshold = db.Column(db.Numeric(10, 2), nullable=True)
     estimated_minutes = db.Column(db.Integer, nullable=True)
     reorder_point = db.Column(db.Numeric(10, 2), nullable=True)

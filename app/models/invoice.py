@@ -41,10 +41,13 @@ class Invoice(TimestampMixin, db.Model):
 
     @classmethod
     def generate_number(cls, year, number_format=None):
-        """Sequential per year. Returns (invoice_number, sequence_number)."""
+        """Sequential per year via InvoiceSequence row (SELECT FOR UPDATE when
+        the dialect supports it). Returns (invoice_number, sequence_number).
+        Unique invoice_number + create-route retry remain a safety net."""
+        from app.models.invoice_sequence import InvoiceSequence
+
         number_format = number_format or "{year}-{seq:04d}"
-        latest = cls.query.filter_by(year=year).order_by(cls.sequence_number.desc()).first()
-        seq = (latest.sequence_number + 1) if latest else 1
+        seq = InvoiceSequence.next_sequence(year)
         try:
             formatted = number_format.format(year=year, seq=seq)
         except (KeyError, ValueError, IndexError):

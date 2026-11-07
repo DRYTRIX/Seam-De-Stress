@@ -95,6 +95,10 @@ class Settings(TimestampMixin, db.Model):
 
     payment_link_template = db.Column(db.Text, nullable=True)
 
+    # Days to keep operational logs/messages after client anonymize / purge.
+    # NULL means retain indefinitely until an admin runs a purge.
+    data_retention_days = db.Column(db.Integer, nullable=True)
+
     @classmethod
     def get_solo(cls):
         settings = db.session.get(cls, 1)

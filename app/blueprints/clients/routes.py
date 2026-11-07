@@ -1,7 +1,16 @@
 import json
 from datetime import datetime, timezone
 
-from flask import Blueprint, Response, flash, redirect, render_template, request, url_for
+from flask import (
+    Blueprint,
+    Response,
+    current_app,
+    flash,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
 from flask_babel import gettext as _
 from flask_babel import lazy_gettext as _l
 from flask_login import login_required
@@ -12,10 +21,13 @@ from wtforms.validators import DataRequired
 from app.blueprints.clients.forms import ClientForm
 from app.constants import ROLE_ADMIN
 from app.extensions import db
+from app.models.appointment import Appointment
 from app.models.client import Client
 from app.models.invoice import Invoice
-from app.models.order import Order
+from app.models.order import NotificationLog, Order
+from app.models.portal_message import PortalMessage
 from app.utils.decorators import roles_required
+from app.utils.uploads import delete_garment_photo_files
 
 bp = Blueprint("clients", __name__, url_prefix="/clients")
 
@@ -175,6 +187,19 @@ def anonymize(client_id):
     for order in client.orders:
         if order.portal_token and not order.portal_revoked:
             order.portal_revoked = True
+        for message in PortalMessage.query.filter_by(order_id=order.id).all():
+            message.body = "[Anonymized]"
+        for log in NotificationLog.query.filter_by(order_id=order.id).all():
+            log.recipient = None
+            if log.error_message:
+                log.error_message = "[Anonymized]"
+        for garment in order.garments:
+            for photo in list(garment.photos):
+                delete_garment_photo_files(photo, current_app.config["UPLOAD_FOLDER"])
+                db.session.delete(photo)
+
+    for appt in Appointment.query.filter_by(client_id=client.id).all():
+        appt.notes = None
 
     db.session.commit()
     flash(_("Client record anonymized. Portal links on their orders have been revoked."), "info")

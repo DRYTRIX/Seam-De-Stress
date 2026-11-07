@@ -44,4 +44,36 @@
         </tbody>
     </table>
 </div>
+
+<div class="card-sds p-4 mt-4">
+    <h2 class="h5 fw-bold mb-3">{{ _('Recent deliveries') }}</h2>
+    <div class="table-responsive">
+        <table class="table table-sds mb-0">
+            <thead>
+                <tr>
+                    <th>{{ _('When') }}</th>
+                    <th>{{ _('Event') }}</th>
+                    <th>{{ _('Status') }}</th>
+                    <th>{{ _('Attempts') }}</th>
+                    <th>{{ _('HTTP') }}</th>
+                    <th>{{ _('Error') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in deliveries %}
+                <tr>
+                    <td class="small">{{ d.created_at }}</td>
+                    <td class="small">{{ d.event }}</td>
+                    <td>{{ d.status }}</td>
+                    <td>{{ d.attempt_count }}</td>
+                    <td>{{ d.last_status_code or '—' }}</td>
+                    <td class="small text-secondary-custom">{{ d.last_error or '—' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-secondary-custom">{{ _('No deliveries yet.') }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
 {% endblock %}

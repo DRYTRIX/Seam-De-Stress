@@ -42,11 +42,16 @@
 
             <div class="card-sds p-4 mb-3">
                 <div class="eyebrow mb-3">{{ _('Inventory') }}</div>
-                <div class="mb-0">
+                <div class="mb-3">
                     {{ form.default_low_stock_threshold.label(class_="form-label") }}
                     {{ form.default_low_stock_threshold(class_="form-control" + (" is-invalid" if form.default_low_stock_threshold.errors else "")) }}
                     {% for error in form.default_low_stock_threshold.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
                     <div class="form-text">{{ _('Used for any material without its own low-stock threshold set.') }}</div>
+                </div>
+                <div class="mb-0">
+                    {{ form.data_retention_days.label(class_="form-label") }}
+                    {{ form.data_retention_days(class_="form-control") }}
+                    <div class="form-text">{{ _('Optional. Used as guidance for GDPR purge; anonymize still runs on demand.') }}</div>
                 </div>
             </div>
 

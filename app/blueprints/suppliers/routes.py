@@ -250,13 +250,23 @@ def receive_purchase_order(po_id):
                 )
                 return redirect(url_for("suppliers.receive_purchase_order", po_id=po.id))
             line.received_quantity = Decimal(str(line.received_quantity)) + qty
+            item = line.inventory_item
+            on_hand_before = Decimal(str(item.quantity_on_hand))
             record_movement(
-                line.inventory_item,
+                item,
                 qty,
                 STOCK_MOVEMENT_REASON_RECEIVED,
                 current_user,
                 note=f"{po.code}",
             )
+            # Weighted average cost from this receipt.
+            unit_cost = Decimal(str(line.unit_cost))
+            if on_hand_before <= 0 or item.average_cost is None:
+                item.average_cost = unit_cost
+            else:
+                total_cost = (on_hand_before * Decimal(str(item.average_cost))) + (qty * unit_cost)
+                new_qty = on_hand_before + qty
+                item.average_cost = (total_cost / new_qty).quantize(Decimal("0.01"))
             received_any = True
 
         if not received_any:

@@ -57,6 +57,13 @@ class Webhook(TimestampMixin, db.Model):
     last_delivered_at = db.Column(db.DateTime(timezone=True), nullable=True)
     last_status_code = db.Column(db.Integer, nullable=True)
 
+    deliveries = db.relationship(
+        "WebhookDelivery",
+        back_populates="webhook",
+        cascade="all, delete-orphan",
+        order_by="WebhookDelivery.created_at.desc()",
+    )
+
     def events_list(self):
         try:
             return json.loads(self.events or "[]")
@@ -65,3 +72,30 @@ class Webhook(TimestampMixin, db.Model):
 
     def __repr__(self):
         return f"<Webhook {self.url}>"
+
+
+class WebhookDelivery(TimestampMixin, db.Model):
+    """Outbox row for one webhook HTTP attempt chain."""
+
+    __tablename__ = "webhook_deliveries"
+
+    id = db.Column(db.Integer, primary_key=True)
+    webhook_id = db.Column(
+        db.Integer,
+        db.ForeignKey("webhooks.id", name="fk_webhook_deliveries_webhook_id"),
+        nullable=False,
+        index=True,
+    )
+    event = db.Column(db.String(64), nullable=False, index=True)
+    payload = db.Column(db.Text, nullable=False)
+    status = db.Column(db.String(20), nullable=False, default="pending", index=True)
+    attempt_count = db.Column(db.Integer, nullable=False, default=0)
+    next_attempt_at = db.Column(db.DateTime(timezone=True), nullable=True, index=True)
+    last_status_code = db.Column(db.Integer, nullable=True)
+    last_error = db.Column(db.Text, nullable=True)
+    delivered_at = db.Column(db.DateTime(timezone=True), nullable=True)
+
+    webhook = db.relationship("Webhook", back_populates="deliveries")
+
+    def __repr__(self):
+        return f"<WebhookDelivery {self.id} {self.event} {self.status}>"

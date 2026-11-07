@@ -36,6 +36,14 @@ def register_cli(app):
             _ensure_demo_invoice()
         click.echo("Seed complete.")
 
+    @app.cli.command("webhooks-retry")
+    def webhooks_retry():
+        """Process due webhook outbox rows (backoff retries)."""
+        from app.services.webhooks import process_pending_webhook_deliveries
+
+        n = process_pending_webhook_deliveries(limit=100)
+        click.echo(f"Processed {n} webhook delivery attempt(s).")
+
     @app.cli.command("notify-reminders")
     def notify_reminders():
         """Send promised-date reminders (tomorrow) and overdue-chase messages."""

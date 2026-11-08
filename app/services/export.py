@@ -32,12 +32,16 @@ from app.models.user import User
 
 # (zip path, model, columns to skip — e.g. password hashes stay out of exports)
 _TABLES = [
-    ("users.json", User, {"password_hash", "reset_token", "totp_secret"}),
+    (
+        "users.json",
+        User,
+        {"password_hash", "reset_token", "totp_secret", "email_otp_hash"},
+    ),
     ("clients.json", Client, set()),
     ("catalog.json", ServiceCatalogItem, set()),
     ("inventory_items.json", InventoryItem, set()),
     ("stock_movements.json", StockMovement, set()),
-    ("orders.json", Order, set()),
+    ("orders.json", Order, {"portal_token"}),
     ("garments.json", Garment, set()),
     ("order_lines.json", OrderLine, set()),
     ("garment_photos.json", GarmentPhoto, set()),

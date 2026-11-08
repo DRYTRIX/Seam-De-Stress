@@ -7,6 +7,9 @@ from PIL import Image, ImageOps
 from app.extensions import db
 from app.models.stored_file import StoredFile
 
+# Cap decompression so a tiny crafted upload cannot expand into multi-GB bitmaps.
+Image.MAX_IMAGE_PIXELS = 40_000_000
+
 ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
 _UPLOAD_SIZE_FALLBACK = 2 * 1024 * 1024
 

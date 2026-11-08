@@ -50,6 +50,7 @@ def require_api_key(*required_scopes):
 
 
 @bp.route("/docs")
+@require_api_key("read")
 def docs():
     spec = {
         "openapi": "3.0.0",

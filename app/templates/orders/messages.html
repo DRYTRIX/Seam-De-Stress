@@ -2,6 +2,15 @@
 {% block title %}{{ _('Messages') }} — {{ order.code }} - {{ app_name }}{% endblock %}
 
 {% block content %}
+{% set has_unread = messages|selectattr('is_from_client')|selectattr('read_at', 'none')|list|length > 0 %}
+{% if has_unread %}
+<form id="mark-messages-read" method="post" action="{{ url_for('orders.mark_messages_read', order_id=order.id) }}" class="d-none">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+</form>
+<script>
+document.getElementById("mark-messages-read").submit();
+</script>
+{% endif %}
 <div class="mb-4">
     <a href="{{ url_for('orders.view', order_id=order.id) }}" class="text-secondary-custom small">
         <i class="bi bi-arrow-left"></i> {{ _('Back to order') }} {{ order.code }}

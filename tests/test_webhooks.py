@@ -1,21 +1,28 @@
 import json
+import socket
 from unittest.mock import MagicMock, patch
 
 from app.extensions import db
 from app.models.platform import Webhook, WebhookDelivery
 from app.services.webhooks import dispatch_webhook
 
+# Public-looking A record so SSRF validation accepts test hostnames.
+_PUBLIC_DNS = [
+    (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443)),
+]
+
 
 def test_webhook_create_shows_secret_once(client, admin_user, login):
     login(admin_user)
-    resp = client.post(
-        "/settings/webhooks",
-        data={
-            "url": "https://example.test/hooks/seam",
-            "events": ["order.status_changed"],
-        },
-        follow_redirects=True,
-    )
+    with patch("app.utils.ssrf.socket.getaddrinfo", return_value=_PUBLIC_DNS):
+        resp = client.post(
+            "/settings/webhooks",
+            data={
+                "url": "https://example.test/hooks/seam",
+                "events": ["order.status_changed"],
+            },
+            follow_redirects=True,
+        )
     assert resp.status_code == 200
     html = resp.get_data(as_text=True)
     assert "Signing secret" in html or "signing secret" in html.lower()
@@ -45,9 +52,10 @@ def test_dispatch_enqueues_and_marks_delivered(app):
             return mock
 
         with patch("app.services.webhooks.threading.Thread", side_effect=_immediate_thread):
-            with patch("app.services.webhooks.requests.post") as post:
-                post.return_value = MagicMock(status_code=200)
-                dispatch_webhook("order.status_changed", {"order_id": 1})
+            with patch("app.utils.ssrf.socket.getaddrinfo", return_value=_PUBLIC_DNS):
+                with patch("app.services.webhooks.requests.post") as post:
+                    post.return_value = MagicMock(status_code=200)
+                    dispatch_webhook("order.status_changed", {"order_id": 1})
 
         delivery = WebhookDelivery.query.one()
         assert delivery.status == "delivered"
@@ -55,6 +63,7 @@ def test_dispatch_enqueues_and_marks_delivered(app):
         assert delivery.last_status_code == 200
         args, kwargs = post.call_args
         assert kwargs["headers"]["X-SeamDeStress-Signature"]
+        assert kwargs.get("allow_redirects") is False
 
 
 def test_failed_delivery_schedules_retry(app):
@@ -74,11 +83,26 @@ def test_failed_delivery_schedules_retry(app):
             return mock
 
         with patch("app.services.webhooks.threading.Thread", side_effect=_immediate_thread):
-            with patch("app.services.webhooks.requests.post") as post:
-                post.return_value = MagicMock(status_code=500)
-                dispatch_webhook("order.ready", {"order_id": 2})
+            with patch("app.utils.ssrf.socket.getaddrinfo", return_value=_PUBLIC_DNS):
+                with patch("app.services.webhooks.requests.post") as post:
+                    post.return_value = MagicMock(status_code=500)
+                    dispatch_webhook("order.ready", {"order_id": 2})
 
         delivery = WebhookDelivery.query.one()
         assert delivery.status == "pending"
         assert delivery.attempt_count == 1
         assert delivery.next_attempt_at is not None
+
+
+def test_webhook_create_rejects_loopback(client, admin_user, login):
+    login(admin_user)
+    resp = client.post(
+        "/settings/webhooks",
+        data={
+            "url": "https://127.0.0.1/hook",
+            "events": ["order.status_changed"],
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    assert Webhook.query.count() == 0

@@ -1,7 +1,8 @@
 from collections import defaultdict
 from datetime import date, timedelta
+from urllib.parse import urlsplit
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, flash, g, redirect, render_template, request, url_for
 from flask_babel import gettext as _
 from flask_login import login_required
 
@@ -19,6 +20,25 @@ bp = Blueprint("appointments", __name__, url_prefix="/appointments")
 
 def _monday_of(day):
     return day - timedelta(days=day.weekday())
+
+
+def _safe_redirect(fallback):
+    """Same-origin relative redirects only (never trust Referer blindly)."""
+    target = request.referrer
+    if not target:
+        return redirect(fallback)
+    parts = urlsplit(target)
+    if parts.netloc and parts.netloc != urlsplit(request.host_url).netloc:
+        return redirect(fallback)
+    path = parts.path or "/"
+    if not path.startswith("/") or path.startswith("//"):
+        return redirect(fallback)
+    tenant = getattr(g, "tenant", None)
+    if tenant is not None and path.startswith("/s/"):
+        allowed = f"/s/{tenant.slug}"
+        if path != allowed and not path.startswith(allowed + "/"):
+            return redirect(fallback)
+    return redirect(target)
 
 
 def _populate_form_choices(form, preselected_client_id=None, preselected_order_id=None):
@@ -166,7 +186,7 @@ def confirm(appointment_id):
     appt.confirmed = True
     db.session.commit()
     flash(_("Appointment confirmed."), "success")
-    return redirect(request.referrer or url_for("appointments.week_view", week=appt.date.isoformat()))
+    return _safe_redirect(url_for("appointments.week_view", week=appt.date.isoformat()))
 
 
 @bp.route("/<int:appointment_id>/cancel", methods=["POST"])
@@ -177,4 +197,4 @@ def cancel(appointment_id):
     db.session.delete(appt)
     db.session.commit()
     flash(_("Appointment cancelled."), "info")
-    return redirect(request.referrer or url_for("appointments.week_view", week=week))
+    return _safe_redirect(url_for("appointments.week_view", week=week))

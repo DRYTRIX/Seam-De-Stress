@@ -9,6 +9,7 @@ from flask import current_app
 
 from app.extensions import db
 from app.models.platform import Webhook, WebhookDelivery
+from app.utils.ssrf import UnsafeWebhookUrl, validate_webhook_url
 
 MAX_ATTEMPTS = 8
 BACKOFF_SECONDS = (30, 60, 120, 300, 900, 1800, 3600, 7200)
@@ -80,8 +81,19 @@ def _attempt_delivery(delivery):
     ).hexdigest()
     delivery.attempt_count += 1
     try:
+        safe_url = validate_webhook_url(hook.url, resolve=True)
+    except UnsafeWebhookUrl as exc:
+        delivery.last_status_code = 0
+        hook.last_status_code = 0
+        delivery.last_error = f"Unsafe webhook URL: {exc}"[:500]
+        delivery.status = "failed"
+        delivery.next_attempt_at = None
+        db.session.commit()
+        return
+
+    try:
         resp = requests.post(
-            hook.url,
+            safe_url,
             data=delivery.payload,
             headers={
                 "Content-Type": "application/json",
@@ -89,6 +101,7 @@ def _attempt_delivery(delivery):
                 "X-SeamDeStress-Event": delivery.event,
             },
             timeout=8,
+            allow_redirects=False,
         )
         delivery.last_status_code = resp.status_code
         hook.last_status_code = resp.status_code

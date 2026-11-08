@@ -39,7 +39,12 @@ def configure_logging(app):
             import sentry_sdk
             from sentry_sdk.integrations.flask import FlaskIntegration
 
-            sentry_sdk.init(dsn=dsn, integrations=[FlaskIntegration()], traces_sample_rate=0.0)
+            sentry_sdk.init(
+                dsn=dsn,
+                integrations=[FlaskIntegration()],
+                traces_sample_rate=0.0,
+                send_default_pii=False,
+            )
             app.logger.info("Sentry error reporting enabled.")
         except Exception:
             app.logger.exception("Failed to initialize Sentry; continuing without it.")

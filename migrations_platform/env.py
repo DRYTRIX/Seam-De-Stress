@@ -1,10 +1,9 @@
 import logging
 from logging.config import fileConfig
 
+from alembic import context
 from flask import current_app
 from sqlalchemy import text
-
-from alembic import context
 
 config = context.config
 fileConfig(config.config_file_name)

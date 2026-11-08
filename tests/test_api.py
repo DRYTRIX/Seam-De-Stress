@@ -24,8 +24,14 @@ def test_api_lists_clients_with_read_scope(client, admin_user, demo_client, app)
     assert any(row["name"] == demo_client.name for row in payload)
 
 
-def test_api_docs_are_public(client):
+def test_api_docs_require_key(client, admin_user, app):
     resp = client.get("/api/v1/docs")
+    assert resp.status_code == 401
+
+    key, raw = ApiKey.generate(admin_user.id, description="docs", scopes=["read"])
+    db.session.add(key)
+    db.session.commit()
+    resp = client.get("/api/v1/docs", headers={"X-API-Key": raw})
     assert resp.status_code == 200
     assert resp.get_json()["openapi"] == "3.0.0"
 

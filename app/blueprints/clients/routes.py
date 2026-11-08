@@ -121,7 +121,15 @@ def merge():
 @bp.route("/<int:client_id>")
 @login_required
 def view(client_id):
-    client = db.get_or_404(Client, client_id)
+    from sqlalchemy.orm import selectinload
+
+    from app.models.order import Order
+
+    client = (
+        Client.query.options(selectinload(Client.orders).selectinload(Order.garments))
+        .filter_by(id=client_id)
+        .first_or_404()
+    )
     return render_template("clients/view.html", client=client)
 
 
@@ -182,6 +190,9 @@ def anonymize(client_id):
     client.notes = None
     client.consent_notifications = False
     client.is_active = False
+    client.is_business = False
+    client.vat_number = None
+    client.peppol_id = None
     client.anonymized_at = datetime.now(timezone.utc)
 
     for order in client.orders:
@@ -220,6 +231,9 @@ def export_json(client_id):
             "preferred_language": client.preferred_language,
             "notes": client.notes,
             "consent_notifications": client.consent_notifications,
+            "is_business": client.is_business,
+            "vat_number": client.vat_number,
+            "peppol_id": client.peppol_id,
             "created_at": client.created_at.isoformat() if client.created_at else None,
         },
         "orders": [

@@ -184,6 +184,18 @@ def unpaid_aging():
         invoice_buckets[_aging_bucket(days)].append(inv)
 
     bucket_order = ["0-7", "8-30", "31-60", "60+"]
+    if request.args.get("format") == "csv":
+        rows = []
+        for bucket in bucket_order:
+            for order in order_buckets.get(bucket, []):
+                rows.append(["order", bucket, order.code, str(order.balance_due)])
+            for inv in invoice_buckets.get(bucket, []):
+                rows.append(["invoice", bucket, inv.invoice_number, str(inv.balance_due)])
+        return _csv_response(
+            "unpaid-aging.csv",
+            ["kind", "bucket", "reference", "balance_due"],
+            rows,
+        )
     return render_template(
         "reports/unpaid_aging.html",
         bucket_order=bucket_order,
@@ -222,6 +234,14 @@ def staff_productivity():
         if any(by_week.values()) or Order.query.filter_by(assigned_staff_id=user.id).first():
             rows.append({"user": user, "by_week": by_week})
 
+    if request.args.get("format") == "csv":
+        header = ["staff"] + [w.isoformat() for w in weeks]
+        csv_rows = [
+            [r["user"].full_name or r["user"].username]
+            + [r["by_week"][w] for w in weeks]
+            for r in rows
+        ]
+        return _csv_response("staff-productivity.csv", header, csv_rows)
     return render_template(
         "reports/staff_productivity.html",
         rows=rows,

@@ -59,24 +59,24 @@
                     <div class="eyebrow mb-1">{{ _('Status') }}</div>
                     <span class="badge-soft badge-soft-{{ order_status_badge(order.status) }} fs-6">{{ order_status_label(order.status) }}</span>
                 </div>
-                <div class="d-flex gap-2 flex-wrap">
+                <div class="d-flex gap-2 flex-wrap order-floor-actions">
                     {% if next_status %}
                     <form method="post" action="{{ url_for('orders.update_status', order_id=order.id) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="status" value="{{ next_status }}">
-                        <button type="submit" class="btn btn-primary btn-sm">{{ _('Mark as %(status)s', status=order_status_label(next_status)) }}</button>
+                        <button type="submit" class="btn btn-primary btn-sm btn-touch">{{ _('Mark as %(status)s', status=order_status_label(next_status)) }}</button>
                     </form>
                     {% endif %}
                     {% if order.status not in ('picked_up', 'cancelled') %}
                     <form method="post" action="{{ url_for('orders.update_status', order_id=order.id) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="status" value="cancelled">
-                        <button type="submit" class="btn btn-outline-danger btn-sm">{{ _('Cancel order') }}</button>
+                        <button type="submit" class="btn btn-outline-danger btn-sm btn-touch">{{ _('Cancel order') }}</button>
                     </form>
                     {% elif order.status == 'cancelled' and not order.invoice_id and current_user.is_admin %}
                     <form method="post" action="{{ url_for('orders.delete_order', order_id=order.id) }}" onsubmit="return confirm('{{ _('Permanently delete this cancelled order?') }}');">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="btn btn-outline-danger btn-sm">{{ _('Delete order') }}</button>
+                        <button type="submit" class="btn btn-outline-danger btn-sm btn-touch">{{ _('Delete order') }}</button>
                     </form>
                     {% endif %}
                 </div>
@@ -91,12 +91,22 @@
                 &middot; {{ _('Balance') }}: {{ currency_symbol }}{{ "%.2f"|format(order.balance_due) }}
                 <span class="badge-soft badge-soft-{{ payment_status_badge(order.payment_status) }} ms-1">{{ payment_status_label(order.payment_status) }}</span>
             </div>
-            <form method="post" action="{{ url_for('orders.update_payment_status', order_id=order.id) }}" class="d-flex gap-2 flex-wrap">
+            <form method="post" action="{{ url_for('orders.update_payment_status', order_id=order.id) }}" class="d-flex gap-2 flex-wrap order-floor-actions">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="number" step="0.01" min="0" name="payment_amount" class="form-control form-control-sm" style="max-width: 120px;" placeholder="{{ _('Amount') }}">
-                <button type="submit" class="btn btn-outline-secondary btn-sm">{{ _('Record payment') }}</button>
-                <button type="submit" name="amount_paid" value="{{ '%.2f'|format(order.total) }}" class="btn btn-outline-secondary btn-sm">{{ _('Mark paid') }}</button>
+                <button type="submit" class="btn btn-outline-secondary btn-sm btn-touch">{{ _('Record payment') }}</button>
+                <button type="submit" name="amount_paid" value="{{ '%.2f'|format(order.total) }}" class="btn btn-outline-secondary btn-sm btn-touch">{{ _('Mark paid') }}</button>
             </form>
+            {% if order.online_payments %}
+            <ul class="list-unstyled small mb-0 mt-3">
+                {% for pay in order.online_payments[:5] %}
+                <li class="text-secondary-custom">
+                    {{ pay.created_at.strftime('%d/%m %H:%M') }} · {{ pay.provider }} ·
+                    {{ currency_symbol }}{{ "%.2f"|format(pay.amount) }} · {{ pay.status }}
+                </li>
+                {% endfor %}
+            </ul>
+            {% endif %}
         </div>
     </div>
 </div>
@@ -166,14 +176,40 @@
             </div>
             {% endif %}
             {% if order.notifications %}
-            <ul class="list-unstyled small mb-0 mt-2">
-                {% for log in order.notifications[:3] %}
-                <li class="text-secondary-custom">
-                    {{ log.created_at.strftime('%d/%m %H:%M') }} &middot;
-                    <span class="badge-soft badge-soft-{{ 'success' if log.status == 'sent' else 'danger' }}">{{ _('sent') if log.status == 'sent' else _('failed') }}</span>
-                </li>
-                {% endfor %}
-            </ul>
+            <div class="table-responsive mt-3">
+                <table class="table table-sm mb-0 small">
+                    <thead>
+                        <tr>
+                            <th>{{ _('When') }}</th>
+                            <th>{{ _('Channel') }}</th>
+                            <th>{{ _('Status') }}</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in order.notifications[:8] %}
+                        <tr>
+                            <td>{{ log.created_at.strftime('%d/%m %H:%M') }}</td>
+                            <td>{{ log.channel }}{% if log.resent_from_id %} · {{ _('resend') }}{% endif %}</td>
+                            <td>
+                                <span class="badge-soft badge-soft-{{ 'success' if log.status == 'sent' else 'danger' }}">
+                                    {{ _('accepted') if log.status == 'sent' else _('failed') }}
+                                </span>
+                                {% if log.error_message %}
+                                <div class="text-danger" style="max-width:12rem;">{{ log.error_message }}</div>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <form method="post" action="{{ url_for('orders.resend_notification_log', order_id=order.id, log_id=log.id) }}" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-link btn-sm p-0">{{ _('Resend') }}</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
             {% endif %}
         </div>
     </div>
@@ -322,8 +358,8 @@
           hx-target="#order-totals"
           hx-swap="outerHTML">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <div class="row g-2 align-items-end">
-            <div class="col-md-3">
+        <div class="row g-2 align-items-end order-line-form">
+            <div class="col-12 col-lg-3">
                 <label class="form-label small mb-1">{{ _('Alteration') }}</label>
                 <select name="catalog_item_id" class="form-select form-select-sm" data-role="pricing_select">
                     <option value="">&mdash; {{ _('Custom line') }} &mdash;</option>
@@ -336,7 +372,7 @@
                     {% endfor %}
                 </select>
             </div>
-            <div class="col-md-2">
+            <div class="col-12 col-sm-6 col-lg-2">
                 <label class="form-label small mb-1">{{ _('Material') }}</label>
                 <select name="inventory_item_id" class="form-select form-select-sm" data-role="pricing_select">
                     <option value="">&mdash; {{ _('Custom line') }} &mdash;</option>
@@ -349,28 +385,28 @@
                     {% endfor %}
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-12 col-lg-3">
                 <label class="form-label small mb-1">{{ _('Description') }}</label>
                 <input type="text" name="description" class="form-control form-control-sm" data-role="description" required>
             </div>
-            <div class="col-md-1">
+            <div class="col-4 col-sm-3 col-lg-1">
                 <label class="form-label small mb-1">{{ _('Qty') }}</label>
                 <input type="number" name="quantity" class="form-control form-control-sm" value="1" min="1" required>
             </div>
-            <div class="col-md-2">
+            <div class="col-8 col-sm-3 col-lg-2">
                 <label class="form-label small mb-1">{{ _('Price') }} ({{ currency_symbol }})</label>
                 <input type="number" name="unit_price" class="form-control form-control-sm" data-role="unit_price" step="0.01" min="0" required>
             </div>
-            <div class="col-md-1">
+            <div class="col-4 col-sm-3 col-lg-1">
                 <label class="form-label small mb-1">{{ _('VAT %%') }}</label>
                 <input type="number" name="vat_rate" class="form-control form-control-sm" data-role="vat_rate" step="0.01" min="0" max="100" value="21">
             </div>
-            <div class="col-md-1">
+            <div class="col-4 col-sm-3 col-lg-1">
                 <label class="form-label small mb-1">{{ _('Min') }}</label>
                 <input type="number" name="custom_estimated_minutes" class="form-control form-control-sm" min="0" placeholder="—">
             </div>
-            <div class="col-md-12 col-lg-1">
-                <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-plus-lg"></i></button>
+            <div class="col-4 col-sm-12 col-lg-1">
+                <button type="submit" class="btn btn-primary btn-sm w-100 btn-touch"><i class="bi bi-plus-lg"></i></button>
             </div>
         </div>
     </form>

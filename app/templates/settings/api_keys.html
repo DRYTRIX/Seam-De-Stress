@@ -18,22 +18,34 @@
             <label class="form-label">{{ _('Description') }}</label>
             <input type="text" name="description" class="form-control">
         </div>
+        <div class="mb-3">
+            <div class="form-label">{{ _('Scopes') }}</div>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="scopes" value="read" id="scope_read" checked>
+                <label class="form-check-label" for="scope_read">{{ _('read') }}</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="scopes" value="write" id="scope_write">
+                <label class="form-check-label" for="scope_write">{{ _('write (create orders, status, payments)') }}</label>
+            </div>
+        </div>
         <button type="submit" class="btn btn-primary">{{ _('Create API key') }}</button>
     </form>
 </div>
 
 <div class="table-responsive">
     <table class="table table-sds mb-0">
-        <thead><tr><th>{{ _('Prefix') }}</th><th>{{ _('Description') }}</th><th>{{ _('Last used') }}</th></tr></thead>
+        <thead><tr><th>{{ _('Prefix') }}</th><th>{{ _('Description') }}</th><th>{{ _('Scopes') }}</th><th>{{ _('Last used') }}</th></tr></thead>
         <tbody>
             {% for key in keys %}
             <tr>
                 <td><code>{{ key.key_prefix }}…</code></td>
                 <td>{{ key.description or '—' }}</td>
+                <td><code>{{ ', '.join(key.scopes_list()) }}</code></td>
                 <td>{{ key.last_used_at or '—' }}</td>
             </tr>
             {% else %}
-            <tr><td colspan="3" class="text-secondary-custom">{{ _('No API keys yet.') }}</td></tr>
+            <tr><td colspan="4" class="text-secondary-custom">{{ _('No API keys yet.') }}</td></tr>
             {% endfor %}
         </tbody>
     </table>

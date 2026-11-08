@@ -15,8 +15,17 @@
 
                 <div class="mb-3">
                     {{ form.client_id.label(class_="form-label") }}
-                    {{ form.client_id(class_="form-select" + (" is-invalid" if form.client_id.errors else "")) }}
+                    {{ form.client_id(class_="form-select" + (" is-invalid" if form.client_id.errors else ""), autofocus=true) }}
                     {% for error in form.client_id.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                    {% if recent_clients %}
+                    <div class="mt-2 d-flex flex-wrap gap-1">
+                        <span class="small text-secondary-custom me-1">{{ _('Recent:') }}</span>
+                        {% for c in recent_clients %}
+                        <a class="badge-soft badge-soft-secondary text-decoration-none"
+                           href="{{ url_for('orders.create', client_id=c.id) }}">{{ c.name }}</a>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
                     <div class="form-text">{{ _('Client not listed yet?') }} <a href="{{ url_for('clients.create') }}">{{ _('Add them first') }}</a>.</div>
                 </div>
 
@@ -59,13 +68,18 @@
             <p class="small text-secondary-custom mb-3">{{ _('Reference before picking a promised date — days already near or over capacity are highlighted.') }}</p>
             <ul class="list-unstyled mb-0">
                 {% for day in upcoming_loads %}
-                <li class="d-flex align-items-center justify-content-between py-1 border-bottom small">
-                    <span>{{ day.date.strftime('%a %d/%m') }}</span>
+                <li class="d-flex align-items-center justify-content-between py-1 border-bottom small {{ 'bg-danger-subtle rounded px-1' if day.load_pct >= 100 }}">
+                    <span>
+                        {{ day.date.strftime('%a %d/%m') }}
+                        {% if day.load_pct >= 100 %}
+                        <span class="badge-soft badge-soft-danger ms-1">{{ _('Full') }}</span>
+                        {% endif %}
+                    </span>
                     <div class="d-flex align-items-center gap-2" style="width: 55%;">
                         <div class="progress flex-grow-1" style="height: 6px;">
                             <div class="progress-bar bg-{{ day.level }}" style="width: {{ day.load_pct if day.load_pct <= 100 else 100 }}%"></div>
                         </div>
-                        <span class="text-secondary-custom" style="min-width: 3.5rem; text-align: right;">{{ day.load_pct }}%</span>
+                        <span class="text-secondary-custom {{ 'fw-semibold text-danger' if day.load_pct >= 100 }}" style="min-width: 3.5rem; text-align: right;">{{ day.load_pct }}%</span>
                     </div>
                 </li>
                 {% endfor %}

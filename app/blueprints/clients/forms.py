@@ -20,3 +20,6 @@ class ClientForm(FlaskForm):
         default=True,
         description=_l("Applies to email, SMS, and any other configured channels."),
     )
+    is_business = BooleanField(_l("Business client (B2B)"), default=False)
+    vat_number = StringField(_l("VAT number"), validators=[Optional(), Length(max=32)])
+    peppol_id = StringField(_l("Peppol participant ID"), validators=[Optional(), Length(max=64)])

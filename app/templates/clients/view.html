@@ -67,6 +67,22 @@
                         <span class="badge-soft badge-soft-secondary">{{ _('Opted out') }}</span>
                     {% endif %}
                 </dd>
+                <dt class="col-5 text-secondary-custom fw-normal">{{ _('Client type') }}</dt>
+                <dd class="col-7">
+                    {% if client.is_business %}
+                        <span class="badge-soft badge-soft-primary">{{ _('Business') }}</span>
+                    {% else %}
+                        {{ _('Consumer') }}
+                    {% endif %}
+                </dd>
+                {% if client.vat_number %}
+                <dt class="col-5 text-secondary-custom fw-normal">{{ _('VAT number') }}</dt>
+                <dd class="col-7">{{ client.vat_number }}</dd>
+                {% endif %}
+                {% if client.peppol_id %}
+                <dt class="col-5 text-secondary-custom fw-normal">{{ _('Peppol ID') }}</dt>
+                <dd class="col-7"><code>{{ client.peppol_id }}</code></dd>
+                {% endif %}
             </dl>
         </div>
 

@@ -2,11 +2,12 @@ from collections import defaultdict
 from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import func
+from sqlalchemy.orm import selectinload
 
 from app.extensions import db
 from app.models.appointment import Appointment
 from app.models.closed_date import ClosedDate
-from app.models.order import Order
+from app.models.order import Garment, Order, OrderLine
 from app.models.user import User
 
 _WEEKDAY_CAPACITY_ATTRS = [
@@ -72,7 +73,19 @@ def get_daily_loads(start_date, num_days, settings, staff_user_id=None):
     )
     if staff_user_id is not None:
         query = query.filter(Order.assigned_staff_id == staff_user_id)
-    orders = query.order_by(Order.express.desc(), Order.id).all()
+    orders = (
+        query.options(
+            selectinload(Order.client),
+            selectinload(Order.garments)
+            .selectinload(Garment.lines)
+            .selectinload(OrderLine.catalog_item),
+            selectinload(Order.garments)
+            .selectinload(Garment.lines)
+            .selectinload(OrderLine.inventory_item),
+        )
+        .order_by(Order.express.desc(), Order.id)
+        .all()
+    )
 
     by_day = defaultdict(list)
     for order in orders:

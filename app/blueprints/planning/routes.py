@@ -2,6 +2,7 @@ from datetime import date, timedelta
 
 from flask import Blueprint, render_template, request
 from flask_login import login_required
+from sqlalchemy.orm import selectinload
 
 from app.constants import ACTIVE_ORDER_STATUSES
 from app.models.order import Order
@@ -43,8 +44,12 @@ def view():
     if staff_id is not None:
         overdue_q = overdue_q.filter(Order.assigned_staff_id == staff_id)
         express_q = express_q.filter(Order.assigned_staff_id == staff_id)
-    overdue = overdue_q.order_by(Order.promised_date).all()
-    express_orders = express_q.order_by(Order.promised_date.is_(None), Order.promised_date).all()
+    overdue = overdue_q.options(selectinload(Order.client)).order_by(Order.promised_date).all()
+    express_orders = (
+        express_q.options(selectinload(Order.client))
+        .order_by(Order.promised_date.is_(None), Order.promised_date)
+        .all()
+    )
 
     staff_users = User.query.filter(User.is_active_flag.is_(True)).order_by(User.full_name).all()
 

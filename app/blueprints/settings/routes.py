@@ -73,7 +73,40 @@ def edit():
         db.session.commit()
         flash(_("Settings updated."), "success")
         return redirect(url_for("settings.edit"))
-    return render_template("settings/edit.html", form=form, settings=settings)
+    from app.services.retention import preview_purge
+
+    purge_preview = preview_purge(settings)
+    return render_template(
+        "settings/edit.html",
+        form=form,
+        settings=settings,
+        purge_preview=purge_preview,
+    )
+
+
+@bp.route("/purge-retention", methods=["POST"])
+@roles_required(ROLE_ADMIN)
+def run_purge_retention():
+    from app.services.retention import preview_purge, purge_expired
+
+    settings = Settings.get_solo()
+    if settings.data_retention_days is None or settings.data_retention_days <= 0:
+        flash(_("Set a retention period first, or leave blank to keep data indefinitely."), "warning")
+        return redirect(url_for("settings.edit"))
+    preview = preview_purge(settings)
+    result = purge_expired(settings)
+    flash(
+        _(
+            "Purged %(clients)s client(s): %(messages)s message(s), "
+            "%(notifications)s notification(s), %(appointments)s appointment(s).",
+            clients=result["clients"],
+            messages=result["messages"],
+            notifications=result["notifications"],
+            appointments=result["appointments"],
+        ),
+        "info" if result["clients"] or preview["clients"] else "secondary",
+    )
+    return redirect(url_for("settings.edit"))
 
 
 @bp.route("/closed-dates", methods=["GET", "POST"])
@@ -158,7 +191,11 @@ def api_keys():
     raw_key = None
     if request.method == "POST":
         description = request.form.get("description", "").strip()
-        key, raw_key = ApiKey.generate(current_user.id, description=description)
+        scopes = request.form.getlist("scopes") or ["read"]
+        for required in ("read",):
+            if required not in scopes and "admin" not in scopes:
+                scopes.append(required)
+        key, raw_key = ApiKey.generate(current_user.id, description=description, scopes=scopes)
         db.session.add(key)
         db.session.commit()
         flash(_("API key created. Copy it now — it will not be shown again."), "success")

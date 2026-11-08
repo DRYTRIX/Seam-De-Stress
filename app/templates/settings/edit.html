@@ -48,11 +48,29 @@
                     {% for error in form.default_low_stock_threshold.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
                     <div class="form-text">{{ _('Used for any material without its own low-stock threshold set.') }}</div>
                 </div>
-                <div class="mb-0">
+                <div class="mb-3">
                     {{ form.data_retention_days.label(class_="form-label") }}
                     {{ form.data_retention_days(class_="form-control") }}
-                    <div class="form-text">{{ _('Optional. Used as guidance for GDPR purge; anonymize still runs on demand.') }}</div>
+                    <div class="form-text">{{ _('Days after anonymize before messages, notification logs, and appointments may be purged. Blank = keep indefinitely.') }}</div>
                 </div>
+                {% if settings.data_retention_days %}
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <form method="post" action="{{ url_for('settings.run_purge_retention') }}"
+                          onsubmit="return confirm('{{ _('Purge expired operational data now?') }}');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('Run purge now') }}</button>
+                    </form>
+                    {% if purge_preview %}
+                    <span class="small text-secondary-custom">
+                        {{ _('%(clients)s client(s) eligible · %(messages)s msg · %(notifications)s notify · %(appointments)s appt',
+                             clients=purge_preview.clients,
+                             messages=purge_preview.messages,
+                             notifications=purge_preview.notifications,
+                             appointments=purge_preview.appointments) }}
+                    </span>
+                    {% endif %}
+                </div>
+                {% endif %}
             </div>
 
             <div class="card-sds p-4 mb-3">

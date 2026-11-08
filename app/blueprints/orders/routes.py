@@ -15,6 +15,7 @@ from flask import (
 from flask_babel import gettext as _
 from flask_login import current_user, login_required
 from sqlalchemy import func
+from sqlalchemy.orm import selectinload
 
 from app.blueprints.orders.forms import (
     GarmentForm,
@@ -30,7 +31,6 @@ from app.constants import (
     ORDER_STATUSES,
     PAYMENT_STATUSES,
     ROLE_ADMIN,
-    STATUS_TRANSITIONS,
     next_order_status,
 )
 from app.extensions import db
@@ -55,12 +55,11 @@ from app.models.user import User
 from app.services.inventory import (
     InsufficientStockError,
     clear_order_line_stock,
-    consume_order_on_pickup,
     release_reservation,
     reserve_order_line,
-    restock_order_on_cancel,
 )
-from app.services.notifications import CHANNELS, notify_order_ready
+from app.services.notifications import CHANNELS, notify_order_ready, resend_notification
+from app.services.orders import change_order_status
 from app.services.planning import get_daily_loads, suggest_work_day
 from app.utils.decorators import roles_required
 from app.utils.qr import qr_data_uri
@@ -178,14 +177,57 @@ def create():
         flash(_("Order %(code)s created — add garments below.", code=order.code), "success")
         return redirect(url_for("orders.view", order_id=order.id))
 
+    if not form.promised_date.data:
+        stub = Order(client_id=form.client_id.data or 0)
+        suggested = suggest_work_day(stub, settings)
+        if suggested is not None:
+            form.promised_date.data = suggested
+
     upcoming_loads = get_daily_loads(date.today(), 14, settings)
-    return render_template("orders/form.html", form=form, upcoming_loads=upcoming_loads)
+    recent_ids = [
+        row[0]
+        for row in (
+            db.session.query(Order.client_id, func.max(Order.created_at).label("latest"))
+            .group_by(Order.client_id)
+            .order_by(func.max(Order.created_at).desc())
+            .limit(8)
+            .all()
+        )
+    ]
+    recent_clients = []
+    if recent_ids:
+        by_id = {
+            c.id: c
+            for c in Client.query.filter(
+                Client.id.in_(recent_ids),
+                Client.anonymized_at.is_(None),
+                Client.is_active.is_(True),
+            )
+        }
+        recent_clients = [by_id[i] for i in recent_ids if i in by_id]
+    return render_template(
+        "orders/form.html",
+        form=form,
+        upcoming_loads=upcoming_loads,
+        recent_clients=recent_clients,
+    )
 
 
 @bp.route("/<int:order_id>")
 @login_required
 def view(order_id):
-    order = db.get_or_404(Order, order_id)
+    order = (
+        Order.query.options(
+            selectinload(Order.client),
+            selectinload(Order.garments).selectinload(Garment.lines).selectinload(OrderLine.catalog_item),
+            selectinload(Order.garments).selectinload(Garment.lines).selectinload(OrderLine.inventory_item),
+            selectinload(Order.garments).selectinload(Garment.photos),
+            selectinload(Order.notifications),
+            selectinload(Order.online_payments),
+        )
+        .filter_by(id=order_id)
+        .first_or_404()
+    )
     if order.deleted_at is not None:
         abort(404)
     garment_form = GarmentForm()
@@ -256,54 +298,20 @@ def update_status(order_id):
     new_status = request.form.get("status")
     if new_status not in dict(ORDER_STATUSES):
         abort(400)
-    allowed = STATUS_TRANSITIONS.get(order.status, set())
-    if new_status != order.status and new_status not in allowed:
+    previous = order.status
+    ok, detail = change_order_status(order, new_status, current_user)
+    if not ok:
         flash(_("That status change is not allowed."), "warning")
         return redirect(url_for("orders.view", order_id=order.id))
-    if new_status != order.status:
-        db.session.add(
-            OrderStatusLog(order_id=order.id, user_id=current_user.id, from_status=order.status, to_status=new_status)
-        )
-        order.status = new_status
-        if new_status == ORDER_STATUS_CANCELLED:
-            restock_order_on_cancel(order, current_user)
-        elif new_status == ORDER_STATUS_PICKED_UP:
-            consume_order_on_pickup(order, current_user)
-        db.session.commit()
-        try:
-            from app.services.webhooks import dispatch_webhook
-
-            dispatch_webhook(
-                "order.status_changed",
-                {"order_id": order.id, "code": order.code, "status": new_status},
-            )
-            if new_status == "ready":
-                dispatch_webhook("order.ready", {"order_id": order.id, "code": order.code})
-        except Exception:
-            current_app.logger.exception("Webhook dispatch failed")
+    if new_status != previous:
         flash(
             _("Order %(code)s marked as %(status)s.", code=order.code, status=dict(ORDER_STATUSES)[new_status]),
             "success",
         )
-        if new_status == "ready":
-            settings = Settings.get_solo()
-            client = order.client
-            channel = settings.auto_notify_channel or "email"
-            if (
-                settings.auto_notify_on_ready
-                and client.consent_notifications
-                and channel in CHANNELS
-            ):
-                recipient = client.email if channel == "email" else client.phone
-                if recipient:
-                    log = notify_order_ready(order, channel=channel)
-                    if log.status == "sent":
-                        flash(_("Client notified automatically."), "info")
-                    else:
-                        flash(
-                            _("Auto-notify failed: %(error)s", error=log.error_message),
-                            "warning",
-                        )
+        if detail == ("sent", None):
+            flash(_("Client notified automatically."), "info")
+        elif isinstance(detail, tuple) and detail[0] == "failed":
+            flash(_("Auto-notify failed: %(error)s", error=detail[1]), "warning")
     return redirect(url_for("orders.view", order_id=order.id))
 
 
@@ -677,13 +685,49 @@ def notify_client(order_id):
         log = notify_order_ready(order, channel=channel)
         if log.status == "sent":
             if channel == "email":
-                flash(_("Notified %(name)s by email.", name=client.name), "success")
+                flash(
+                    _("Notification accepted by provider for %(name)s (email).", name=client.name),
+                    "success",
+                )
             elif channel == "sms":
-                flash(_("Notified %(name)s by SMS.", name=client.name), "success")
+                flash(
+                    _("Notification accepted by provider for %(name)s (SMS).", name=client.name),
+                    "success",
+                )
             else:
-                flash(_("Notified %(name)s by WhatsApp.", name=client.name), "success")
+                flash(
+                    _("Notification accepted by provider for %(name)s (WhatsApp).", name=client.name),
+                    "success",
+                )
         else:
             flash(_("Could not send the notification: %(error)s", error=log.error_message), "danger")
+    return redirect(url_for("orders.view", order_id=order.id))
+
+
+@bp.route("/<int:order_id>/notifications/<int:log_id>/resend", methods=["POST"])
+@login_required
+def resend_notification_log(order_id, log_id):
+    from app.models.order import NotificationLog
+
+    order = db.get_or_404(Order, order_id)
+    if order.deleted_at is not None:
+        abort(404)
+    log = db.get_or_404(NotificationLog, log_id)
+    if log.order_id != order.id:
+        abort(404)
+    client = order.client
+    if not client.consent_notifications:
+        flash(_("%(name)s has opted out of notifications.", name=client.name), "warning")
+        return redirect(url_for("orders.view", order_id=order.id))
+    recipient = client.email if log.channel == "email" else client.phone
+    if not recipient:
+        flash(_("No recipient on file for that channel."), "warning")
+        return redirect(url_for("orders.view", order_id=order.id))
+    new_log = resend_notification(log)
+    if new_log.status == "sent":
+        flash(_("Notification resent — accepted by provider."), "success")
+    else:
+        flash(_("Resend failed: %(error)s", error=new_log.error_message), "danger")
     return redirect(url_for("orders.view", order_id=order.id))
 
 

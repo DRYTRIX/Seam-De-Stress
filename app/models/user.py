@@ -4,7 +4,7 @@ from flask_login import UserMixin
 
 from app.constants import ROLE_ADMIN, STAFF_ROLES
 from app.extensions import db
-from app.models.mixins import TimestampMixin
+from app.models.mixins import TimestampMixin, utcnow
 
 _hasher = PasswordHasher()
 
@@ -32,6 +32,21 @@ class User(UserMixin, TimestampMixin, db.Model):
     reset_token_expires_at = db.Column(db.DateTime(timezone=True), nullable=True)
     totp_secret = db.Column(db.String(64), nullable=True)
     totp_enabled = db.Column(db.Boolean, nullable=False, default=False)
+
+    # Email OTP 2FA (standalone or fallback when TOTP is enabled).
+    email_otp_enabled = db.Column(db.Boolean, nullable=False, default=False)
+    email_otp_hash = db.Column(db.String(128), nullable=True)
+    email_otp_expires_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    email_otp_attempts = db.Column(db.Integer, nullable=False, default=0)
+    email_otp_sent_at = db.Column(db.DateTime(timezone=True), nullable=True)
+
+    # Bumped to revoke every trusted-device cookie for this user (2FA disable /
+    # password change). Cookie carries the version that was current at issue.
+    trusted_device_version = db.Column(db.Integer, nullable=False, default=0)
+
+    # Google OpenID "sub" — unique per Google account when linked.
+    google_sub = db.Column(db.String(255), unique=True, nullable=True)
+
     shop_id = db.Column(db.Integer, db.ForeignKey("shops.id", name="fk_users_shop_id"), nullable=True)
 
     def set_password(self, raw_password):
@@ -46,6 +61,9 @@ class User(UserMixin, TimestampMixin, db.Model):
             self.set_password(raw_password)
         return valid
 
+    def bump_trusted_device_version(self):
+        self.trusted_device_version = (self.trusted_device_version or 0) + 1
+
     @property
     def is_admin(self):
         return self.role == ROLE_ADMIN
@@ -58,5 +76,44 @@ class User(UserMixin, TimestampMixin, db.Model):
     def is_active(self):
         return self.is_active_flag
 
+    @property
+    def two_factor_enabled(self):
+        return bool(self.totp_enabled or self.email_otp_enabled)
+
     def __repr__(self):
         return f"<User {self.username} ({self.role})>"
+
+
+class UserInvite(TimestampMixin, db.Model):
+    """Pending Google-login invite. Auto-creates a staff user on first Google
+    sign-in with a matching verified email. Admin-created only."""
+
+    __tablename__ = "user_invites"
+
+    id = db.Column(db.Integer, primary_key=True)
+    email = db.Column(db.String(255), unique=True, nullable=False, index=True)
+    invited_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id", name="fk_user_invites_invited_by_id_users"),
+        nullable=True,
+    )
+    accepted_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    accepted_user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id", name="fk_user_invites_accepted_user_id_users"),
+        nullable=True,
+    )
+
+    invited_by = db.relationship("User", foreign_keys=[invited_by_id])
+    accepted_user = db.relationship("User", foreign_keys=[accepted_user_id])
+
+    @property
+    def is_pending(self):
+        return self.accepted_at is None
+
+    def mark_accepted(self, user):
+        self.accepted_at = utcnow()
+        self.accepted_user_id = user.id
+
+    def __repr__(self):
+        return f"<UserInvite {self.email}>"

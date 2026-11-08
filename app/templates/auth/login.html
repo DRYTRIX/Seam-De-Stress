@@ -37,7 +37,8 @@
 
                 <div class="mb-3">
                     {{ form.username.label(class_="form-label") }}
-                    {{ form.username(class_="form-control" + (" is-invalid" if form.username.errors else ""), autofocus=true, placeholder=_('e.g. admin')) }}
+                    {{ form.username(class_="form-control" + (" is-invalid" if form.username.errors else ""), autofocus=true, placeholder=_('admin or you@example.com')) }}
+                    <div class="form-text">{{ _('SaaS owners can sign in with the email used at signup.') }}</div>
                     {% for error in form.username.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
                 </div>
 

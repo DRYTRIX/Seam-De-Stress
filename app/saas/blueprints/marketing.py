@@ -100,6 +100,10 @@ class SignupForm(FlaskForm):
         default="month",
         validators=[DataRequired()],
     )
+    seed_starter_catalog = BooleanField(
+        _l("Start with an example price list (Belgian alterations)"),
+        default=True,
+    )
     accept_terms = BooleanField(
         _l("I agree to the Terms of Service and Privacy Policy"),
         validators=[DataRequired(message=_l("You must accept the terms to continue."))],
@@ -110,8 +114,15 @@ class SignupForm(FlaskForm):
 
         if not validate_slug(field.data):
             raise ValidationError(_("This store URL is not available."))
-        if Tenant.query.filter_by(slug=field.data).first():
-            raise ValidationError(_("This store URL is already taken."))
+        existing = Tenant.query.filter_by(slug=field.data).first()
+        if existing is None:
+            return
+        # Abandoned pending signups with the same owner email are resumed in
+        # signup() — treat that as available. Any other collision is taken.
+        owner = (self.owner_email.data or "").strip().lower()
+        if existing.status == "pending" and existing.owner_email == owner:
+            return
+        raise ValidationError(_("This store URL is already taken."))
 
 
 @bp.route("/")
@@ -179,8 +190,8 @@ def faq():
         (
             _("Can I self-host instead?"),
             _(
-                'Yes. Prefer to run your own servers? The open-source project is on '
-                '<a href="https://github.com/DRYTRIX/Seam-De-Stress" target="_blank" rel="noopener noreferrer">GitHub</a>.'
+                "Yes. Prefer to run your own servers? The open-source project is on "
+                "GitHub: https://github.com/DRYTRIX/Seam-De-Stress"
             ),
         ),
         (
@@ -262,18 +273,31 @@ def signup():
             flash(_("Invalid billing interval."), "danger")
             return render_template("saas/signup.html", form=form, **_plan_context())
 
-        tenant = Tenant(
-            slug=form.slug.data.strip().lower(),
-            schema_name=schema_name_for_slug(form.slug.data.strip().lower()),
-            name=form.shop_name.data.strip(),
-            owner_email=form.owner_email.data.strip().lower(),
-            owner_language=form.language.data,
-            plan=form.plan.data,
-            billing_interval=form.interval.data,
-            status="pending",
-        )
-        tenant.set_owner_password(form.password.data)
-        db.session.add(tenant)
+        slug = form.slug.data.strip().lower()
+        owner_email = form.owner_email.data.strip().lower()
+        existing = Tenant.query.filter_by(slug=slug).first()
+        if existing is not None and existing.status == "pending" and existing.owner_email == owner_email:
+            tenant = existing
+            tenant.name = form.shop_name.data.strip()
+            tenant.owner_language = form.language.data
+            tenant.plan = form.plan.data
+            tenant.billing_interval = form.interval.data
+            tenant.seed_starter_catalog = bool(form.seed_starter_catalog.data)
+            tenant.set_owner_password(form.password.data)
+        else:
+            tenant = Tenant(
+                slug=slug,
+                schema_name=schema_name_for_slug(slug),
+                name=form.shop_name.data.strip(),
+                owner_email=owner_email,
+                owner_language=form.language.data,
+                plan=form.plan.data,
+                billing_interval=form.interval.data,
+                status="pending",
+                seed_starter_catalog=bool(form.seed_starter_catalog.data),
+            )
+            tenant.set_owner_password(form.password.data)
+            db.session.add(tenant)
         db.session.commit()
 
         try:

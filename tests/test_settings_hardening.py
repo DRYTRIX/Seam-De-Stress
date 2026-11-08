@@ -6,7 +6,6 @@ import pytest
 from flask import g
 
 from app import create_app
-from app.config import TestingConfig
 from app.extensions import db as _db
 from app.models.platform import ApiKey
 from app.models.user import User

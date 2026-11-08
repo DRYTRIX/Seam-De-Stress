@@ -95,6 +95,23 @@ class SettingsForm(FlaskForm):
         validators=[DataRequired()],
     )
 
+    pickup_reminder_days = IntegerField(
+        _l("Pickup reminder after (days)"),
+        validators=[Optional(), NumberRange(min=0, max=365)],
+        render_kw={"placeholder": "7"},
+    )
+    review_request_enabled = BooleanField(_l("Send review request after pickup"))
+    review_url = StringField(
+        _l("Review URL"),
+        validators=[Optional(), Length(max=512)],
+        render_kw={"placeholder": "https://g.page/r/..."},
+    )
+    review_request_delay_days = IntegerField(
+        _l("Review request delay (days after pickup)"),
+        validators=[Optional(), NumberRange(min=0, max=365)],
+        render_kw={"placeholder": "2"},
+    )
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         from app.utils.capabilities import sms_configured, whatsapp_configured
@@ -113,6 +130,23 @@ class SettingsForm(FlaskForm):
             field.data.format(year=2026, seq=1)
         except (KeyError, ValueError, IndexError) as exc:
             raise ValidationError(_l("Not a valid format: %(error)s", error=str(exc))) from exc
+
+    def validate(self, extra_validators=None):
+        ok = super().validate(extra_validators=extra_validators)
+        from app.services.notifications import NOTIFICATION_PLACEHOLDERS
+        from app.utils.security_text import assert_safe_format_template
+
+        for name, field in self._fields.items():
+            if not name.startswith("notify_") or not field.data:
+                continue
+            try:
+                assert_safe_format_template(field.data, set(NOTIFICATION_PLACEHOLDERS))
+            except ValueError as exc:
+                field.errors.append(
+                    str(_l("Unsafe or unknown placeholder: %(error)s", error=str(exc)))
+                )
+                ok = False
+        return ok
 
     notify_email_subject_nl = StringField(_l("Email subject (Dutch)"), validators=[Optional(), Length(max=255)])
     notify_email_subject_fr = StringField(_l("Email subject (French)"), validators=[Optional(), Length(max=255)])
@@ -206,6 +240,62 @@ class SettingsForm(FlaskForm):
     )
     notify_overdue_chase_sms_body_en = TextAreaField(
         _l("Overdue chase — SMS text (English)"), validators=[Optional()]
+    )
+
+    notify_pickup_reminder_email_subject_nl = StringField(
+        _l("Pickup reminder — email subject (Dutch)"), validators=[Optional(), Length(max=255)]
+    )
+    notify_pickup_reminder_email_subject_fr = StringField(
+        _l("Pickup reminder — email subject (French)"), validators=[Optional(), Length(max=255)]
+    )
+    notify_pickup_reminder_email_subject_en = StringField(
+        _l("Pickup reminder — email subject (English)"), validators=[Optional(), Length(max=255)]
+    )
+    notify_pickup_reminder_email_body_nl = TextAreaField(
+        _l("Pickup reminder — email body (Dutch)"), validators=[Optional()]
+    )
+    notify_pickup_reminder_email_body_fr = TextAreaField(
+        _l("Pickup reminder — email body (French)"), validators=[Optional()]
+    )
+    notify_pickup_reminder_email_body_en = TextAreaField(
+        _l("Pickup reminder — email body (English)"), validators=[Optional()]
+    )
+    notify_pickup_reminder_sms_body_nl = TextAreaField(
+        _l("Pickup reminder — SMS text (Dutch)"), validators=[Optional()]
+    )
+    notify_pickup_reminder_sms_body_fr = TextAreaField(
+        _l("Pickup reminder — SMS text (French)"), validators=[Optional()]
+    )
+    notify_pickup_reminder_sms_body_en = TextAreaField(
+        _l("Pickup reminder — SMS text (English)"), validators=[Optional()]
+    )
+
+    notify_review_request_email_subject_nl = StringField(
+        _l("Review request — email subject (Dutch)"), validators=[Optional(), Length(max=255)]
+    )
+    notify_review_request_email_subject_fr = StringField(
+        _l("Review request — email subject (French)"), validators=[Optional(), Length(max=255)]
+    )
+    notify_review_request_email_subject_en = StringField(
+        _l("Review request — email subject (English)"), validators=[Optional(), Length(max=255)]
+    )
+    notify_review_request_email_body_nl = TextAreaField(
+        _l("Review request — email body (Dutch)"), validators=[Optional()]
+    )
+    notify_review_request_email_body_fr = TextAreaField(
+        _l("Review request — email body (French)"), validators=[Optional()]
+    )
+    notify_review_request_email_body_en = TextAreaField(
+        _l("Review request — email body (English)"), validators=[Optional()]
+    )
+    notify_review_request_sms_body_nl = TextAreaField(
+        _l("Review request — SMS text (Dutch)"), validators=[Optional()]
+    )
+    notify_review_request_sms_body_fr = TextAreaField(
+        _l("Review request — SMS text (French)"), validators=[Optional()]
+    )
+    notify_review_request_sms_body_en = TextAreaField(
+        _l("Review request — SMS text (English)"), validators=[Optional()]
     )
 
 

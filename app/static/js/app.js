@@ -16,8 +16,12 @@
                     const alert = document.createElement("div");
                     alert.className = "alert alert-info sw-update-banner";
                     alert.setAttribute("data-role", "sw-update");
+                    const updateMsg =
+                        (window.SDS_I18N && window.SDS_I18N.update_available) ||
+                        "Update available.";
                     alert.innerHTML =
-                        'Update available. <button type="button" class="btn btn-sm btn-outline-primary ms-2">Reload</button>';
+                        updateMsg +
+                        ' <button type="button" class="btn btn-sm btn-outline-primary ms-2">Reload</button>';
                     alert.querySelector("button")?.addEventListener("click", () => {
                         worker.postMessage?.({ type: "skipWaiting" });
                         window.location.reload();
@@ -78,7 +82,9 @@ document.addEventListener("DOMContentLoaded", () => {
             try {
                 await navigator.clipboard.writeText(input.value);
                 const original = button.innerHTML;
-                button.innerHTML = '<i class="bi bi-check-lg"></i> Copied';
+                const copied =
+                    (window.SDS_I18N && window.SDS_I18N.copied) || "Copied";
+                button.innerHTML = '<i class="bi bi-check-lg"></i> ' + copied;
                 setTimeout(() => { button.innerHTML = original; }, 1500);
             } catch {
                 input.select();

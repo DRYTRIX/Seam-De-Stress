@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="{{ get_locale() }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{{ _('Two-factor authentication') }} — Seam(De)Stress</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/marketing.css') }}">
+</head>
+<body class="op-shell d-flex align-items-center justify-content-center p-3">
+    <div class="op-card p-4" style="width:100%;max-width:24rem;">
+        <div class="mb-3">
+            <div class="small text-uppercase mb-1" style="letter-spacing:.08em;opacity:.7;">{{ _('Platform') }}</div>
+            <h1 class="h4 mb-0">{{ _('Enter authentication code') }}</h1>
+        </div>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }} py-2">{{ message }}</div>
+        {% endfor %}
+        {% endwith %}
+        <form method="post">
+            {{ form.hidden_tag() }}
+            <div class="mb-3">
+                {{ form.token(class_="form-control", autofocus=true, autocomplete="one-time-code") }}
+            </div>
+            <button class="btn btn-primary w-100" type="submit">{{ _('Verify') }}</button>
+        </form>
+    </div>
+</body>
+</html>

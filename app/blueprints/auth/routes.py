@@ -1,4 +1,3 @@
-import secrets
 from datetime import timedelta
 from urllib.parse import urlsplit
 
@@ -66,25 +65,32 @@ def login():
     form = LoginForm()
     branding = _shop_branding()
     if form.validate_on_submit():
-        user = User.query.filter_by(username=form.username.data.strip()).first()
+        identifier = form.username.data.strip()
+        user = User.query.filter_by(username=identifier).first()
+        if user is None and "@" in identifier:
+            user = User.query.filter_by(email=identifier.lower()).first()
         if user is None or not user.is_active or not user.check_password(form.password.data):
             flash(_("Invalid username or password."), "danger")
             return render_template("auth/login.html", form=form, **branding)
 
         if user.totp_enabled:
+            remember = form.remember_me.data
+            session.clear()
             session["pending_2fa_user_id"] = user.id
-            session["pending_2fa_remember"] = form.remember_me.data
+            session["pending_2fa_remember"] = remember
             return redirect(url_for("auth.verify_2fa"))
 
-        login_user(user, remember=form.remember_me.data)
-        session["2fa_verified"] = True
+        remember = form.remember_me.data
+        next_page = request.args.get("next")
         tenant = getattr(g, "tenant", None)
+        session.clear()
+        login_user(user, remember=remember)
+        session["2fa_verified"] = True
         if tenant is not None:
             session["tenant_slug"] = tenant.slug
         user.last_login_at = utcnow()
         db.session.commit()
 
-        next_page = request.args.get("next")
         # Same-origin relative paths only; reject cross-tenant /s/<other>/… bounce.
         if (
             not next_page
@@ -118,10 +124,10 @@ def verify_2fa():
         totp = pyotp.TOTP(user.totp_secret)
         if totp.verify(form.token.data.strip(), valid_window=1):
             remember = session.pop("pending_2fa_remember", False)
-            session.pop("pending_2fa_user_id", None)
+            tenant = getattr(g, "tenant", None)
+            session.clear()
             login_user(user, remember=remember)
             session["2fa_verified"] = True
-            tenant = getattr(g, "tenant", None)
             if tenant is not None:
                 session["tenant_slug"] = tenant.slug
             user.last_login_at = utcnow()
@@ -206,11 +212,11 @@ def forgot_password():
     if form.validate_on_submit():
         user = User.query.filter_by(email=form.email.data.strip()).first()
         if user is not None and user.is_active:
-            user.reset_token = secrets.token_urlsafe(32)
+            raw_token = user.issue_reset_token()
             user.reset_token_expires_at = utcnow() + RESET_TOKEN_VALID_FOR
             db.session.commit()
 
-            reset_url = url_for("auth.reset_password", token=user.reset_token, _external=True)
+            reset_url = url_for("auth.reset_password", token=raw_token, _external=True)
             subject = _("Reset your %(app_name)s password", app_name=current_app.config["APP_NAME"])
             body = _(
                 "Hi %(name)s,\n\n"
@@ -234,11 +240,12 @@ def forgot_password():
 
 
 @bp.route("/reset-password/<token>", methods=["GET", "POST"])
+@limiter.limit(lambda: current_app.config["LOGIN_RATE_LIMIT"], methods=["POST"])
 def reset_password(token):
     if current_user.is_authenticated:
         return redirect(url_for("main.dashboard"))
 
-    user = User.query.filter_by(reset_token=token).first()
+    user = User.find_by_reset_token(token)
     # SQLite drops tzinfo on round-trip for DateTime(timezone=True) columns
     # (Postgres preserves it) — compare naive-UTC on both sides so this works
     # identically on both supported backends.
@@ -253,8 +260,6 @@ def reset_password(token):
     form = ResetPasswordForm()
     if form.validate_on_submit():
         user.set_password(form.password.data)
-        user.reset_token = None
-        user.reset_token_expires_at = None
         db.session.commit()
         flash(_("Your password has been reset. You can now sign in."), "success")
         return redirect(url_for("auth.login"))

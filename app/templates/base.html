@@ -42,6 +42,14 @@
                     </form>
                 </div>
                 {% endif %}
+                {% if billing_banner %}
+                <div class="alert alert-{{ 'warning' if billing_banner.kind == 'past_due' else 'info' }} py-2 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <span>{{ billing_banner.message }}</span>
+                    {% if current_user.is_authenticated and current_user.is_admin and saas_billing_enabled %}
+                    <a href="{{ url_for('billing.index') }}" class="btn btn-sm btn-outline-secondary">{{ _('Billing') }}</a>
+                    {% endif %}
+                </div>
+                {% endif %}
                 {% include "partials/flashes.html" %}
                 {% block content %}{% endblock %}
             </main>
@@ -52,6 +60,7 @@
 
     <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ url_for('static', filename='vendor/htmx/htmx.min.js') }}"></script>
+    <script>window.SDS_I18N = {{ (sds_i18n or {})|tojson }};</script>
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
     <script src="{{ url_for('static', filename='js/pwa-install.js') }}"></script>
     {% block scripts_extra %}{% endblock %}

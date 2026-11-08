@@ -3,12 +3,40 @@
 from datetime import datetime, timedelta, timezone
 
 import stripe
-from flask import current_app
+from flask import current_app, g
+from sqlalchemy import text
 
 from app.extensions import db
 from app.saas.models import StripeEvent, Tenant
-from app.saas.plans import PLANS
+from app.saas.plans import PLAN_STORAGE_BYTES, PLAN_USER_LIMITS, PLANS
 from app.saas.provisioning import provision_tenant, schema_name_for_slug, send_welcome_email
+
+
+def _plan_fits_usage(tenant, plan):
+    """True if the tenant's current users/storage fit under ``plan`` limits."""
+    user_limit = PLAN_USER_LIMITS.get(plan)
+    storage_limit = PLAN_STORAGE_BYTES.get(plan)
+    if storage_limit is not None and (tenant.storage_bytes or 0) > storage_limit:
+        return False
+    if user_limit is None:
+        return True
+    # Count active users inside the tenant schema (webhook has no request tenant).
+    prev = getattr(g, "tenant_schema", None)
+    g.tenant_schema = tenant.schema_name
+    try:
+        db.session.rollback()
+        if db.session.bind and db.session.bind.dialect.name == "postgresql":
+            db.session.execute(text(f'SET LOCAL search_path TO "{tenant.schema_name}", public'))
+        from app.models.user import User
+
+        active = User.query.filter_by(is_active_flag=True).count()
+    finally:
+        if prev is None:
+            g.pop("tenant_schema", None)
+        else:
+            g.tenant_schema = prev
+        db.session.rollback()
+    return active <= user_limit
 
 
 def _stripe():
@@ -126,6 +154,15 @@ def _tenant_from_subscription(sub):
     return tenant
 
 
+def _apply_trial_end(tenant, sub):
+    """Copy Stripe trial_end onto the tenant when present."""
+    trial_end = sub.get("trial_end") if isinstance(sub, dict) else None
+    if trial_end is None and hasattr(sub, "get"):
+        trial_end = sub.get("trial_end")
+    if trial_end:
+        tenant.trial_ends_at = datetime.fromtimestamp(int(trial_end), tz=timezone.utc)
+
+
 def _on_checkout_completed(session):
     tenant_id = (session.get("metadata") or {}).get("tenant_id")
     tenant = db.session.get(Tenant, int(tenant_id)) if tenant_id else None
@@ -138,6 +175,15 @@ def _on_checkout_completed(session):
     tenant.stripe_customer_id = session.get("customer")
     tenant.stripe_subscription_id = session.get("subscription")
     tenant.schema_name = tenant.schema_name or schema_name_for_slug(tenant.slug)
+
+    sub_id = session.get("subscription")
+    if sub_id:
+        try:
+            sub = _stripe().Subscription.retrieve(sub_id)
+            _apply_trial_end(tenant, sub)
+        except Exception as exc:
+            current_app.logger.warning("Could not load subscription %s: %s", sub_id, exc)
+
     db.session.commit()
 
     provision_tenant(tenant)
@@ -194,6 +240,7 @@ def _on_subscription_updated(sub):
         return
     tenant.stripe_subscription_id = sub.get("id")
     tenant.stripe_customer_id = tenant.stripe_customer_id or sub.get("customer")
+    _apply_trial_end(tenant, sub)
     new_status = _map_status(sub.get("status"))
     if tenant.status == "suspended":
         # Operator suspension wins until manually cleared.
@@ -204,13 +251,25 @@ def _on_subscription_updated(sub):
             tenant.grace_until = datetime.now(timezone.utc) + timedelta(days=7)
         if new_status in ("trialing", "active"):
             tenant.grace_until = None
-    # Sync plan from price metadata if present.
+            tenant.payment_failed_email_sent_at = None
+            tenant.locked_email_sent_at = None
+    # Sync plan from price metadata if present. Refuse a downgrade that
+    # would leave the shop over user/storage limits (Portal can change
+    # prices outside our in-app change-plan flow).
     items = (sub.get("items") or {}).get("data") or []
     if items:
         price = items[0].get("price") or {}
         meta = price.get("metadata") or {}
-        if meta.get("plan") in PLANS:
-            tenant.plan = meta["plan"]
+        new_plan = meta.get("plan")
+        if new_plan in PLANS and new_plan != tenant.plan:
+            if _plan_fits_usage(tenant, new_plan):
+                tenant.plan = new_plan
+            else:
+                current_app.logger.warning(
+                    "Skipping Stripe plan sync for %s → %s: usage exceeds new plan limits",
+                    tenant.slug,
+                    new_plan,
+                )
         if meta.get("interval") in ("month", "year"):
             tenant.billing_interval = meta["interval"]
     db.session.commit()
@@ -245,4 +304,16 @@ def _on_invoice_payment_failed(invoice):
         tenant.status = "past_due"
         if tenant.grace_until is None:
             tenant.grace_until = datetime.now(timezone.utc) + timedelta(days=7)
+        should_email = tenant.payment_failed_email_sent_at is None
+        if should_email:
+            tenant.payment_failed_email_sent_at = datetime.now(timezone.utc)
         db.session.commit()
+        if should_email:
+            from app.saas.emails import send_payment_failed_email
+
+            grace_label = (
+                tenant.grace_until.strftime("%d/%m/%Y")
+                if tenant.grace_until
+                else "—"
+            )
+            send_payment_failed_email(tenant, grace_label)

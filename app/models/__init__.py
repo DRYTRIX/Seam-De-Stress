@@ -11,6 +11,7 @@ from app.models.order import (
     NotificationLog,
     Order,
     OrderLine,
+    OrderPayment,
     OrderStatusLog,
 )
 from app.models.payment import OnlinePayment
@@ -20,15 +21,17 @@ from app.models.settings import Settings
 from app.models.shop import Shop
 from app.models.stored_file import StoredFile
 from app.models.supplier import PurchaseOrder, PurchaseOrderLine, StockReservation, Supplier
-from app.models.user import User
+from app.models.user import User, UserInvite
 
 __all__ = [
     "User",
+    "UserInvite",
     "Client",
     "ServiceCatalogItem",
     "Order",
     "Garment",
     "OrderLine",
+    "OrderPayment",
     "GarmentPhoto",
     "OrderStatusLog",
     "NotificationLog",

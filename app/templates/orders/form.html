@@ -15,7 +15,17 @@
 
                 <div class="mb-3">
                     {{ form.client_id.label(class_="form-label") }}
-                    {{ form.client_id(class_="form-select" + (" is-invalid" if form.client_id.errors else ""), autofocus=true) }}
+                    <input type="search" class="form-control mb-2" id="client-lookup-q"
+                           placeholder="{{ _('Search clients…') }}"
+                           hx-get="{{ url_for('clients.lookup') }}"
+                           hx-trigger="keyup changed delay:200ms"
+                           hx-target="#client-lookup-results"
+                           hx-include="this"
+                           name="q"
+                           autocomplete="off">
+                    <div id="client-lookup-results" class="border rounded mb-2" style="max-height:12rem;overflow:auto;"></div>
+                    <div id="client-lookup-label" class="small text-secondary-custom mb-1"></div>
+                    {{ form.client_id(class_="form-select" + (" is-invalid" if form.client_id.errors else ""), id="client_id") }}
                     {% for error in form.client_id.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
                     {% if recent_clients %}
                     <div class="mt-2 d-flex flex-wrap gap-1">
@@ -26,7 +36,40 @@
                         {% endfor %}
                     </div>
                     {% endif %}
-                    <div class="form-text">{{ _('Client not listed yet?') }} <a href="{{ url_for('clients.create') }}">{{ _('Add them first') }}</a>.</div>
+                    <div class="form-text">{{ _('Or create a new walk-in client below. Full profiles:') }} <a href="{{ url_for('clients.create') }}">{{ _('Add client') }}</a>.</div>
+                </div>
+
+                <div class="mb-3">
+                    <button class="btn btn-link btn-sm px-0" type="button" data-bs-toggle="collapse" data-bs-target="#new-walk-in-client" aria-expanded="false" aria-controls="new-walk-in-client">
+                        <i class="bi bi-person-plus me-1"></i> {{ _('New walk-in client') }}
+                    </button>
+                    <div class="collapse {{ 'show' if form.new_client_name.data or form.new_client_name.errors }}" id="new-walk-in-client">
+                        <div class="border rounded p-3 mt-2 bg-body-tertiary">
+                            <div class="mb-3">
+                                {{ form.new_client_name.label(class_="form-label") }}
+                                {{ form.new_client_name(class_="form-control" + (" is-invalid" if form.new_client_name.errors else "")) }}
+                                {% for error in form.new_client_name.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    {{ form.new_client_phone.label(class_="form-label") }}
+                                    {{ form.new_client_phone(class_="form-control") }}
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    {{ form.new_client_email.label(class_="form-label") }}
+                                    {{ form.new_client_email(class_="form-control") }}
+                                </div>
+                            </div>
+                            <div class="mb-3" style="max-width: 220px;">
+                                {{ form.new_client_language.label(class_="form-label") }}
+                                {{ form.new_client_language(class_="form-select") }}
+                            </div>
+                            <div class="form-check mb-0">
+                                {{ form.new_client_consent(class_="form-check-input") }}
+                                {{ form.new_client_consent.label(class_="form-check-label") }}
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="row">
@@ -41,10 +84,26 @@
                         <div class="form-text">{{ _('When you\'ll actually work on it — leave blank to use the promised date.') }}</div>
                     </div>
                 </div>
-                <div class="mb-4">
+                <div class="mb-3">
                     <div class="form-check">
                         {{ form.express(class_="form-check-input") }}
                         {{ form.express.label(class_="form-check-label") }}
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <div class="form-check">
+                        {{ form.approval_required(class_="form-check-input") }}
+                        {{ form.approval_required.label(class_="form-check-label") }}
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        {{ form.deposit_amount.label(class_="form-label") }}
+                        {{ form.deposit_amount(class_="form-control") }}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        {{ form.deposit_method.label(class_="form-label") }}
+                        {{ form.deposit_method(class_="form-select") }}
                     </div>
                 </div>
 

@@ -21,7 +21,7 @@
             <i class="bi bi-pencil me-1"></i> {{ _('Edit') }}
         </a>
         {% if client.is_active %}
-        <form method="post" action="{{ url_for('clients.deactivate', client_id=client.id) }}">
+        <form method="post" action="{{ url_for('clients.deactivate', client_id=client.id) }}" onsubmit="return confirm({{ _('Deactivate this client?')|tojson }});">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn-outline-secondary">{{ _('Deactivate') }}</button>
         </form>

@@ -6,7 +6,7 @@
             {{ order.client.name }} &middot; {{ order.promised_date.strftime('%d/%m/%Y') if order.promised_date else _('no date') }}
         </div>
     </div>
-    <div class="d-flex align-items-center gap-2 dashboard-order-row__actions">
+    <div class="d-flex align-items-center gap-2 dashboard-order-row__actions flex-wrap">
         <span class="badge-soft badge-soft-{{ order_status_badge(order.status) }}">{{ order_status_label(order.status) }}</span>
         {% set next_status = next_status_map.get(order.id) %}
         {% if next_status %}
@@ -14,6 +14,20 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="status" value="{{ next_status }}">
             <button type="submit" class="btn btn-sm btn-outline-primary btn-touch">{{ _('Mark %(status)s', status=order_status_label(next_status)) }}</button>
+        </form>
+        {% endif %}
+        {% if order.status == 'ready' %}
+        <form method="post" action="{{ url_for('orders.pickup_and_pay', order_id=order.id) }}" class="d-flex align-items-center gap-1 flex-wrap">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <select name="payment_method" class="form-select form-select-sm" style="width: auto; max-width: 9rem;" aria-label="{{ _('Payment method') }}">
+                <option value="cash">{{ _('Cash') }}</option>
+                <option value="card">{{ _('Card') }}</option>
+                <option value="transfer">{{ _('Transfer') }}</option>
+                <option value="payconiq">{{ _('Payconiq') }}</option>
+                <option value="other">{{ _('Other') }}</option>
+            </select>
+            <input type="number" step="0.01" min="0" name="payment_amount" class="form-control form-control-sm" style="width: 5.5rem;" placeholder="{{ _('Amt') }}" title="{{ _('Leave empty for full balance') }}">
+            <button type="submit" class="btn btn-sm btn-primary btn-touch">{{ _('Pick up & pay') }}</button>
         </form>
         {% endif %}
     </div>

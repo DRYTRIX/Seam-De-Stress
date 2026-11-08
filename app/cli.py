@@ -11,7 +11,7 @@ from app.models.inventory import InventoryItem
 from app.models.invoice import Invoice, InvoiceLine
 from app.models.order import Garment, Order, OrderLine, OrderStatusLog
 from app.models.user import User
-from app.seed_data import CATALOG_SEED, DEMO_CLIENTS, DEMO_ORDERS, INVENTORY_SEED
+from app.seed_data import DEMO_CLIENTS, DEMO_ORDERS, INVENTORY_SEED
 
 DEFAULT_ADMIN_PASSWORD = "changeme123"
 
@@ -46,19 +46,35 @@ def register_cli(app):
 
     @app.cli.command("notify-reminders")
     def notify_reminders():
-        """Send promised-date reminders (tomorrow) and overdue-chase messages."""
+        """Send promised-date, overdue, pickup, and review reminders."""
         from datetime import datetime, timezone
 
-        from app.constants import ACTIVE_ORDER_STATUSES
+        from app.constants import ACTIVE_ORDER_STATUSES, ORDER_STATUS_PICKED_UP, ORDER_STATUS_READY
         from app.models.order import NotificationLog, Order
+        from app.models.settings import Settings
         from app.services.notifications import notify_order
 
         today = date.today()
         tomorrow = today + timedelta(days=1)
         start_of_day = datetime.combine(today, datetime.min.time()).replace(tzinfo=timezone.utc)
+        settings = Settings.get_solo()
+        channel = settings.auto_notify_channel or "email"
+        if channel not in ("email", "sms", "whatsapp"):
+            channel = "email"
 
         reminder_count = 0
         chase_count = 0
+        pickup_count = 0
+        review_count = 0
+
+        def _already(order_id, template_key, since=None):
+            q = NotificationLog.query.filter(
+                NotificationLog.order_id == order_id,
+                NotificationLog.template_key == template_key,
+            )
+            if since is not None:
+                q = q.filter(NotificationLog.created_at >= since)
+            return q.first() is not None
 
         for order in Order.query.filter(
             Order.promised_date == tomorrow,
@@ -67,14 +83,9 @@ def register_cli(app):
         ):
             if not order.client.consent_notifications:
                 continue
-            already = NotificationLog.query.filter(
-                NotificationLog.order_id == order.id,
-                NotificationLog.template_key == "promised_date_reminder",
-                NotificationLog.created_at >= start_of_day,
-            ).first()
-            if already:
+            if _already(order.id, "promised_date_reminder", start_of_day):
                 continue
-            notify_order(order, "promised_date_reminder", channel="email")
+            notify_order(order, "promised_date_reminder", channel=channel)
             reminder_count += 1
 
         for order in Order.query.filter(
@@ -85,17 +96,51 @@ def register_cli(app):
         ):
             if not order.client.consent_notifications:
                 continue
-            already = NotificationLog.query.filter(
-                NotificationLog.order_id == order.id,
-                NotificationLog.template_key == "overdue_chase",
-                NotificationLog.created_at >= start_of_day,
-            ).first()
-            if already:
+            if _already(order.id, "overdue_chase", start_of_day):
                 continue
-            notify_order(order, "overdue_chase", channel="email")
+            notify_order(order, "overdue_chase", channel=channel)
             chase_count += 1
 
-        click.echo(f"Sent {reminder_count} promised-date reminder(s) and {chase_count} overdue chase(s).")
+        pickup_days = settings.pickup_reminder_days or 0
+        if pickup_days > 0:
+            cutoff = datetime.now(timezone.utc) - timedelta(days=pickup_days)
+            for order in Order.query.filter(
+                Order.status == ORDER_STATUS_READY,
+                Order.deleted_at.is_(None),
+                Order.updated_at <= cutoff,
+            ):
+                if not order.client.consent_notifications:
+                    continue
+                if _already(order.id, "pickup_reminder"):
+                    continue
+                notify_order(order, "pickup_reminder", channel=channel)
+                pickup_count += 1
+
+        if settings.review_request_enabled and (settings.review_url or "").strip():
+            delay = settings.review_request_delay_days or 2
+            cutoff = datetime.now(timezone.utc) - timedelta(days=delay)
+            for order in Order.query.filter(
+                Order.status == ORDER_STATUS_PICKED_UP,
+                Order.deleted_at.is_(None),
+                Order.updated_at <= cutoff,
+            ):
+                if not order.client.consent_notifications:
+                    continue
+                if _already(order.id, "review_request"):
+                    continue
+                notify_order(
+                    order,
+                    "review_request",
+                    channel=channel,
+                    review_url=settings.review_url.strip(),
+                )
+                review_count += 1
+
+        db.session.commit()
+        click.echo(
+            f"Sent {reminder_count} promised-date, {chase_count} overdue, "
+            f"{pickup_count} pickup, {review_count} review reminder(s)."
+        )
 
     @app.cli.command("purge-retention")
     def purge_retention():
@@ -166,7 +211,16 @@ def _ensure_admin_user():
         role="admin",
         preferred_language="nl",
     )
-    password = os.environ.get("ADMIN_PASSWORD", DEFAULT_ADMIN_PASSWORD)
+    password = os.environ.get("ADMIN_PASSWORD")
+    if not password:
+        from flask import current_app
+
+        if not current_app.debug and not current_app.testing:
+            raise click.ClickException(
+                "ADMIN_PASSWORD is required in production. Refusing to create an "
+                "admin account with the well-known default password."
+            )
+        password = DEFAULT_ADMIN_PASSWORD
     user.set_password(password)
     db.session.add(user)
     db.session.commit()
@@ -181,24 +235,14 @@ def _ensure_admin_user():
 
 
 def _ensure_catalog():
-    if ServiceCatalogItem.query.first():
-        click.echo("Service catalog already has items, skipping.")
-        return
+    from app.services.onboarding import seed_starter_catalog
 
-    for name, category, description, price, vat_rate, minutes in CATALOG_SEED:
-        db.session.add(
-            ServiceCatalogItem(
-                name=name,
-                category=category,
-                description=description,
-                default_price=Decimal(price),
-                default_vat_rate=Decimal(vat_rate),
-                estimated_minutes=minutes,
-                active=True,
-            )
-        )
-    db.session.commit()
-    click.echo(f"Seeded {len(CATALOG_SEED)} service catalog items.")
+    n = seed_starter_catalog()
+    if n == 0:
+        click.echo("Service catalog already has items, skipping.")
+    else:
+        db.session.commit()
+        click.echo(f"Seeded {n} service catalog items.")
 
 
 def _ensure_demo_inventory():

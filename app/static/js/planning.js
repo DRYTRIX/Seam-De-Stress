@@ -25,7 +25,10 @@ document.addEventListener("DOMContentLoaded", () => {
         });
         if (!response.ok) {
             const data = await response.json().catch(() => ({}));
-            throw new Error(data.error || "Could not reschedule this order.");
+            const fallback =
+                (window.SDS_I18N && window.SDS_I18N.planning_error) ||
+                "Could not reschedule this order.";
+            throw new Error(data.error || fallback);
         }
         window.location.reload();
     };
@@ -38,7 +41,10 @@ document.addEventListener("DOMContentLoaded", () => {
             try {
                 await reschedule(orderId, scheduledDate);
             } catch (err) {
-                showError(err.message || "Could not reschedule this order.");
+                const fallback =
+                    (window.SDS_I18N && window.SDS_I18N.planning_error) ||
+                    "Could not reschedule this order.";
+                showError(err.message || fallback);
                 input.value = input.dataset.currentDate || "";
             }
         });
@@ -104,7 +110,10 @@ document.addEventListener("DOMContentLoaded", () => {
             try {
                 await reschedule(orderId, scheduledDate);
             } catch (err) {
-                showError(err.message || "Could not reschedule this order.");
+                const fallback =
+                    (window.SDS_I18N && window.SDS_I18N.planning_error) ||
+                    "Could not reschedule this order.";
+                showError(err.message || fallback);
             }
         };
 

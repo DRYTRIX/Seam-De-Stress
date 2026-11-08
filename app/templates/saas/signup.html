@@ -126,6 +126,11 @@
                             {% for e in form.plan.errors %}<div class="text-danger small mt-2">{{ e }}</div>{% endfor %}
                         </div>
 
+                        <div class="form-check mb-2">
+                            {{ form.seed_starter_catalog(class_="form-check-input") }}
+                            {{ form.seed_starter_catalog.label(class_="form-check-label small") }}
+                            <div class="form-text">{{ _('You can edit or remove items after signing in.') }}</div>
+                        </div>
                         <div class="form-check mb-3">
                             {{ form.accept_terms(class_="form-check-input" + (" is-invalid" if form.accept_terms.errors else "")) }}
                             {{ form.accept_terms.label(class_="form-check-label small") }}

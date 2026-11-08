@@ -19,6 +19,7 @@ def saas_app(tmp_path):
     os.environ.setdefault("RESEND_API_KEY", "test")
     os.environ.setdefault("RESEND_FROM_ADDRESS", "test@example.com")
     os.environ.setdefault("SAAS_BASE_URL", "http://localhost:5000")
+    os.environ["ALLOW_MEMORY_RATELIMIT"] = "1"
 
     from app import create_app
     from app.extensions import db
@@ -29,6 +30,7 @@ def saas_app(tmp_path):
     app.config["TESTING"] = True
     app.config["WTF_CSRF_ENABLED"] = False
     app.config["LOGIN_DISABLED"] = False
+    app.config["RATELIMIT_ENABLED"] = False
 
     with app.app_context():
         db.session.execute(text("CREATE SCHEMA IF NOT EXISTS platform"))

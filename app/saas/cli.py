@@ -127,14 +127,41 @@ def register_saas_cli(app):
     @tenants_group.command("run-daily")
     def tenants_run_daily():
         """Daily jobs across tenants, using each tenant's last_daily_jobs_date."""
-        from datetime import date
+        from datetime import date, datetime, timezone
 
         from app.models.settings import Settings
+        from app.saas.emails import send_locked_email, send_trial_ending_email
         from app.saas.models import Tenant
 
         today = date.today().isoformat()
         # Drop abandoned checkouts before running per-tenant jobs.
         app.test_cli_runner().invoke(args=["tenants", "purge-pending"])
+
+        now = datetime.now(timezone.utc)
+        # Platform lifecycle emails (trial ending / locked).
+        for t in Tenant.query.filter(Tenant.status == "trialing").all():
+            if not t.trial_ends_at or t.trial_reminder_sent_at:
+                continue
+            days_left = (t.trial_ends_at - now).total_seconds() / 86400
+            if 0 < days_left <= 3:
+                if send_trial_ending_email(t, t.trial_ends_at.strftime("%d/%m/%Y")):
+                    t.trial_reminder_sent_at = now
+                    db.session.commit()
+        for t in Tenant.query.filter(Tenant.status.in_(("locked", "past_due"))).all():
+            if t.status == "past_due" and t.grace_until and t.grace_until > now:
+                continue
+            if t.locked_email_sent_at:
+                continue
+            # past_due past grace, or explicitly locked
+            if t.status == "locked" or (
+                t.status == "past_due" and (t.grace_until is None or t.grace_until <= now)
+            ):
+                if send_locked_email(t):
+                    t.locked_email_sent_at = now
+                    if t.status == "past_due":
+                        t.status = "locked"
+                    db.session.commit()
+
         for t in Tenant.query.order_by(Tenant.id):
             if t.is_locked or t.status in ("pending", "provisioning"):
                 continue

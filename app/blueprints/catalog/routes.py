@@ -6,6 +6,7 @@ from app.blueprints.catalog.forms import ServiceCatalogItemForm
 from app.constants import CATALOG_CATEGORIES, ROLE_ADMIN
 from app.extensions import db
 from app.models.catalog import ServiceCatalogItem
+from app.models.settings import Settings
 from app.utils.decorators import roles_required
 
 bp = Blueprint("catalog", __name__, url_prefix="/catalog")
@@ -22,6 +23,18 @@ def list_items():
     return render_template(
         "catalog/list.html", items=items, categories=CATALOG_CATEGORIES, selected_category=category
     )
+
+
+@bp.route("/print")
+@login_required
+def print_price_list():
+    settings = Settings.get_solo()
+    items = (
+        ServiceCatalogItem.query.filter_by(active=True)
+        .order_by(ServiceCatalogItem.category, ServiceCatalogItem.name)
+        .all()
+    )
+    return render_template("catalog/print.html", settings=settings, items=items)
 
 
 @bp.route("/new", methods=["GET", "POST"])

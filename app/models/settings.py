@@ -109,6 +109,41 @@ class Settings(TimestampMixin, db.Model):
     # NULL means retain indefinitely until an admin runs a purge.
     data_retention_days = db.Column(db.Integer, nullable=True)
 
+    # First-run checklist on the dashboard; True hides it permanently.
+    onboarding_dismissed = db.Column(db.Boolean, nullable=False, default=False)
+
+    # Days after status=ready before sending a "still waiting for pickup" nudge.
+    # 0 disables the reminder.
+    pickup_reminder_days = db.Column(db.Integer, nullable=False, default=7)
+
+    # Post-pickup Google review request (off by default).
+    review_request_enabled = db.Column(db.Boolean, nullable=False, default=False)
+    review_url = db.Column(db.String(512), nullable=True)
+    review_request_delay_days = db.Column(db.Integer, nullable=False, default=2)
+
+    # SaaS Google sign-in per shop (only meaningful when GOOGLE_CLIENT_* are set).
+    google_login_enabled = db.Column(db.Boolean, nullable=False, default=False)
+
+    notify_pickup_reminder_email_subject_nl = db.Column(db.String(255), nullable=True)
+    notify_pickup_reminder_email_subject_fr = db.Column(db.String(255), nullable=True)
+    notify_pickup_reminder_email_subject_en = db.Column(db.String(255), nullable=True)
+    notify_pickup_reminder_email_body_nl = db.Column(db.Text, nullable=True)
+    notify_pickup_reminder_email_body_fr = db.Column(db.Text, nullable=True)
+    notify_pickup_reminder_email_body_en = db.Column(db.Text, nullable=True)
+    notify_pickup_reminder_sms_body_nl = db.Column(db.Text, nullable=True)
+    notify_pickup_reminder_sms_body_fr = db.Column(db.Text, nullable=True)
+    notify_pickup_reminder_sms_body_en = db.Column(db.Text, nullable=True)
+
+    notify_review_request_email_subject_nl = db.Column(db.String(255), nullable=True)
+    notify_review_request_email_subject_fr = db.Column(db.String(255), nullable=True)
+    notify_review_request_email_subject_en = db.Column(db.String(255), nullable=True)
+    notify_review_request_email_body_nl = db.Column(db.Text, nullable=True)
+    notify_review_request_email_body_fr = db.Column(db.Text, nullable=True)
+    notify_review_request_email_body_en = db.Column(db.Text, nullable=True)
+    notify_review_request_sms_body_nl = db.Column(db.Text, nullable=True)
+    notify_review_request_sms_body_fr = db.Column(db.Text, nullable=True)
+    notify_review_request_sms_body_en = db.Column(db.Text, nullable=True)
+
     @classmethod
     def get_solo(cls):
         settings = db.session.get(cls, 1)

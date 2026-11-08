@@ -4,6 +4,7 @@ from flask import (
     Blueprint,
     Response,
     current_app,
+    g,
     json,
     render_template,
     request,
@@ -68,6 +69,34 @@ def dashboard():
         .order_by(Order.promised_date)
         .all()
     )
+    ready_for_pickup = (
+        Order.query.options(_order_load)
+        .filter(Order.status == "ready", Order.deleted_at.is_(None))
+        .order_by(Order.updated_at.asc())
+        .limit(25)
+        .all()
+    )
+    todays_bench = (
+        Order.query.options(_order_load)
+        .filter(
+            Order.scheduled_date == today,
+            Order.status.in_(ACTIVE_ORDER_STATUSES),
+            Order.deleted_at.is_(None),
+        )
+        .order_by(Order.id)
+        .all()
+    )
+    unpaid_picked_up = (
+        Order.query.options(_order_load)
+        .filter(
+            Order.status == "picked_up",
+            Order.deleted_at.is_(None),
+            Order.payment_status.in_(("unpaid", "partially_paid")),
+        )
+        .order_by(Order.updated_at.desc())
+        .limit(25)
+        .all()
+    )
     in_progress_count = Order.query.filter(
         Order.status == "in_progress", Order.deleted_at.is_(None)
     ).count()
@@ -81,18 +110,56 @@ def dashboard():
         .all()
     )
 
-    quick_action_orders = today_pickups + due_soon + overdue
+    quick_action_orders = (
+        list(ready_for_pickup) + today_pickups + due_soon + overdue + todays_bench
+    )
     next_status_map = {o.id: next_order_status(o.status) for o in quick_action_orders}
+
+    setup_steps = None
+    if current_user.is_admin:
+        from app.services.onboarding import setup_incomplete
+        from app.services.onboarding import setup_steps as _setup_steps
+
+        settings = Settings.get_solo()
+        if setup_incomplete(settings):
+            setup_steps = _setup_steps(settings)
+
+    admin_kpis = None
+    if current_user.is_admin:
+        from app.services.revenue import dashboard_kpis
+
+        admin_kpis = dashboard_kpis(today)
 
     return render_template(
         "main/dashboard.html",
         today_pickups=today_pickups,
         due_soon=due_soon,
         overdue=overdue,
+        ready_for_pickup=ready_for_pickup,
+        todays_bench=todays_bench,
+        unpaid_picked_up=unpaid_picked_up,
         in_progress_count=in_progress_count,
         recent_activity=recent_activity,
         next_status_map=next_status_map,
+        setup_steps=setup_steps,
+        admin_kpis=admin_kpis,
     )
+
+
+@bp.route("/onboarding/dismiss", methods=["POST"])
+@login_required
+def dismiss_onboarding():
+    from flask import flash, redirect, url_for
+    from flask_babel import gettext as _
+
+    if not current_user.is_admin:
+        flash(_("Only admins can dismiss the setup checklist."), "warning")
+        return redirect(url_for("main.dashboard"))
+    settings = Settings.get_solo()
+    settings.onboarding_dismissed = True
+    db.session.commit()
+    flash(_("Setup checklist hidden."), "success")
+    return redirect(url_for("main.dashboard"))
 
 
 @bp.route("/search")
@@ -155,8 +222,19 @@ def stored_file(file_id):
     if not is_logo and not current_user.is_authenticated:
         return current_app.login_manager.unauthorized()
 
+    # Locked SaaS tenants may only fetch the logo (billing/auth letterhead);
+    # garment photos stay behind the billing wall.
+    tenant = getattr(g, "tenant", None)
+    if tenant is not None and getattr(tenant, "is_locked", False) and not is_logo:
+        from flask import render_template
+
+        return render_template("saas/billing_wall.html", tenant=tenant), 402
+
     response = Response(bytes(stored.data), mimetype=stored.content_type or "application/octet-stream")
     response.headers["Cache-Control"] = "private, max-age=86400"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    safe_name = (stored.original_name or "file").replace('"', "").replace("\r", "").replace("\n", "")
+    response.headers["Content-Disposition"] = f'inline; filename="{safe_name}"'
     response.set_etag(stored.sha256)
     response.make_conditional(request)
     return response

@@ -720,3 +720,29 @@ decisions and conventions.
       disk). `flask export-data` / Settings export zip for GDPR/portability.
     - Operator panel at `/operator`, marketing at `/`. See `docs/SAAS.md`
       and `render.yaml`.
+12. ✅ Solo-seamstress SaaS round (first-run, trial lifecycle, counter speed,
+    payment ledger, dashboard, mobile/i18n, client value, operator quality).
+    Notable decisions:
+    - **Email login** (username or email) + localized welcome email
+      (`app/saas/emails.py`); signup checkbox seeds the Belgian starter
+      catalog via `app/services/onboarding.py`; dashboard setup checklist
+      dismissible via `Settings.onboarding_dismissed`.
+    - **Trial/billing lifecycle**: `Tenant.trial_ends_at` synced from Stripe;
+      topbar banner; trial-ending / payment-failed / locked emails; resume
+      abandoned `pending` checkout for same slug+owner email; wall
+      `provisioning` like `pending`.
+    - **`OrderPayment` ledger** (cash/card/Bancontact/transfer/Payconiq/
+      online/other) with `app/services/payments.py` as the single write
+      path; Pick up & pay; deposits at intake; payment history.
+    - **Dashboard**: ready rack, today's bench, unpaid picked-up, admin
+      KPIs (SQL aggregates); `monthly_revenue` date-filters in SQL.
+    - **Faster intake**: client search + inline walk-in client; HTMX line
+      add without full reload; Send order confirmation
+      (`intake_confirmation`).
+    - **Quote approval** (optional per order, portal Accept/Decline);
+      pickup_reminder + review_request templates/settings/worker;
+      printable catalog price list.
+    - **Mobile**: sticky order actions, topbar search, SDS_I18N for JS;
+      role/payment/approval labels in context processor.
+    - **Operator**: metrics (MRR/signups/status), search/filter,
+      retry provision / resend welcome; `last_activity_at` throttled.

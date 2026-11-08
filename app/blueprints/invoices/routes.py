@@ -15,6 +15,7 @@ from flask import (
     url_for,
 )
 from flask_babel import gettext as _
+from flask_login import current_user
 from sqlalchemy.exc import IntegrityError
 
 from app.blueprints.invoices.forms import InvoiceCreateForm, InvoiceLineForm
@@ -27,6 +28,7 @@ from app.models.settings import Settings
 from app.services.pdf import file_data_uri, render_pdf
 from app.services.revenue import monthly_revenue
 from app.utils.decorators import roles_required
+from app.utils.security_text import csv_safe
 
 bp = Blueprint("invoices", __name__, url_prefix="/invoices")
 
@@ -268,10 +270,14 @@ def update_status(invoice_id):
         abort(400)
     invoice.status = new_status
     if new_status == "paid":
+        from app.constants import PAYMENT_METHOD_OTHER
+        from app.services.payments import set_absolute_amount_paid
+
         invoice.amount_paid = invoice.total
         for order in invoice.orders:
-            order.amount_paid = order.total
-            order.sync_payment_status()
+            set_absolute_amount_paid(
+                order, order.total, user=current_user, method=PAYMENT_METHOD_OTHER
+            )
     db.session.commit()
     flash(
         _("Invoice %(number)s marked as %(status)s.", number=invoice.invoice_number, status=dict(INVOICE_STATUSES)[new_status]),
@@ -427,11 +433,11 @@ def export_csv():
         for vat_rate, amounts in breakdown.items():
             writer.writerow(
                 [
-                    invoice.invoice_number,
+                    csv_safe(invoice.invoice_number),
                     invoice.issue_date.isoformat(),
                     invoice.due_date.isoformat() if invoice.due_date else "",
-                    invoice.client.name,
-                    invoice.status,
+                    csv_safe(invoice.client.name),
+                    csv_safe(invoice.status),
                     vat_rate if vat_rate is not None else "",
                     amounts["subtotal"],
                     amounts["vat_amount"],

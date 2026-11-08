@@ -72,6 +72,13 @@ class Config:
     RATELIMIT_DEFAULT = "200 per hour"
     LOGIN_RATE_LIMIT = os.environ.get("LOGIN_RATE_LIMIT", "10 per minute")
 
+    # Trusted reverse-proxy hops for X-Forwarded-* (0 = ignore forwarded headers).
+    PROXY_TRUSTED_HOPS = int(os.environ.get("PROXY_TRUSTED_HOPS", "0"))
+
+    # Session fixation protection (Flask-Login).
+    SESSION_PROTECTION = "strong"
+    REMEMBER_COOKIE_SAMESITE = "Lax"
+
     PREFERRED_URL_SCHEME = os.environ.get("PREFERRED_URL_SCHEME", "https")
 
     # selfhosted (default) | saas. SaaS loads the control-plane package and

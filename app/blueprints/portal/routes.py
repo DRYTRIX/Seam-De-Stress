@@ -1,19 +1,33 @@
-from datetime import date
+from datetime import date, datetime, timezone
 from decimal import Decimal
 
 from flask import Blueprint, flash, g, redirect, render_template, url_for
 from flask_babel import gettext as _
+from flask_wtf import FlaskForm
+from sqlalchemy.orm import selectinload
+from wtforms import RadioField, TextAreaField
+from wtforms.validators import DataRequired, Optional
 
 from app.blueprints.portal.forms import PortalMessageForm
+from app.constants import APPROVAL_STATUS_APPROVED, APPROVAL_STATUS_DECLINED
 from app.extensions import db, limiter
 from app.models.appointment import Appointment
-from app.models.order import Order
+from app.models.order import Garment, Order
 from app.models.payment import OnlinePayment
 from app.models.portal_message import PORTAL_MSG_CLIENT_TO_SHOP, PortalMessage
 from app.models.settings import Settings
 from app.services import mollie
+from app.services.notifications import NotificationError, get_email_channel
 
 bp = Blueprint("portal", __name__, url_prefix="/portal")
+
+
+class PortalApprovalForm(FlaskForm):
+    decision = RadioField(
+        validators=[DataRequired()],
+        choices=[("approved", "Approve"), ("declined", "Decline")],
+    )
+    note = TextAreaField(validators=[Optional()])
 
 
 def _payment_url(settings, order):
@@ -27,7 +41,14 @@ def _payment_url(settings, order):
 
 
 def _load_portal_order(token):
-    order = Order.query.filter_by(portal_token=token, portal_revoked=False).first()
+    order = (
+        Order.query.options(
+            selectinload(Order.client),
+            selectinload(Order.garments).selectinload(Garment.lines),
+        )
+        .filter_by(portal_token=token, portal_revoked=False)
+        .first()
+    )
     if order is None or order.deleted_at is not None:
         return None
     return order
@@ -73,6 +94,7 @@ def view(token):
         .all()
     )
     form = PortalMessageForm()
+    approval_form = PortalApprovalForm()
     return render_template(
         "portal/order.html",
         order=order,
@@ -81,8 +103,60 @@ def view(token):
         mollie_enabled=mollie.is_configured(),
         messages=messages,
         form=form,
+        approval_form=approval_form,
         **_portal_branding(settings),
     )
+
+
+@bp.route("/<token>/approve", methods=["POST"])
+@limiter.limit("20 per hour")
+def approve(token):
+    order = _load_portal_order(token)
+    if order is None:
+        return render_template("portal/invalid.html", **_portal_branding()), 404
+    g.portal_locale = order.client.preferred_language
+    if not order.approval_required or order.approval_status not in (None, "pending"):
+        flash(_("This estimate is no longer awaiting your reply."), "info")
+        return redirect(url_for("portal.view", token=token))
+
+    form = PortalApprovalForm()
+    if not form.validate_on_submit():
+        flash(_("Please choose approve or decline."), "warning")
+        return redirect(url_for("portal.view", token=token))
+
+    decision = form.decision.data
+    order.approval_status = (
+        APPROVAL_STATUS_APPROVED if decision == "approved" else APPROVAL_STATUS_DECLINED
+    )
+    order.approval_responded_at = datetime.now(timezone.utc)
+    order.approval_note = (form.note.data or "").strip() or None
+    db.session.commit()
+
+    settings = Settings.get_solo()
+    notify_to = (settings.company_email or "").strip()
+    if notify_to:
+        subject = _(
+            "Client %(decision)s estimate for %(code)s",
+            decision=order.approval_status,
+            code=order.code,
+        )
+        body = _(
+            "Client %(name)s %(decision)s order %(code)s.\n\nNote: %(note)s",
+            name=order.client.name,
+            decision=order.approval_status,
+            code=order.code,
+            note=order.approval_note or "—",
+        )
+        try:
+            get_email_channel().send(to=notify_to, subject=subject, body=body)
+        except NotificationError:
+            pass
+
+    if order.approval_status == APPROVAL_STATUS_APPROVED:
+        flash(_("Thank you — we will start your alterations."), "success")
+    else:
+        flash(_("We have noted your decline. The shop will contact you."), "info")
+    return redirect(url_for("portal.view", token=token))
 
 
 @bp.route("/<token>/pay", methods=["POST"])

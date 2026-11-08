@@ -17,10 +17,15 @@
                 <div class="small text-uppercase" style="letter-spacing:.08em;opacity:.7;">{{ _('Platform') }}</div>
                 <h1 class="h3 mb-0">{{ _('Tenants') }}</h1>
             </div>
-            <form method="post" action="{{ url_for('operator.logout') }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button class="btn btn-sm btn-outline-light" type="submit">{{ _('Sign out') }} ({{ operator.email }})</button>
-            </form>
+            <div class="d-flex gap-2 align-items-center">
+                {% if not operator.totp_enabled %}
+                <a class="btn btn-sm btn-outline-warning" href="{{ url_for('operator.setup_2fa') }}">{{ _('Enable 2FA') }}</a>
+                {% endif %}
+                <form method="post" action="{{ url_for('operator.logout') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-sm btn-outline-light" type="submit">{{ _('Sign out') }} ({{ operator.email }})</button>
+                </form>
+            </div>
         </div>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
@@ -28,6 +33,52 @@
         <div class="alert alert-{{ category }}">{{ message }}</div>
         {% endfor %}
         {% endwith %}
+
+        {% if metrics %}
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="op-card p-3">
+                    <div class="small" style="opacity:.7;">{{ _('Tenants') }}</div>
+                    <div class="h4 mb-0">{{ metrics.total }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="op-card p-3">
+                    <div class="small" style="opacity:.7;">{{ _('Signups (30d)') }}</div>
+                    <div class="h4 mb-0">{{ metrics.signups_30d }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="op-card p-3">
+                    <div class="small" style="opacity:.7;">{{ _('Est. MRR') }}</div>
+                    <div class="h4 mb-0">€{{ '%.2f'|format(metrics.mrr) }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="op-card p-3">
+                    <div class="small" style="opacity:.7;">{{ _('Active / trial') }}</div>
+                    <div class="h4 mb-0">{{ (metrics.by_status.get('active', 0) + metrics.by_status.get('trialing', 0)) }}</div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <form class="row g-2 mb-3" method="get">
+            <div class="col-md-6">
+                <input type="search" name="q" value="{{ q or '' }}" class="form-control form-control-sm" placeholder="{{ _('Search slug, name, email…') }}">
+            </div>
+            <div class="col-md-4">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">{{ _('All statuses') }}</option>
+                    {% for s in ['pending','provisioning','trialing','active','past_due','locked','canceled','suspended'] %}
+                    <option value="{{ s }}" {% if status_filter == s %}selected{% endif %}>{{ s }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-sm btn-primary w-100" type="submit">{{ _('Filter') }}</button>
+            </div>
+        </form>
 
         <div class="op-card">
             <div class="table-responsive">
@@ -37,6 +88,7 @@
                             <th>{{ _('Store') }}</th>
                             <th>{{ _('Plan') }}</th>
                             <th>{{ _('Status') }}</th>
+                            <th>{{ _('Trial / grace') }}</th>
                             <th>{{ _('Storage') }}</th>
                             <th>{{ _('Activity') }}</th>
                             <th></th>
@@ -51,9 +103,25 @@
                             </td>
                             <td>{{ t.plan }} / {{ t.billing_interval }}</td>
                             <td><span class="badge text-bg-secondary">{{ t.status }}</span></td>
+                            <td class="small" style="opacity:.8;">
+                                {% if t.trial_ends_at %}{{ _('Trial') }} {{ t.trial_ends_at.strftime('%d/%m/%Y') }}{% endif %}
+                                {% if t.grace_until %}<br>{{ _('Grace') }} {{ t.grace_until.strftime('%d/%m/%Y') }}{% endif %}
+                                {% if not t.trial_ends_at and not t.grace_until %}—{% endif %}
+                            </td>
                             <td>{{ '%.1f'|format((t.storage_bytes or 0) / (1024**2)) }} MB</td>
                             <td class="small" style="opacity:.7;">{{ t.last_activity_at.strftime('%d/%m/%Y %H:%M') if t.last_activity_at else '—' }}</td>
                             <td class="text-end text-nowrap">
+                                {% if t.status in ('pending', 'provisioning') %}
+                                <form class="d-inline" method="post" action="{{ url_for('operator.retry_provision', tenant_id=t.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="btn btn-sm btn-outline-warning" type="submit">{{ _('Retry provision') }}</button>
+                                </form>
+                                {% else %}
+                                <form class="d-inline" method="post" action="{{ url_for('operator.resend_welcome', tenant_id=t.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="btn btn-sm btn-outline-light" type="submit">{{ _('Resend welcome') }}</button>
+                                </form>
+                                {% endif %}
                                 <form class="d-inline" method="post" action="{{ url_for('operator.export_tenant', tenant_id=t.id) }}"
                                       onsubmit="return confirm({{ _('Export all data for this store?')|tojson }});">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -79,7 +147,7 @@
                             </td>
                         </tr>
                         {% else %}
-                        <tr><td colspan="6" class="text-center py-4" style="opacity:.7;">{{ _('No tenants yet.') }}</td></tr>
+                        <tr><td colspan="7" class="text-center py-4" style="opacity:.7;">{{ _('No tenants yet.') }}</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>

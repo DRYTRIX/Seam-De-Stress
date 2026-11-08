@@ -7,7 +7,9 @@ from app.constants import LANGUAGE_CHOICES
 
 
 class LoginForm(FlaskForm):
-    username = StringField(_l("Username"), validators=[DataRequired(), Length(max=64)])
+    username = StringField(
+        _l("Username or email"), validators=[DataRequired(), Length(max=255)]
+    )
     password = PasswordField(_l("Password"), validators=[DataRequired()])
     remember_me = BooleanField(_l("Remember me"))
 

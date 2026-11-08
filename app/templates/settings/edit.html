@@ -87,9 +87,26 @@
                     {{ form.auto_notify_on_ready(class_="form-check-input") }}
                     {{ form.auto_notify_on_ready.label(class_="form-check-label") }}
                 </div>
-                <div class="mb-0" style="max-width: 220px;">
+                <div class="mb-3" style="max-width: 220px;">
                     {{ form.auto_notify_channel.label(class_="form-label") }}
                     {{ form.auto_notify_channel(class_="form-select") }}
+                </div>
+                <div class="mb-3" style="max-width: 220px;">
+                    {{ form.pickup_reminder_days.label(class_="form-label") }}
+                    {{ form.pickup_reminder_days(class_="form-control") }}
+                    <div class="form-text">{{ _('Days a ready order can sit before a pickup reminder. 0 = off.') }}</div>
+                </div>
+                <div class="form-check mb-3">
+                    {{ form.review_request_enabled(class_="form-check-input") }}
+                    {{ form.review_request_enabled.label(class_="form-check-label") }}
+                </div>
+                <div class="mb-3">
+                    {{ form.review_url.label(class_="form-label") }}
+                    {{ form.review_url(class_="form-control") }}
+                </div>
+                <div class="mb-0" style="max-width: 220px;">
+                    {{ form.review_request_delay_days.label(class_="form-label") }}
+                    {{ form.review_request_delay_days(class_="form-control") }}
                 </div>
             </div>
 
@@ -176,7 +193,8 @@
             {{ _('Leave a field blank to use the built-in default. Available placeholders:') }}
             <code>{client_name}</code>, <code>{order_code}</code>, <code>{shop_name}</code>,
             <code>{portal_line}</code> ({{ _('email only — the tracking link, or blank if none') }}),
-            {{ _('and for reminders') }} <code>{promised_date}</code>.
+            {{ _('and for reminders') }} <code>{promised_date}</code>,
+            {{ _('and for review requests') }} <code>{review_url}</code>.
         </p>
 
         {% set notify_sections = [
@@ -184,6 +202,8 @@
             ('intake_confirmation', _('Intake confirmation'), 'notify_intake_confirmation'),
             ('promised_date_reminder', _('Promised-date reminder'), 'notify_promised_date_reminder'),
             ('overdue_chase', _('Overdue chase'), 'notify_overdue_chase'),
+            ('pickup_reminder', _('Pickup reminder'), 'notify_pickup_reminder'),
+            ('review_request', _('Review request'), 'notify_review_request'),
         ] %}
 
         {# Section select + language pills — avoids nested Bootstrap tab footguns. #}

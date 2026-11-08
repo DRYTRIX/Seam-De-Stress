@@ -72,22 +72,38 @@ from app.utils.uploads import (
 bp = Blueprint("orders", __name__, url_prefix="/orders")
 
 
+def _get_active_order(order_id):
+    """Load an order or 404 when soft-deleted (deleted_at set)."""
+    order = db.get_or_404(Order, order_id)
+    if order.deleted_at is not None:
+        abort(404)
+    return order
+
+
 def _populate_staff_choices(form):
+    from flask_babel import gettext as _g
+
     staff = User.query.filter(User.is_active_flag.is_(True)).order_by(User.full_name).all()
-    form.assigned_staff_id.choices = [("", "— Unassigned —")] + [
+    form.assigned_staff_id.choices = [("", _g("— Unassigned —"))] + [
         (u.id, u.full_name) for u in staff
     ]
 
 
 def _populate_client_choices(form, preselected_id=None):
+    from flask_babel import gettext as _g
+
     clients = Client.query.filter_by(is_active=True).order_by(Client.name).all()
-    form.client_id.choices = [(c.id, f"{c.name} — {c.phone}" if c.phone else c.name) for c in clients]
+    form.client_id.choices = [("", _g("— Search or create below —"))] + [
+        (c.id, f"{c.name} — {c.phone}" if c.phone else c.name) for c in clients
+    ]
     if preselected_id is not None and request.method == "GET":
         form.client_id.data = preselected_id
 
 
 def _populate_catalog_choices(form):
     """Active catalog items, grouped by category and ordered most-used first within it."""
+    from flask_babel import gettext as _g
+
     usage_counts = dict(
         db.session.query(OrderLine.catalog_item_id, func.count(OrderLine.id))
         .group_by(OrderLine.catalog_item_id)
@@ -95,12 +111,16 @@ def _populate_catalog_choices(form):
     )
     items = ServiceCatalogItem.query.filter_by(active=True).all()
     items.sort(key=lambda i: (i.category, -usage_counts.get(i.id, 0), i.name))
-    form.catalog_item_id.choices = [("", "— Custom line —")] + [(item.id, item.name) for item in items]
+    form.catalog_item_id.choices = [("", _g("— Custom line —"))] + [
+        (item.id, item.name) for item in items
+    ]
     return items
 
 
 def _populate_inventory_choices(form):
     """Active inventory items, grouped by category and ordered most-used first within it."""
+    from flask_babel import gettext as _g
+
     from app.services.inventory import available_quantity
 
     usage_counts = dict(
@@ -113,7 +133,7 @@ def _populate_inventory_choices(form):
     # Annotate for templates that show available stock next to the name.
     for item in items:
         item._available_qty = available_quantity(item)
-    form.inventory_item_id.choices = [("", "— Custom line —")] + [
+    form.inventory_item_id.choices = [("", _g("— Custom line —"))] + [
         (item.id, f"{item.name} ({item._available_qty} avail)") for item in items
     ]
     return items
@@ -128,7 +148,7 @@ def _parse_order_code(q):
 
 
 def _get_order_garment(order_id, garment_id):
-    order = db.get_or_404(Order, order_id)
+    order = _get_active_order(order_id)
     garment = db.get_or_404(Garment, garment_id)
     if garment.order_id != order.id:
         abort(404)
@@ -161,11 +181,42 @@ def create():
 
     settings = Settings.get_solo()
     if form.validate_on_submit():
+        from app.blueprints.clients.routes import _find_duplicates
+        from app.constants import APPROVAL_STATUS_PENDING
+        from app.services.payments import record_order_payment
+
+        client_id = form.client_id.data
+        if not client_id:
+            name = (form.new_client_name.data or "").strip()
+            phone = (form.new_client_phone.data or "").strip() or None
+            email = (form.new_client_email.data or "").strip() or None
+            duplicates = _find_duplicates(phone, email)
+            client = Client(
+                name=name,
+                phone=phone,
+                email=email,
+                preferred_language=form.new_client_language.data or "nl",
+                consent_notifications=bool(form.new_client_consent.data),
+            )
+            db.session.add(client)
+            db.session.flush()
+            client_id = client.id
+            if duplicates:
+                flash(
+                    _(
+                        "Possible duplicate clients found — review %(name)s after intake.",
+                        name=name,
+                    ),
+                    "warning",
+                )
+
         order = Order(
-            client_id=form.client_id.data,
+            client_id=client_id,
             promised_date=form.promised_date.data,
             scheduled_date=form.scheduled_date.data,
             express=form.express.data,
+            approval_required=bool(form.approval_required.data),
+            approval_status=APPROVAL_STATUS_PENDING if form.approval_required.data else None,
             internal_notes=form.internal_notes.data,
         )
         if order.promised_date is None and order.scheduled_date is None:
@@ -177,6 +228,15 @@ def create():
         db.session.add(
             OrderStatusLog(order_id=order.id, user_id=current_user.id, from_status=None, to_status=order.status)
         )
+        if form.deposit_amount.data and form.deposit_amount.data > 0:
+            record_order_payment(
+                order,
+                form.deposit_amount.data,
+                method=form.deposit_method.data or "cash",
+                user=current_user,
+                is_deposit=True,
+                note=_("Deposit at intake"),
+            )
         db.session.commit()
         flash(_("Order %(code)s created — add garments below.", code=order.code), "success")
         return redirect(url_for("orders.view", order_id=order.id))
@@ -228,6 +288,7 @@ def view(order_id):
             selectinload(Order.garments).selectinload(Garment.photos),
             selectinload(Order.notifications),
             selectinload(Order.online_payments),
+            selectinload(Order.payments),
         )
         .filter_by(id=order_id)
         .first_or_404()
@@ -262,26 +323,34 @@ def view(order_id):
 @bp.route("/<int:order_id>/totals")
 @login_required
 def totals_partial(order_id):
-    order = db.get_or_404(Order, order_id)
-    if order.deleted_at is not None:
-        abort(404)
+    order = _get_active_order(order_id)
     return render_template("orders/_totals.html", order=order)
 
 
 @bp.route("/<int:order_id>/edit", methods=["GET", "POST"])
 @login_required
 def edit(order_id):
-    order = db.get_or_404(Order, order_id)
+    order = _get_active_order(order_id)
     form = OrderEditForm(obj=order)
     _populate_staff_choices(form)
     if form.validate_on_submit():
         order.promised_date = form.promised_date.data
         order.scheduled_date = form.scheduled_date.data
+        from app.constants import APPROVAL_STATUS_PENDING
+
         order.assigned_staff_id = form.assigned_staff_id.data
         order.discount_rate = form.discount_rate.data
         order.discount_fixed = form.discount_fixed.data
         order.express = form.express.data
         order.internal_notes = form.internal_notes.data
+        was_required = order.approval_required
+        order.approval_required = bool(form.approval_required.data)
+        if order.approval_required and not was_required and not order.approval_status:
+            order.approval_status = APPROVAL_STATUS_PENDING
+        if not order.approval_required:
+            order.approval_status = None
+            order.approval_responded_at = None
+            order.approval_note = None
         order.sync_payment_status()
         db.session.commit()
         flash(_("Order %(code)s updated.", code=order.code), "success")
@@ -296,13 +365,20 @@ def edit(order_id):
 @bp.route("/<int:order_id>/status", methods=["POST"])
 @login_required
 def update_status(order_id):
-    order = db.get_or_404(Order, order_id)
-    if order.deleted_at is not None:
-        abort(404)
+    order = _get_active_order(order_id)
     new_status = request.form.get("status")
     if new_status not in dict(ORDER_STATUSES):
         abort(400)
     previous = order.status
+    if (
+        new_status == "in_progress"
+        and order.approval_required
+        and order.approval_status in ("pending", "declined", None)
+    ):
+        flash(
+            _("Client approval is still %(status)s — continuing anyway.", status=order.approval_status or "pending"),
+            "warning",
+        )
     ok, detail = change_order_status(order, new_status, current_user)
     if not ok:
         flash(_("That status change is not allowed."), "warning")
@@ -319,12 +395,88 @@ def update_status(order_id):
     return redirect(url_for("orders.view", order_id=order.id))
 
 
+@bp.route("/<int:order_id>/pickup", methods=["POST"])
+@login_required
+def pickup_and_pay(order_id):
+    """Record (optional) payment and mark the order picked up in one step."""
+    from decimal import Decimal, InvalidOperation
+
+    from app.constants import PAYMENT_METHOD_OTHER, PAYMENT_METHODS
+    from app.services.payments import record_order_payment
+
+    order = _get_active_order(order_id)
+    if order.status != "ready":
+        flash(_("Only ready orders can be picked up this way."), "warning")
+        return redirect(url_for("orders.view", order_id=order.id))
+
+    method = request.form.get("payment_method", PAYMENT_METHOD_OTHER).strip()
+    if method not in dict(PAYMENT_METHODS):
+        method = PAYMENT_METHOD_OTHER
+    raw = request.form.get("payment_amount", "").strip()
+    try:
+        amount = Decimal(raw) if raw else order.balance_due
+    except (InvalidOperation, ValueError):
+        flash(_("Invalid payment amount."), "danger")
+        return redirect(url_for("orders.view", order_id=order.id))
+
+    if amount and amount > 0:
+        record_order_payment(order, amount, method=method, user=current_user)
+
+    ok, detail = change_order_status(order, ORDER_STATUS_PICKED_UP, current_user)
+    if not ok:
+        flash(_("Could not mark as picked up."), "warning")
+        return redirect(url_for("orders.view", order_id=order.id))
+
+    flash(
+        _(
+            "Order %(code)s picked up — balance %(balance)s.",
+            code=order.code,
+            balance=str(order.balance_due),
+        ),
+        "success",
+    )
+    return redirect(url_for("orders.view", order_id=order.id))
+
+
+@bp.route("/<int:order_id>/payments/<int:payment_id>/delete", methods=["POST"])
+@roles_required(ROLE_ADMIN)
+def delete_payment(order_id, payment_id):
+    from app.models.order import OrderPayment
+    from app.services.payments import remove_order_payment
+
+    order = _get_active_order(order_id)
+    payment = db.get_or_404(OrderPayment, payment_id)
+    if payment.order_id != order.id:
+        abort(404)
+    remove_order_payment(payment)
+    db.session.commit()
+    flash(_("Payment removed."), "success")
+    return redirect(url_for("orders.view", order_id=order.id))
+
+
+@bp.route("/<int:order_id>/send-confirmation", methods=["POST"])
+@login_required
+def send_intake_confirmation(order_id):
+    from app.services.notifications import notify_order
+
+    order = _get_active_order(order_id)
+    channel = request.form.get("channel", "email")
+    log = notify_order(order, "intake_confirmation", channel=channel)
+    db.session.commit()
+    if log.status == "sent":
+        flash(_("Order confirmation sent."), "success")
+    else:
+        flash(
+            _("Order confirmation failed: %(error)s", error=log.error_message or log.status),
+            "warning",
+        )
+    return redirect(url_for("orders.view", order_id=order.id))
+
+
 @bp.route("/<int:order_id>/delete", methods=["POST"])
 @roles_required(ROLE_ADMIN)
 def delete_order(order_id):
-    order = db.get_or_404(Order, order_id)
-    if order.deleted_at is not None:
-        abort(404)
+    order = _get_active_order(order_id)
     if order.status != ORDER_STATUS_CANCELLED or order.invoice_id is not None:
         flash(_("Only cancelled, uninvoiced orders can be deleted."), "warning")
         return redirect(url_for("orders.view", order_id=order.id))
@@ -341,7 +493,7 @@ def reschedule(order_id):
     """Drag-and-drop target from the Planning calendar — a JSON endpoint,
     unlike every other mutating route in this app, since the calendar reloads
     the page itself on success rather than following a redirect."""
-    order = db.get_or_404(Order, order_id)
+    order = _get_active_order(order_id)
     if order.status in (ORDER_STATUS_CANCELLED, ORDER_STATUS_PICKED_UP):
         return jsonify(error=_("This order can no longer be rescheduled.")), 400
 
@@ -360,40 +512,61 @@ def reschedule(order_id):
 @login_required
 def update_payment_status(order_id):
     """Record a payment amount (preferred) or set absolute amount_paid."""
-    order = db.get_or_404(Order, order_id)
-    if order.deleted_at is not None:
-        abort(404)
+    order = _get_active_order(order_id)
     from decimal import Decimal, InvalidOperation
+
+    from app.constants import PAYMENT_METHOD_OTHER, PAYMENT_METHODS
+    from app.services.payments import record_order_payment, set_absolute_amount_paid
 
     raw_amount = request.form.get("amount_paid", "").strip()
     raw_add = request.form.get("payment_amount", "").strip()
+    method = request.form.get("payment_method", PAYMENT_METHOD_OTHER).strip()
+    if method not in dict(PAYMENT_METHODS):
+        method = PAYMENT_METHOD_OTHER
     try:
         if raw_add:
-            order.record_payment(Decimal(raw_add))
+            record_order_payment(
+                order, Decimal(raw_add), method=method, user=current_user
+            )
         elif raw_amount:
-            order.amount_paid = Decimal(raw_amount)
-            order.sync_payment_status()
+            set_absolute_amount_paid(
+                order, Decimal(raw_amount), user=current_user, method=method
+            )
         else:
             # Legacy select still accepted for older templates/tests.
             new_status = request.form.get("payment_status")
             if new_status not in dict(PAYMENT_STATUSES):
                 abort(400)
             if new_status == "paid":
-                order.amount_paid = order.total
+                set_absolute_amount_paid(
+                    order, order.total, user=current_user, method=method
+                )
             elif new_status == "unpaid":
-                order.amount_paid = Decimal("0.00")
-            order.payment_status = new_status
-            if new_status == "partially_paid" and order.amount_paid <= 0 and order.total > 0:
-                order.amount_paid = (order.total / 2).quantize(Decimal("0.01"))
-            order.sync_payment_status()
+                set_absolute_amount_paid(
+                    order, Decimal("0.00"), user=current_user, method=method
+                )
+            elif new_status == "partially_paid" and order.amount_paid <= 0 and order.total > 0:
+                set_absolute_amount_paid(
+                    order,
+                    (order.total / 2).quantize(Decimal("0.01")),
+                    user=current_user,
+                    method=method,
+                )
+            else:
+                order.payment_status = new_status
+                order.sync_payment_status()
     except (InvalidOperation, ValueError):
         flash(_("Invalid payment amount."), "danger")
         return redirect(url_for("orders.view", order_id=order.id))
 
     db.session.commit()
     flash(
-        _("Payment updated — %(status)s (balance %(balance)s).", status=dict(PAYMENT_STATUSES)[order.payment_status], balance=str(order.balance_due)),
-        "info",
+        _(
+            "Payment updated — %(status)s (balance %(balance)s).",
+            status=dict(PAYMENT_STATUSES)[order.payment_status],
+            balance=str(order.balance_due),
+        ),
+        "success",
     )
     return redirect(url_for("orders.view", order_id=order.id))
 
@@ -401,7 +574,7 @@ def update_payment_status(order_id):
 @bp.route("/<int:order_id>/garments/new", methods=["GET", "POST"])
 @login_required
 def create_garment(order_id):
-    order = db.get_or_404(Order, order_id)
+    order = _get_active_order(order_id)
     form = GarmentForm()
     if form.validate_on_submit():
         garment = Garment(
@@ -536,7 +709,24 @@ def create_line(order_id, garment_id):
         db.session.commit()
         flash(_("Alteration added."), "success")
         if request.headers.get("HX-Request"):
-            return render_template("orders/_totals.html", order=order), 200, {"HX-Redirect": url_for("orders.view", order_id=order.id)}
+            line_form = OrderLineForm()
+            catalog_items = _populate_catalog_choices(line_form)
+            inventory_items = _populate_inventory_choices(line_form)
+            db.session.refresh(garment)
+            card = render_template(
+                "orders/_garment_card.html",
+                order=order,
+                garment=garment,
+                line_form=line_form,
+                catalog_items=catalog_items,
+                inventory_items=inventory_items,
+            )
+            totals = render_template("orders/_totals.html", order=order)
+            return (
+                card
+                + f'<div id="order-totals" hx-swap-oob="true">{totals}</div>',
+                200,
+            )
     else:
         for field_name, errors in form.errors.items():
             label = getattr(form, field_name).label.text
@@ -637,7 +827,7 @@ def garment_ticket(order_id, garment_id):
 @bp.route("/<int:order_id>/tickets")
 @login_required
 def order_tickets(order_id):
-    order = db.get_or_404(Order, order_id)
+    order = _get_active_order(order_id)
     qr = qr_data_uri(url_for("orders.view", order_id=order.id, _external=True))
     return render_template("orders/tickets_a4.html", order=order, qr_data_uri=qr)
 
@@ -645,7 +835,7 @@ def order_tickets(order_id):
 @bp.route("/<int:order_id>/receipt")
 @login_required
 def receipt(order_id):
-    order = db.get_or_404(Order, order_id)
+    order = _get_active_order(order_id)
     portal_qr = None
     if order.portal_active:
         portal_qr = qr_data_uri(url_for("portal.view", token=order.portal_token, _external=True))
@@ -659,7 +849,7 @@ def receipt(order_id):
 @bp.route("/<int:order_id>/portal/revoke", methods=["POST"])
 @login_required
 def revoke_portal(order_id):
-    order = db.get_or_404(Order, order_id)
+    order = _get_active_order(order_id)
     order.portal_revoked = True
     db.session.commit()
     flash(_("Client portal link revoked."), "info")
@@ -669,7 +859,7 @@ def revoke_portal(order_id):
 @bp.route("/<int:order_id>/portal/regenerate", methods=["POST"])
 @login_required
 def regenerate_portal(order_id):
-    order = db.get_or_404(Order, order_id)
+    order = _get_active_order(order_id)
     order.portal_token = generate_portal_token()
     order.portal_revoked = False
     db.session.commit()
@@ -680,7 +870,7 @@ def regenerate_portal(order_id):
 @bp.route("/<int:order_id>/notify", methods=["POST"])
 @login_required
 def notify_client(order_id):
-    order = db.get_or_404(Order, order_id)
+    order = _get_active_order(order_id)
     client = order.client
     channel = request.form.get("channel", "email")
     if channel not in CHANNELS:
@@ -724,9 +914,7 @@ def notify_client(order_id):
 def resend_notification_log(order_id, log_id):
     from app.models.order import NotificationLog
 
-    order = db.get_or_404(Order, order_id)
-    if order.deleted_at is not None:
-        abort(404)
+    order = _get_active_order(order_id)
     log = db.get_or_404(NotificationLog, log_id)
     if log.order_id != order.id:
         abort(404)
@@ -749,9 +937,7 @@ def resend_notification_log(order_id, log_id):
 @bp.route("/<int:order_id>/messages", methods=["GET", "POST"])
 @login_required
 def messages(order_id):
-    order = db.get_or_404(Order, order_id)
-    if order.deleted_at is not None:
-        abort(404)
+    order = _get_active_order(order_id)
     form = StaffPortalMessageForm()
     if form.validate_on_submit():
         db.session.add(
@@ -779,10 +965,16 @@ def messages(order_id):
                 flash(_("Could not email the client: %(error)s", error=str(exc)), "warning")
         return redirect(url_for("orders.messages", order_id=order.id))
 
+    return render_template("orders/messages.html", order=order, form=form, messages=order.portal_messages)
+
+
+@bp.route("/<int:order_id>/messages/mark-read", methods=["POST"])
+@login_required
+def mark_messages_read(order_id):
+    order = _get_active_order(order_id)
     now = datetime.now(timezone.utc)
     for msg in order.portal_messages:
         if msg.direction == PORTAL_MSG_CLIENT_TO_SHOP and msg.read_at is None:
             msg.read_at = now
     db.session.commit()
-
-    return render_template("orders/messages.html", order=order, form=form, messages=order.portal_messages)
+    return redirect(url_for("orders.messages", order_id=order.id))

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="{{ get_locale() }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ _('Price list') }} - {{ settings.company_name or app_name }}</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            margin: 0;
+            padding: 1.5rem;
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+        .print-actions { text-align: center; margin-bottom: 1rem; }
+        .price-list {
+            max-width: 720px;
+            margin: 0 auto;
+            background: #fff;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 24px;
+        }
+        .price-list h1 { font-size: 1.25rem; margin: 0 0 4px; }
+        .meta { font-size: 0.85rem; color: #475569; margin: 2px 0; }
+        hr { border: none; border-top: 1px solid #e2e8f0; margin: 14px 0; }
+        h2 {
+            font-size: 0.95rem;
+            margin: 1rem 0 0.4rem;
+            color: #334155;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th, td { padding: 0.35rem 0.25rem; border-bottom: 1px solid #f1f5f9; }
+        th { text-align: left; font-size: 0.75rem; color: #64748b; font-weight: 600; }
+        td.price { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .desc { font-size: 0.8rem; color: #64748b; }
+        @media print {
+            body { background: #fff; padding: 0; }
+            .print-actions { display: none; }
+            .price-list { border: none; max-width: none; padding: 0; }
+            @page { size: A4; margin: 12mm; }
+        }
+    </style>
+</head>
+<body>
+    <div class="print-actions">
+        <button onclick="window.print()">{{ _('Print price list') }}</button>
+    </div>
+    <div class="price-list">
+        <h1>{{ settings.company_name or app_name }}</h1>
+        {% if settings.company_address %}<div class="meta">{{ settings.company_address }}</div>{% endif %}
+        {% if settings.company_phone %}<div class="meta">{{ settings.company_phone }}</div>{% endif %}
+        {% if settings.opening_hours %}<div class="meta">{{ settings.opening_hours }}</div>{% endif %}
+        <div class="meta">{{ _('Price list') }} · {{ _('Prices include VAT') }}</div>
+        <hr>
+        {% for category, cat_items in items|groupby('category') %}
+        <h2>{{ category_label(category) }}</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>{{ _('Service') }}</th>
+                    <th class="price">{{ _('Price incl. VAT') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in cat_items %}
+                <tr>
+                    <td>
+                        {{ item.name }}
+                        {% if item.description %}<div class="desc">{{ item.description }}</div>{% endif %}
+                    </td>
+                    <td class="price">
+                        {{ currency_symbol }}{{ "%.2f"|format(item.default_price * (1 + item.default_vat_rate / 100)) }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="meta">{{ _('No active catalog items.') }}</p>
+        {% endfor %}
+    </div>
+</body>
+</html>

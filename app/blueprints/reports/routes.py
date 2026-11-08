@@ -14,6 +14,7 @@ from app.models.invoice import Invoice
 from app.models.order import Order, OrderLine, OrderStatusLog
 from app.models.user import User
 from app.utils.decorators import roles_required
+from app.utils.security_text import csv_safe
 
 bp = Blueprint("reports", __name__, url_prefix="/reports")
 
@@ -22,7 +23,8 @@ def _csv_response(filename, header, rows):
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(header)
-    writer.writerows(rows)
+    for row in rows:
+        writer.writerow([csv_safe(cell) for cell in row])
     return Response(
         buf.getvalue(),
         mimetype="text/csv",
@@ -47,8 +49,11 @@ def hub():
 @roles_required(ROLE_ADMIN)
 def turnaround():
     """Average days from intake to picked_up, grouped by week."""
+    from sqlalchemy.orm import selectinload
+
     logs = (
-        OrderStatusLog.query.filter_by(to_status="picked_up")
+        OrderStatusLog.query.options(selectinload(OrderStatusLog.order))
+        .filter_by(to_status="picked_up")
         .order_by(OrderStatusLog.created_at)
         .all()
     )
@@ -160,13 +165,19 @@ def _aging_bucket(days):
 @roles_required(ROLE_ADMIN)
 def unpaid_aging():
     today = date.today()
+    from sqlalchemy.orm import selectinload
+
     order_buckets = defaultdict(list)
-    for order in Order.query.filter(
-        Order.status.in_(ACTIVE_ORDER_STATUSES),
-        Order.deleted_at.is_(None),
-        Order.payment_status != "paid",
-        Order.promised_date.isnot(None),
-    ).all():
+    for order in (
+        Order.query.options(selectinload(Order.client))
+        .filter(
+            Order.status.in_(ACTIVE_ORDER_STATUSES),
+            Order.deleted_at.is_(None),
+            Order.payment_status != "paid",
+            Order.promised_date.isnot(None),
+        )
+        .all()
+    ):
         days = (today - order.promised_date).days
         if days < 0:
             continue

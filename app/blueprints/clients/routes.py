@@ -57,6 +57,23 @@ def list_clients():
     )
 
 
+@bp.route("/lookup")
+@login_required
+def lookup():
+    """HTMX/search partial for the new-order client picker."""
+    q = request.args.get("q", "").strip()
+    query = Client.query.filter(
+        Client.is_active.is_(True), Client.anonymized_at.is_(None)
+    )
+    if q:
+        like = f"%{q}%"
+        query = query.filter(
+            db.or_(Client.name.ilike(like), Client.phone.ilike(like), Client.email.ilike(like))
+        )
+    clients = query.order_by(Client.name).limit(20).all()
+    return render_template("clients/_lookup_results.html", clients=clients, q=q)
+
+
 @bp.route("/new", methods=["GET", "POST"])
 @login_required
 def create():

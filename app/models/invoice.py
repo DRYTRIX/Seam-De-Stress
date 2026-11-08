@@ -92,13 +92,18 @@ class Invoice(TimestampMixin, db.Model):
     def is_editable(self):
         return self.status == "draft"
 
-    def record_payment(self, amount):
+    def record_payment(self, amount, user=None):
+        from app.constants import PAYMENT_METHOD_OTHER
+        from app.services.payments import set_absolute_amount_paid
+
         self.amount_paid = (self.amount_paid or Decimal("0.00")) + Decimal(str(amount))
         if self.is_paid:
             self.status = "paid"
             for order in self.orders:
-                order.amount_paid = order.total
-                order.sync_payment_status()
+                if order.amount_paid < order.total:
+                    set_absolute_amount_paid(
+                        order, order.total, user=user, method=PAYMENT_METHOD_OTHER
+                    )
 
     def __repr__(self):
         return f"<Invoice {self.invoice_number}>"

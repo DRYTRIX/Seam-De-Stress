@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-08 12:56+0100\n"
+"POT-Creation-Date: 2026-11-08 13:33+0100\n"
 "PO-Revision-Date: 2026-08-16 07:46+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: nl\n"
@@ -47,9 +47,11 @@ msgid "Curtains & Home Textiles"
 msgstr "Gordijnen & huistextiel"
 
 #: app/__init__.py:232 app/__init__.py:241 app/__init__.py:286
-#: app/__init__.py:315
+#: app/__init__.py:315 app/__init__.py:342
+#: app/templates/main/_order_row.html:27 app/templates/orders/view.html:116
+#: app/templates/orders/view.html:153 app/templates/orders/view.html:535
 msgid "Other"
-msgstr "Overige"
+msgstr "Andere"
 
 #: app/__init__.py:237
 msgid "Trousers"
@@ -72,13 +74,13 @@ msgstr "Gordijn"
 msgid "Received"
 msgstr "Ontvangen"
 
-#: app/__init__.py:247 app/templates/main/dashboard.html:28
+#: app/__init__.py:247 app/templates/main/dashboard.html:101
 msgid "In progress"
 msgstr "In behandeling"
 
-#: app/__init__.py:248
+#: app/__init__.py:248 app/templates/main/dashboard.html:139
 msgid "Ready for pickup"
-msgstr "Klaar om af te halen"
+msgstr "Klaar om op te halen"
 
 #: app/__init__.py:249
 msgid "Picked up"
@@ -97,7 +99,7 @@ msgid "Partially paid"
 msgstr "Deels betaald"
 
 #: app/__init__.py:260 app/__init__.py:270 app/templates/invoices/list.html:24
-#: app/templates/invoices/view.html:60 app/templates/orders/view.html:90
+#: app/templates/invoices/view.html:60 app/templates/orders/view.html:141
 msgid "Paid"
 msgstr "Betaald"
 
@@ -109,8 +111,8 @@ msgstr "Concept"
 msgid "Sent"
 msgstr "Verzonden"
 
-#: app/__init__.py:271 app/templates/main/dashboard.html:37
-#: app/templates/main/dashboard.html:58 app/templates/orders/list.html:52
+#: app/__init__.py:271 app/templates/main/dashboard.html:110
+#: app/templates/main/dashboard.html:131 app/templates/orders/list.html:58
 #: app/templates/orders/view.html:11
 msgid "Overdue"
 msgstr "Te laat"
@@ -196,26 +198,96 @@ msgstr "Inname"
 msgid "Ordered"
 msgstr "Besteld"
 
+#: app/__init__.py:331 app/blueprints/users/forms.py:9
+#: app/templates/auth/account.html:12
+msgid "Admin"
+msgstr "Beheerder"
+
+#: app/__init__.py:332 app/blueprints/appointments/forms.py:18
+#: app/blueprints/users/forms.py:10 app/templates/auth/account.html:12
+#: app/templates/planning/view.html:16 app/templates/reports/hub.html:31
+#: app/templates/reports/staff_productivity.html:19
+msgid "Staff"
+msgstr "Medewerker"
+
+#: app/__init__.py:337 app/templates/main/_order_row.html:23
+#: app/templates/orders/view.html:112 app/templates/orders/view.html:149
+#: app/templates/orders/view.html:531
+msgid "Cash"
+msgstr "Contant"
+
+#: app/__init__.py:338
+msgid "Card / Bancontact"
+msgstr "Kaart / Bancontact"
+
+#: app/__init__.py:339
+#, fuzzy
+msgid "Bank transfer"
+msgstr "Overschrijving"
+
+#: app/__init__.py:340 app/templates/main/_order_row.html:26
+#: app/templates/orders/view.html:115 app/templates/orders/view.html:152
+#: app/templates/orders/view.html:534
+#, fuzzy
+msgid "Payconiq"
+msgstr "Payconiq"
+
+#: app/__init__.py:341
+#, fuzzy
+msgid "Online"
+msgstr "Online"
+
+#: app/__init__.py:347
+#, fuzzy
+msgid "Pending approval"
+msgstr "Wacht op goedkeuring"
+
+#: app/__init__.py:348
+#, fuzzy
+msgid "Approved"
+msgstr "Goedgekeurd"
+
+#: app/__init__.py:349
+#, fuzzy
+msgid "Declined"
+msgstr "Afgewezen"
+
+#: app/__init__.py:387
+#, python-format
+msgid "Your trial ends in %(days)s day(s)."
+msgstr "Je proefperiode eindigt over %(days)s dag(en)."
+
+#: app/__init__.py:395
+msgid "Payment is past due. Update billing to keep your shop unlocked."
+msgstr "Betaling is achterstallig. Werk facturatie bij om je atelier open te houden."
+
+#: app/__init__.py:400
+#, fuzzy
+msgid "Update available."
+msgstr "Update beschikbaar."
+
+#: app/__init__.py:401
+#, fuzzy
+msgid "Copied"
+msgstr "Gekopieerd"
+
+#: app/__init__.py:402
+msgid "Could not reschedule this order."
+msgstr "Kon deze bestelling niet herplannen."
+
 #: app/blueprints/appointments/forms.py:16 app/blueprints/orders/forms.py:32
 #: app/templates/invoices/form.html:12 app/templates/invoices/list.html:63
-#: app/templates/orders/list.html:34 app/templates/orders/messages.html:19
+#: app/templates/orders/list.html:40 app/templates/orders/messages.html:19
 msgid "Client"
 msgstr "Klant"
 
 #: app/blueprints/appointments/forms.py:17 app/templates/clients/view.html:110
 #: app/templates/inventory/view.html:145 app/templates/invoices/form.html:39
-#: app/templates/orders/list.html:33 app/templates/portal/order.html:18
+#: app/templates/orders/list.html:39 app/templates/portal/order.html:58
 msgid "Order"
 msgstr "Bestelling"
 
-#: app/blueprints/appointments/forms.py:18 app/blueprints/users/forms.py:10
-#: app/templates/auth/account.html:12 app/templates/planning/view.html:16
-#: app/templates/reports/hub.html:31
-#: app/templates/reports/staff_productivity.html:19
-msgid "Staff"
-msgstr "Medewerker"
-
-#: app/blueprints/appointments/forms.py:19 app/blueprints/settings/forms.py:213
+#: app/blueprints/appointments/forms.py:19 app/blueprints/settings/forms.py:286
 #: app/templates/inventory/view.html:142
 #: app/templates/settings/closed_dates.html:18
 #: app/templates/suppliers/po_list.html:31 app/templates/suppliers/view.html:53
@@ -230,12 +302,12 @@ msgstr "Starttijd"
 msgid "Duration (minutes)"
 msgstr "Duur (minuten)"
 
-#: app/blueprints/appointments/forms.py:27 app/blueprints/orders/forms.py:58
+#: app/blueprints/appointments/forms.py:27 app/blueprints/orders/forms.py:90
 msgid "Type"
 msgstr "Type"
 
 #: app/blueprints/appointments/forms.py:31 app/blueprints/clients/forms.py:16
-#: app/blueprints/invoices/forms.py:9 app/blueprints/orders/forms.py:97
+#: app/blueprints/invoices/forms.py:9 app/blueprints/orders/forms.py:129
 #: app/blueprints/suppliers/forms.py:26 app/blueprints/suppliers/forms.py:55
 #: app/templates/clients/view.html:91 app/templates/suppliers/po_view.html:43
 #: app/templates/suppliers/view.html:40
@@ -258,53 +330,53 @@ msgstr "Afspraak bevestigd."
 msgid "Appointment cancelled."
 msgstr "Afspraak geannuleerd."
 
-#: app/blueprints/auth/forms.py:10 app/blueprints/users/forms.py:15
-#: app/templates/users/list.html:39
-msgid "Username"
-msgstr "Gebruikersnaam"
+#: app/blueprints/auth/forms.py:11
+#, fuzzy
+msgid "Username or email"
+msgstr "Gebruikersnaam of e-mail"
 
-#: app/blueprints/auth/forms.py:11 app/blueprints/users/forms.py:20
-#: app/saas/blueprints/marketing.py:81 app/saas/blueprints/operator.py:31
+#: app/blueprints/auth/forms.py:13 app/blueprints/users/forms.py:20
+#: app/saas/blueprints/marketing.py:81 app/saas/blueprints/operator.py:33
 msgid "Password"
 msgstr "Wachtwoord"
 
-#: app/blueprints/auth/forms.py:12
+#: app/blueprints/auth/forms.py:14
 msgid "Remember me"
 msgstr "Onthoud mij"
 
-#: app/blueprints/auth/forms.py:16 app/blueprints/users/forms.py:16
+#: app/blueprints/auth/forms.py:18 app/blueprints/users/forms.py:16
 #: app/blueprints/users/forms.py:27 app/templates/users/list.html:40
 msgid "Full name"
 msgstr "Volledige naam"
 
-#: app/blueprints/auth/forms.py:17 app/blueprints/users/forms.py:19
+#: app/blueprints/auth/forms.py:19 app/blueprints/users/forms.py:19
 #: app/blueprints/users/forms.py:30 app/saas/blueprints/marketing.py:87
 #: app/templates/clients/list.html:44 app/templates/clients/view.html:60
 #: app/templates/saas/partials/nav.html:20
 msgid "Language"
 msgstr "Taal"
 
-#: app/blueprints/auth/forms.py:18 app/blueprints/auth/forms.py:26
+#: app/blueprints/auth/forms.py:20 app/blueprints/auth/forms.py:28
 #: app/blueprints/users/forms.py:35
 msgid "New password"
 msgstr "Nieuw wachtwoord"
 
-#: app/blueprints/auth/forms.py:22 app/blueprints/clients/forms.py:12
-#: app/blueprints/settings/forms.py:93 app/blueprints/settings/forms.py:102
-#: app/blueprints/suppliers/forms.py:24 app/blueprints/users/forms.py:17
-#: app/blueprints/users/forms.py:28 app/saas/blueprints/operator.py:30
-#: app/templates/clients/list.html:43 app/templates/clients/view.html:56
-#: app/templates/orders/view.html:156 app/templates/suppliers/list.html:35
-#: app/templates/suppliers/view.html:36
+#: app/blueprints/auth/forms.py:24 app/blueprints/clients/forms.py:12
+#: app/blueprints/orders/forms.py:35 app/blueprints/settings/forms.py:93
+#: app/blueprints/settings/forms.py:119 app/blueprints/suppliers/forms.py:24
+#: app/blueprints/users/forms.py:17 app/blueprints/users/forms.py:28
+#: app/saas/blueprints/operator.py:32 app/templates/clients/list.html:43
+#: app/templates/clients/view.html:56 app/templates/orders/view.html:255
+#: app/templates/suppliers/list.html:35 app/templates/suppliers/view.html:36
 msgid "Email"
 msgstr "E-mail"
 
-#: app/blueprints/auth/forms.py:28 app/blueprints/users/forms.py:22
+#: app/blueprints/auth/forms.py:30 app/blueprints/users/forms.py:22
 #: app/blueprints/users/forms.py:37 app/saas/blueprints/marketing.py:83
 msgid "Confirm password"
 msgstr "Bevestig wachtwoord"
 
-#: app/blueprints/auth/forms.py:28 app/blueprints/users/forms.py:22
+#: app/blueprints/auth/forms.py:30 app/blueprints/users/forms.py:22
 #: app/blueprints/users/forms.py:37
 msgid "Passwords must match."
 msgstr "Wachtwoorden moeten overeenkomen."
@@ -313,44 +385,44 @@ msgstr "Wachtwoorden moeten overeenkomen."
 msgid "Authentication code"
 msgstr "Authenticatiecode"
 
-#: app/blueprints/auth/routes.py:71
+#: app/blueprints/auth/routes.py:74
 msgid "Invalid username or password."
 msgstr "Ongeldige gebruikersnaam of wachtwoord."
 
-#: app/blueprints/auth/routes.py:130
+#: app/blueprints/auth/routes.py:133
 msgid "Invalid authentication code."
 msgstr "Ongeldige authenticatiecode."
 
-#: app/blueprints/auth/routes.py:149
+#: app/blueprints/auth/routes.py:152
 msgid "Two-factor authentication is already enabled."
 msgstr "Tweefactorauthenticatie is al ingeschakeld."
 
-#: app/blueprints/auth/routes.py:169
+#: app/blueprints/auth/routes.py:172
 msgid "Two-factor authentication enabled."
 msgstr "Tweefactorauthenticatie ingeschakeld."
 
-#: app/blueprints/auth/routes.py:171
+#: app/blueprints/auth/routes.py:174
 msgid "Invalid authentication code. Try again."
 msgstr "Ongeldige authenticatiecode. Probeer opnieuw."
 
-#: app/blueprints/auth/routes.py:185
+#: app/blueprints/auth/routes.py:188
 msgid "Two-factor authentication disabled."
 msgstr "Tweefactorauthenticatie uitgeschakeld."
 
-#: app/blueprints/auth/routes.py:187
+#: app/blueprints/auth/routes.py:190
 msgid "Could not disable two-factor authentication."
 msgstr "Kon tweefactorauthenticatie niet uitschakelen."
 
-#: app/blueprints/auth/routes.py:195
+#: app/blueprints/auth/routes.py:198
 msgid "You have been logged out."
 msgstr "U bent afgemeld."
 
-#: app/blueprints/auth/routes.py:214
+#: app/blueprints/auth/routes.py:217
 #, python-format
 msgid "Reset your %(app_name)s password"
 msgstr "Uw %(app_name)s-wachtwoord opnieuw instellen"
 
-#: app/blueprints/auth/routes.py:216
+#: app/blueprints/auth/routes.py:219
 #, python-format
 msgid ""
 "Hi %(name)s,\n"
@@ -371,41 +443,41 @@ msgstr ""
 "\n"
 "Als u dit niet heeft aangevraagd, kunt u deze e-mail negeren."
 
-#: app/blueprints/auth/routes.py:230
+#: app/blueprints/auth/routes.py:233
 msgid "If that email address has an account, a reset link has been sent."
 msgstr ""
 "Als dit e-mailadres een account heeft, is er een link verstuurd om het "
 "wachtwoord opnieuw in te stellen."
 
-#: app/blueprints/auth/routes.py:250
+#: app/blueprints/auth/routes.py:253
 msgid "That reset link is invalid or has expired."
 msgstr "Deze link is ongeldig of verlopen."
 
-#: app/blueprints/auth/routes.py:259
+#: app/blueprints/auth/routes.py:262
 msgid "Your password has been reset. You can now sign in."
 msgstr "Uw wachtwoord is opnieuw ingesteld. U kunt nu aanmelden."
 
-#: app/blueprints/auth/routes.py:278
+#: app/blueprints/auth/routes.py:281
 msgid "Account updated."
 msgstr "Account bijgewerkt."
 
 #: app/blueprints/catalog/forms.py:17 app/blueprints/clients/forms.py:10
 #: app/blueprints/inventory/forms.py:17 app/blueprints/suppliers/forms.py:22
-#: app/templates/catalog/list.html:29 app/templates/clients/list.html:41
+#: app/templates/catalog/list.html:34 app/templates/clients/list.html:41
 #: app/templates/inventory/list.html:32 app/templates/suppliers/list.html:32
 msgid "Name"
 msgstr "Naam"
 
 #: app/blueprints/catalog/forms.py:19 app/blueprints/inventory/forms.py:20
-#: app/templates/catalog/list.html:30 app/templates/inventory/list.html:33
+#: app/templates/catalog/list.html:35 app/templates/inventory/list.html:33
 msgid "Category"
 msgstr "Categorie"
 
 #: app/blueprints/catalog/forms.py:23 app/blueprints/inventory/forms.py:24
-#: app/blueprints/invoices/forms.py:13 app/blueprints/orders/forms.py:64
-#: app/blueprints/orders/forms.py:83 app/templates/inventory/view.html:74
+#: app/blueprints/invoices/forms.py:13 app/blueprints/orders/forms.py:96
+#: app/blueprints/orders/forms.py:115 app/templates/inventory/view.html:74
 #: app/templates/invoices/pdf.html:65 app/templates/invoices/view.html:93
-#: app/templates/orders/view.html:392 app/templates/settings/api_keys.html:22
+#: app/templates/orders/view.html:491 app/templates/settings/api_keys.html:22
 #: app/templates/settings/api_keys.html:45
 msgid "Description"
 msgstr "Omschrijving"
@@ -415,7 +487,7 @@ msgid "Default price (EUR)"
 msgstr "Standaardprijs (EUR)"
 
 #: app/blueprints/catalog/forms.py:28 app/blueprints/inventory/forms.py:34
-#: app/blueprints/invoices/forms.py:21 app/blueprints/orders/forms.py:89
+#: app/blueprints/invoices/forms.py:21 app/blueprints/orders/forms.py:121
 #: app/blueprints/suppliers/forms.py:42
 msgid "VAT rate (%)"
 msgstr "BTW-tarief (%)"
@@ -427,38 +499,38 @@ msgstr "Geschatte minuten"
 
 #: app/blueprints/catalog/forms.py:33 app/blueprints/inventory/forms.py:61
 #: app/blueprints/suppliers/forms.py:27 app/blueprints/users/forms.py:31
-#: app/templates/catalog/list.html:51 app/templates/inventory/list.html:57
+#: app/templates/catalog/list.html:56 app/templates/inventory/list.html:57
 #: app/templates/saas/billing.html:6 app/templates/settings/api_keys.html:60
 #: app/templates/users/list.html:55
 msgid "Active"
 msgstr "Actief"
 
-#: app/blueprints/catalog/routes.py:36
+#: app/blueprints/catalog/routes.py:49
 #, python-format
 msgid "Catalog item “%(name)s” created."
 msgstr "Prijslijstitem “%(name)s” aangemaakt."
 
-#: app/blueprints/catalog/routes.py:49
+#: app/blueprints/catalog/routes.py:62
 #, python-format
 msgid "Catalog item “%(name)s” updated."
 msgstr "Prijslijstitem “%(name)s” bijgewerkt."
 
-#: app/blueprints/catalog/routes.py:61 app/blueprints/inventory/routes.py:88
+#: app/blueprints/catalog/routes.py:74 app/blueprints/inventory/routes.py:88
 #: app/blueprints/suppliers/routes.py:93 app/blueprints/users/routes.py:148
 #, python-format
 msgid "“%(name)s” is now active."
 msgstr "“%(name)s” is nu actief."
 
-#: app/blueprints/catalog/routes.py:63 app/blueprints/inventory/routes.py:90
+#: app/blueprints/catalog/routes.py:76 app/blueprints/inventory/routes.py:90
 #: app/blueprints/suppliers/routes.py:95
 #, python-format
 msgid "“%(name)s” is now inactive."
 msgstr "“%(name)s” is nu inactief."
 
-#: app/blueprints/clients/forms.py:11 app/blueprints/settings/forms.py:45
-#: app/blueprints/suppliers/forms.py:25 app/templates/clients/list.html:42
-#: app/templates/clients/view.html:54 app/templates/suppliers/list.html:34
-#: app/templates/suppliers/view.html:34
+#: app/blueprints/clients/forms.py:11 app/blueprints/orders/forms.py:34
+#: app/blueprints/settings/forms.py:45 app/blueprints/suppliers/forms.py:25
+#: app/templates/clients/list.html:42 app/templates/clients/view.html:54
+#: app/templates/suppliers/list.html:34 app/templates/suppliers/view.html:34
 msgid "Phone"
 msgstr "Telefoon"
 
@@ -504,61 +576,61 @@ msgstr "Deze klant behouden"
 msgid "Merge this duplicate into it"
 msgstr "Dit duplicaat hierin samenvoegen"
 
-#: app/blueprints/clients/routes.py:74
+#: app/blueprints/clients/routes.py:91
 #, python-format
 msgid "Client created. Possible duplicates already on file: %(names)s"
 msgstr "Klant aangemaakt. Mogelijke duplicaten al aanwezig: %(names)s"
 
-#: app/blueprints/clients/routes.py:80
+#: app/blueprints/clients/routes.py:97
 #, python-format
 msgid "Client “%(name)s” created."
 msgstr "Klant “%(name)s” aangemaakt."
 
-#: app/blueprints/clients/routes.py:96
+#: app/blueprints/clients/routes.py:113
 msgid "Pick two different clients to merge."
 msgstr "Kies twee verschillende klanten om samen te voegen."
 
-#: app/blueprints/clients/routes.py:102
+#: app/blueprints/clients/routes.py:119
 msgid "Cannot merge an anonymized client."
 msgstr "Een geanonimiseerde klant kan niet worden samengevoegd."
 
-#: app/blueprints/clients/routes.py:112
+#: app/blueprints/clients/routes.py:129
 #, python-format
 msgid "Merged “%(dup)s” into “%(primary)s”."
 msgstr "“%(dup)s” samengevoegd in “%(primary)s”."
 
-#: app/blueprints/clients/routes.py:140
+#: app/blueprints/clients/routes.py:157
 msgid "This client has been anonymized and can no longer be edited."
 msgstr "Deze klant is geanonimiseerd en kan niet meer worden bewerkt."
 
-#: app/blueprints/clients/routes.py:146
+#: app/blueprints/clients/routes.py:163
 #, python-format
 msgid "Client “%(name)s” updated."
 msgstr "Klant “%(name)s” bijgewerkt."
 
-#: app/blueprints/clients/routes.py:156
+#: app/blueprints/clients/routes.py:173
 msgid "Anonymized clients cannot be reactivated or deactivated."
 msgstr "Geanonimiseerde klanten kunnen niet worden ge(de)activeerd."
 
-#: app/blueprints/clients/routes.py:160
+#: app/blueprints/clients/routes.py:177
 #, python-format
 msgid "Client “%(name)s” deactivated."
 msgstr "Klant “%(name)s” gedeactiveerd."
 
-#: app/blueprints/clients/routes.py:169
+#: app/blueprints/clients/routes.py:186
 msgid "Anonymized clients cannot be reactivated."
 msgstr "Geanonimiseerde klanten kunnen niet opnieuw worden geactiveerd."
 
-#: app/blueprints/clients/routes.py:173
+#: app/blueprints/clients/routes.py:190
 #, python-format
 msgid "Client “%(name)s” reactivated."
 msgstr "Klant “%(name)s” opnieuw geactiveerd."
 
-#: app/blueprints/clients/routes.py:182
+#: app/blueprints/clients/routes.py:199
 msgid "This client is already anonymized."
 msgstr "Deze klant is al geanonimiseerd."
 
-#: app/blueprints/clients/routes.py:214
+#: app/blueprints/clients/routes.py:231
 msgid "Client record anonymized. Portal links on their orders have been revoked."
 msgstr ""
 "Klantrecord geanonimiseerd. Portallinks van hun bestellingen zijn "
@@ -616,7 +688,7 @@ msgstr "Notitie"
 msgid "Adjustment (+/-)"
 msgstr "Aanpassing (+/-)"
 
-#: app/blueprints/inventory/forms.py:77 app/blueprints/settings/forms.py:214
+#: app/blueprints/inventory/forms.py:77 app/blueprints/settings/forms.py:287
 #: app/templates/inventory/view.html:143
 #: app/templates/settings/closed_dates.html:19
 msgid "Reason"
@@ -653,9 +725,10 @@ msgstr "Voorraad aangepast voor “%(name)s”."
 msgid "Due date"
 msgstr "Vervaldatum"
 
-#: app/blueprints/invoices/forms.py:15 app/blueprints/orders/forms.py:84
+#: app/blueprints/invoices/forms.py:15 app/blueprints/orders/forms.py:116
 #: app/templates/invoices/pdf.html:66 app/templates/invoices/view.html:94
-#: app/templates/orders/view.html:324 app/templates/orders/view.html:396
+#: app/templates/orders/_garment_card.html:21
+#: app/templates/orders/view.html:423 app/templates/orders/view.html:495
 msgid "Qty"
 msgstr "Aantal"
 
@@ -679,20 +752,20 @@ msgstr "6% (verlaagd)"
 msgid "0% (exempt)"
 msgstr "0% (vrijgesteld)"
 
-#: app/blueprints/invoices/routes.py:101
+#: app/blueprints/invoices/routes.py:102
 msgid "Select at least one order to invoice."
 msgstr "Selecteer minstens één bestelling om te factureren."
 
-#: app/blueprints/invoices/routes.py:130
+#: app/blueprints/invoices/routes.py:131
 msgid "Could not generate a unique invoice number, please try again."
 msgstr "Kon geen uniek factuurnummer genereren, probeer het opnieuw."
 
-#: app/blueprints/invoices/routes.py:146
+#: app/blueprints/invoices/routes.py:147
 #, python-format
 msgid "Invoice %(number)s created."
 msgstr "Factuur %(number)s aangemaakt."
 
-#: app/blueprints/invoices/routes.py:180
+#: app/blueprints/invoices/routes.py:181
 msgid ""
 "UBL export needs a non-draft invoice for a business client with a VAT "
 "number."
@@ -700,337 +773,423 @@ msgstr ""
 "UBL-export vereist een niet-conceptfactuur voor een zakelijke klant met "
 "BTW-nummer."
 
-#: app/blueprints/invoices/routes.py:212
+#: app/blueprints/invoices/routes.py:213
 msgid "Line added."
 msgstr "Regel toegevoegd."
 
-#: app/blueprints/invoices/routes.py:229
+#: app/blueprints/invoices/routes.py:230
 msgid "This invoice can no longer be edited."
 msgstr "Deze factuur kan niet meer worden bewerkt."
 
-#: app/blueprints/invoices/routes.py:242
+#: app/blueprints/invoices/routes.py:243
 msgid "Line updated."
 msgstr "Regel bijgewerkt."
 
-#: app/blueprints/invoices/routes.py:258
+#: app/blueprints/invoices/routes.py:259
 msgid "Line removed."
 msgstr "Regel verwijderd."
 
-#: app/blueprints/invoices/routes.py:277
+#: app/blueprints/invoices/routes.py:282
 #, python-format
 msgid "Invoice %(number)s marked as %(status)s."
 msgstr "Factuur %(number)s gemarkeerd als %(status)s."
 
-#: app/blueprints/invoices/routes.py:291 app/blueprints/orders/routes.py:390
+#: app/blueprints/invoices/routes.py:296 app/blueprints/orders/routes.py:417
+#: app/blueprints/orders/routes.py:563
 msgid "Invalid payment amount."
 msgstr "Ongeldig betaalbedrag."
 
-#: app/blueprints/invoices/routes.py:294
+#: app/blueprints/invoices/routes.py:299
 msgid "Payment amount must be positive."
 msgstr "Het betaalbedrag moet positief zijn."
 
-#: app/blueprints/invoices/routes.py:298
+#: app/blueprints/invoices/routes.py:303
 #, python-format
 msgid "Payment of %(amount)s recorded."
 msgstr "Betaling van %(amount)s geregistreerd."
 
-#: app/blueprints/invoices/routes.py:308
+#: app/blueprints/invoices/routes.py:313
 msgid "Cannot credit a credit note."
 msgstr "Kan geen creditnota op een creditnota maken."
 
-#: app/blueprints/invoices/routes.py:311
+#: app/blueprints/invoices/routes.py:316
 msgid "Void the draft instead of issuing a credit note."
 msgstr "Maak het concept nietig in plaats van een creditnota uit te geven."
 
-#: app/blueprints/invoices/routes.py:327
+#: app/blueprints/invoices/routes.py:332
 #, python-format
 msgid "Credit note for %(number)s"
 msgstr "Creditnota voor %(number)s"
 
-#: app/blueprints/invoices/routes.py:337
+#: app/blueprints/invoices/routes.py:342
 msgid "Could not allocate a credit-note number. Try again."
 msgstr "Kon geen creditnotanummer toewijzen. Probeer opnieuw."
 
-#: app/blueprints/invoices/routes.py:353
+#: app/blueprints/invoices/routes.py:358
 #, python-format
 msgid "Credit note %(number)s created."
 msgstr "Creditnota %(number)s aangemaakt."
 
-#: app/blueprints/invoices/routes.py:365
+#: app/blueprints/invoices/routes.py:370
 msgid "Credit notes cannot be voided this way."
 msgstr "Creditnota’s kunnen zo niet nietig worden gemaakt."
 
-#: app/blueprints/invoices/routes.py:372
+#: app/blueprints/invoices/routes.py:377
 msgid "Draft invoice deleted."
 msgstr "Conceptfactuur verwijderd."
 
-#: app/blueprints/orders/forms.py:33 app/blueprints/orders/forms.py:43
+#: app/blueprints/main/routes.py:155
+msgid "Only admins can dismiss the setup checklist."
+msgstr "Alleen beheerders kunnen de checklist verbergen."
+
+#: app/blueprints/main/routes.py:160
+msgid "Setup checklist hidden."
+msgstr "Setup-checklist verborgen."
+
+#: app/blueprints/orders/forms.py:33
+#, fuzzy
+msgid "New client name"
+msgstr "Nieuwe klant"
+
+#: app/blueprints/orders/forms.py:37
+#, fuzzy
+msgid "Client language"
+msgstr "Taal"
+
+#: app/blueprints/orders/forms.py:42
+#, fuzzy
+msgid "Consent to notifications"
+msgstr "Toestemming voor meldingen"
+
+#: app/blueprints/orders/forms.py:43 app/blueprints/orders/forms.py:74
 msgid "Promised date"
 msgstr "Beloofde datum"
 
-#: app/blueprints/orders/forms.py:34 app/blueprints/orders/forms.py:44
+#: app/blueprints/orders/forms.py:44 app/blueprints/orders/forms.py:75
 msgid "Scheduled date"
 msgstr "Geplande datum"
 
-#: app/blueprints/orders/forms.py:35 app/blueprints/orders/forms.py:52
+#: app/blueprints/orders/forms.py:45 app/blueprints/orders/forms.py:83
 msgid "Express / priority"
 msgstr "Spoed / prioriteit"
 
-#: app/blueprints/orders/forms.py:36 app/blueprints/orders/forms.py:53
-#: app/templates/orders/view.html:225
+#: app/blueprints/orders/forms.py:46 app/blueprints/orders/forms.py:84
+msgid "Needs client approval before work"
+msgstr "Klantgoedkeuring nodig vóór het werk"
+
+#: app/blueprints/orders/forms.py:48
+#, fuzzy
+msgid "Deposit received"
+msgstr "Voorschot ontvangen"
+
+#: app/blueprints/orders/forms.py:51
+msgid "Deposit method"
+msgstr "Betaalmethode voorschot"
+
+#: app/blueprints/orders/forms.py:56 app/blueprints/orders/forms.py:85
+#: app/templates/orders/view.html:324
 msgid "Internal notes"
 msgstr "Interne notities"
 
-#: app/blueprints/orders/forms.py:45
+#: app/blueprints/orders/forms.py:64
+msgid "Select an existing client or enter a new client name."
+msgstr ""
+
+#: app/blueprints/orders/forms.py:76
 msgid "Assigned staff"
 msgstr "Toegewezen medewerker"
 
-#: app/blueprints/orders/forms.py:47
+#: app/blueprints/orders/forms.py:78
 msgid "Order discount (%)"
 msgstr "Regelkorting (%)"
 
-#: app/blueprints/orders/forms.py:50
+#: app/blueprints/orders/forms.py:81
 msgid "Order discount (fixed, ex-VAT)"
 msgstr ""
 
-#: app/blueprints/orders/forms.py:62
+#: app/blueprints/orders/forms.py:94
 msgid "Color"
 msgstr "Kleur"
 
-#: app/blueprints/orders/forms.py:63
+#: app/blueprints/orders/forms.py:95
 msgid "Brand"
 msgstr "Merk"
 
-#: app/blueprints/orders/forms.py:66
+#: app/blueprints/orders/forms.py:98
 msgid "Measurements / notes"
 msgstr "Metingen / notities"
 
-#: app/blueprints/orders/forms.py:66
+#: app/blueprints/orders/forms.py:98
 msgid "e.g. inseam 78 cm"
 msgstr "bv. binnenbeenlengte 78 cm"
 
-#: app/blueprints/orders/forms.py:68
+#: app/blueprints/orders/forms.py:100
 msgid "Bust (cm)"
 msgstr "Borstomvang (cm)"
 
-#: app/blueprints/orders/forms.py:69
+#: app/blueprints/orders/forms.py:101
 msgid "Waist (cm)"
 msgstr "Taille (cm)"
 
-#: app/blueprints/orders/forms.py:70
+#: app/blueprints/orders/forms.py:102
 msgid "Hips (cm)"
 msgstr "Heupen (cm)"
 
-#: app/blueprints/orders/forms.py:71
+#: app/blueprints/orders/forms.py:103
 msgid "Length (cm)"
 msgstr "Lengte (cm)"
 
-#: app/blueprints/orders/forms.py:72
+#: app/blueprints/orders/forms.py:104
 msgid "Inseam (cm)"
 msgstr "Binnenbeenlengte (cm)"
 
-#: app/blueprints/orders/forms.py:73
+#: app/blueprints/orders/forms.py:105
 msgid "Sleeve (cm)"
 msgstr "Mouwlengte (cm)"
 
-#: app/blueprints/orders/forms.py:75
+#: app/blueprints/orders/forms.py:107
 msgid "Photo"
 msgstr "Foto"
 
-#: app/blueprints/orders/forms.py:76 app/blueprints/settings/forms.py:64
+#: app/blueprints/orders/forms.py:108 app/blueprints/settings/forms.py:64
 msgid "Images only."
 msgstr "Alleen afbeeldingen."
 
-#: app/blueprints/orders/forms.py:81 app/templates/orders/view.html:323
-#: app/templates/orders/view.html:366
+#: app/blueprints/orders/forms.py:113
+#: app/templates/orders/_garment_card.html:20
+#: app/templates/orders/view.html:422 app/templates/orders/view.html:465
 msgid "Alteration"
 msgstr "Aanpassing"
 
-#: app/blueprints/orders/forms.py:82 app/blueprints/suppliers/forms.py:35
-#: app/templates/orders/view.html:379
+#: app/blueprints/orders/forms.py:114 app/blueprints/suppliers/forms.py:35
+#: app/templates/orders/view.html:478
 #: app/templates/suppliers/po_receive.html:18
 #: app/templates/suppliers/po_view.html:52
 msgid "Material"
 msgstr "Materiaal"
 
-#: app/blueprints/orders/forms.py:86 app/templates/inventory/list.html:34
+#: app/blueprints/orders/forms.py:118 app/templates/inventory/list.html:34
 #: app/templates/invoices/pdf.html:67 app/templates/invoices/view.html:95
-#: app/templates/orders/view.html:325
+#: app/templates/orders/view.html:424
 msgid "Unit price"
 msgstr "Eenheidsprijs"
 
-#: app/blueprints/orders/forms.py:92
+#: app/blueprints/orders/forms.py:124
 msgid "Line discount (%)"
 msgstr "Regelkorting (%)"
 
-#: app/blueprints/orders/forms.py:95
+#: app/blueprints/orders/forms.py:127
 msgid "Est. minutes (custom)"
 msgstr "Gesch. minuten (aangepast)"
 
-#: app/blueprints/orders/forms.py:101
+#: app/blueprints/orders/forms.py:133
 msgid "Choose either an alteration or a material, not both."
 msgstr "Kies een aanpassing of een materiaal, niet beide."
 
-#: app/blueprints/orders/forms.py:106 app/templates/orders/messages.html:35
+#: app/blueprints/orders/forms.py:138 app/templates/orders/messages.html:35
 msgid "Reply"
 msgstr "Antwoord"
 
-#: app/blueprints/orders/forms.py:110
+#: app/blueprints/orders/forms.py:142
 msgid "Also notify the client by email"
 msgstr "Klant ook per e-mail verwittigen"
 
-#: app/blueprints/orders/routes.py:181
+#: app/blueprints/orders/routes.py:199
+#, python-format
+msgid "Possible duplicate clients found — review %(name)s after intake."
+msgstr ""
+
+#: app/blueprints/orders/routes.py:230
+#, fuzzy
+msgid "Deposit at intake"
+msgstr "Inname"
+
+#: app/blueprints/orders/routes.py:233
 #, python-format
 msgid "Order %(code)s created — add garments below."
 msgstr "Bestelling %(code)s aangemaakt — voeg hieronder kledingstukken toe."
 
-#: app/blueprints/orders/routes.py:287
+#: app/blueprints/orders/routes.py:350
 #, python-format
 msgid "Order %(code)s updated."
 msgstr "Bestelling %(code)s bijgewerkt."
 
-#: app/blueprints/orders/routes.py:308
+#: app/blueprints/orders/routes.py:375
+#, python-format
+msgid "Client approval is still %(status)s — continuing anyway."
+msgstr ""
+
+#: app/blueprints/orders/routes.py:380
 msgid "That status change is not allowed."
 msgstr "Die statuswijziging is niet toegestaan."
 
-#: app/blueprints/orders/routes.py:312
+#: app/blueprints/orders/routes.py:384
 #, python-format
 msgid "Order %(code)s marked as %(status)s."
 msgstr "Bestelling %(code)s gemarkeerd als %(status)s."
 
-#: app/blueprints/orders/routes.py:316
+#: app/blueprints/orders/routes.py:388
 msgid "Client notified automatically."
 msgstr "Klant automatisch verwittigd."
 
-#: app/blueprints/orders/routes.py:318
+#: app/blueprints/orders/routes.py:390
 #, python-format
 msgid "Auto-notify failed: %(error)s"
 msgstr "Automatische melding mislukt: %(error)s"
 
-#: app/blueprints/orders/routes.py:329
+#: app/blueprints/orders/routes.py:407
+#, fuzzy
+msgid "Only ready orders can be picked up this way."
+msgstr "Creditnota’s kunnen zo niet nietig worden gemaakt."
+
+#: app/blueprints/orders/routes.py:425
+msgid "Could not mark as picked up."
+msgstr ""
+
+#: app/blueprints/orders/routes.py:430
+#, python-format
+msgid "Order %(code)s picked up — balance %(balance)s."
+msgstr "Bestelling %(code)s opgehaald — saldo %(balance)s."
+
+#: app/blueprints/orders/routes.py:451
+#, fuzzy
+msgid "Payment removed."
+msgstr "Kledingstuk verwijderd."
+
+#: app/blueprints/orders/routes.py:467
+#, fuzzy
+msgid "Order confirmation sent."
+msgstr "Orderbevestiging verzonden."
+
+#: app/blueprints/orders/routes.py:470
+#, fuzzy, python-format
+msgid "Order confirmation failed: %(error)s"
+msgstr "Opnieuw verzenden mislukt: %(error)s"
+
+#: app/blueprints/orders/routes.py:483
 msgid "Only cancelled, uninvoiced orders can be deleted."
 msgstr ""
 "Alleen geannuleerde, niet-gefactureerde bestellingen kunnen worden "
 "verwijderd."
 
-#: app/blueprints/orders/routes.py:334
+#: app/blueprints/orders/routes.py:488
 #, python-format
 msgid "Order %(code)s deleted."
 msgstr "Bestelling %(code)s verwijderd."
 
-#: app/blueprints/orders/routes.py:346
+#: app/blueprints/orders/routes.py:500
 msgid "This order can no longer be rescheduled."
 msgstr "Deze bestelling kan niet meer worden verzet."
 
-#: app/blueprints/orders/routes.py:352
+#: app/blueprints/orders/routes.py:506
 msgid "Invalid date."
 msgstr "Ongeldige datum."
 
-#: app/blueprints/orders/routes.py:395
+#: app/blueprints/orders/routes.py:569
 #, python-format
 msgid "Payment updated — %(status)s (balance %(balance)s)."
 msgstr "Betaling bijgewerkt — %(status)s (saldo %(balance)s)."
 
-#: app/blueprints/orders/routes.py:425
+#: app/blueprints/orders/routes.py:602
 msgid "Garment added."
 msgstr "Kledingstuk toegevoegd."
 
-#: app/blueprints/orders/routes.py:449
+#: app/blueprints/orders/routes.py:626
 msgid "Garment updated."
 msgstr "Kledingstuk bijgewerkt."
 
-#: app/blueprints/orders/routes.py:483
+#: app/blueprints/orders/routes.py:660
 msgid "Garment removed."
 msgstr "Kledingstuk verwijderd."
 
-#: app/blueprints/orders/routes.py:496
+#: app/blueprints/orders/routes.py:673
 msgid "Photo removed."
 msgstr "Foto verwijderd."
 
-#: app/blueprints/orders/routes.py:529 app/blueprints/orders/routes.py:592
+#: app/blueprints/orders/routes.py:706 app/blueprints/orders/routes.py:786
 #, python-format
 msgid "Not enough stock of “%(name)s” (available %(available)s)."
 msgstr "Onvoldoende voorraad van “%(name)s” (beschikbaar %(available)s)."
 
-#: app/blueprints/orders/routes.py:537
+#: app/blueprints/orders/routes.py:714
 msgid "Alteration added."
 msgstr "Aanpassing toegevoegd."
 
-#: app/blueprints/orders/routes.py:601
+#: app/blueprints/orders/routes.py:795
 msgid "Alteration updated."
 msgstr "Aanpassing bijgewerkt."
 
-#: app/blueprints/orders/routes.py:625
+#: app/blueprints/orders/routes.py:819
 msgid "Alteration removed."
 msgstr "Aanpassing verwijderd."
 
-#: app/blueprints/orders/routes.py:665
+#: app/blueprints/orders/routes.py:859
 msgid "Client portal link revoked."
 msgstr "Klantportaallink ingetrokken."
 
-#: app/blueprints/orders/routes.py:676
+#: app/blueprints/orders/routes.py:870
 msgid "New client portal link generated — the old one no longer works."
 msgstr "Nieuwe klantportaallink gegenereerd — de oude werkt niet meer."
 
-#: app/blueprints/orders/routes.py:691 app/blueprints/orders/routes.py:735
-#: app/templates/orders/view.html:146
+#: app/blueprints/orders/routes.py:885 app/blueprints/orders/routes.py:929
+#: app/templates/orders/view.html:245
 #, python-format
 msgid "%(name)s has opted out of notifications."
 msgstr "%(name)s heeft zich afgemeld voor meldingen."
 
-#: app/blueprints/orders/routes.py:694
+#: app/blueprints/orders/routes.py:888
 #, python-format
 msgid "%(name)s has no email address on file."
 msgstr "Geen e-mailadres bekend voor %(name)s."
 
-#: app/blueprints/orders/routes.py:696
+#: app/blueprints/orders/routes.py:890
 #, python-format
 msgid "%(name)s has no phone number on file."
 msgstr "Geen telefoonnummer bekend voor %(name)s."
 
-#: app/blueprints/orders/routes.py:704
+#: app/blueprints/orders/routes.py:898
 #, python-format
 msgid "Notification accepted by provider for %(name)s (email)."
 msgstr "Melding voor %(name)s aanvaard door de provider (e-mail)."
 
-#: app/blueprints/orders/routes.py:709
+#: app/blueprints/orders/routes.py:903
 #, python-format
 msgid "Notification accepted by provider for %(name)s (SMS)."
 msgstr "Melding voor %(name)s aanvaard door de provider (SMS)."
 
-#: app/blueprints/orders/routes.py:714
+#: app/blueprints/orders/routes.py:908
 #, python-format
 msgid "Notification accepted by provider for %(name)s (WhatsApp)."
 msgstr "Melding voor %(name)s aanvaard door de provider (WhatsApp)."
 
-#: app/blueprints/orders/routes.py:718
+#: app/blueprints/orders/routes.py:912
 #, python-format
 msgid "Could not send the notification: %(error)s"
 msgstr "Kon de melding niet versturen: %(error)s"
 
-#: app/blueprints/orders/routes.py:739
+#: app/blueprints/orders/routes.py:933
 msgid "No recipient on file for that channel."
 msgstr "Geen ontvanger bekend voor dat kanaal."
 
-#: app/blueprints/orders/routes.py:743
+#: app/blueprints/orders/routes.py:937
 msgid "Notification resent — accepted by provider."
 msgstr "Melding opnieuw verzonden — aanvaard door de provider."
 
-#: app/blueprints/orders/routes.py:745
+#: app/blueprints/orders/routes.py:939
 #, python-format
 msgid "Resend failed: %(error)s"
 msgstr "Opnieuw verzenden mislukt: %(error)s"
 
-#: app/blueprints/orders/routes.py:765
+#: app/blueprints/orders/routes.py:959
 msgid "Reply sent."
 msgstr "Antwoord verzonden."
 
-#: app/blueprints/orders/routes.py:767
+#: app/blueprints/orders/routes.py:961
 #, python-format
 msgid "New message about order %(code)s"
 msgstr "Nieuw bericht over bestelling %(code)s"
 
-#: app/blueprints/orders/routes.py:769
+#: app/blueprints/orders/routes.py:963
 #, python-format
 msgid ""
 "Hi %(name)s,\n"
@@ -1047,7 +1206,7 @@ msgstr ""
 "%(message)s\n"
 "\n"
 
-#: app/blueprints/orders/routes.py:779
+#: app/blueprints/orders/routes.py:973
 #, python-format
 msgid "Could not email the client: %(error)s"
 msgstr "Kon de klant niet e-mailen: %(error)s"
@@ -1060,24 +1219,53 @@ msgstr "Bericht"
 msgid "Write a message to the shop…"
 msgstr "Schrijf een bericht naar de winkel…"
 
-#: app/blueprints/portal/routes.py:96
+#: app/blueprints/portal/routes.py:119
+msgid "This estimate is no longer awaiting your reply."
+msgstr ""
+
+#: app/blueprints/portal/routes.py:124
+msgid "Please choose approve or decline."
+msgstr ""
+
+#: app/blueprints/portal/routes.py:139
+#, python-format
+msgid "Client %(decision)s estimate for %(code)s"
+msgstr ""
+
+#: app/blueprints/portal/routes.py:144
+#, python-format
+msgid ""
+"Client %(name)s %(decision)s order %(code)s.\n"
+"\n"
+"Note: %(note)s"
+msgstr ""
+
+#: app/blueprints/portal/routes.py:156
+msgid "Thank you — we will start your alterations."
+msgstr ""
+
+#: app/blueprints/portal/routes.py:158
+msgid "We have noted your decline. The shop will contact you."
+msgstr ""
+
+#: app/blueprints/portal/routes.py:170
 msgid "This order is already paid."
 msgstr "Deze bestelling is al betaald."
 
-#: app/blueprints/portal/routes.py:99
+#: app/blueprints/portal/routes.py:173
 msgid "Online payment is not available right now."
 msgstr "Online betalen is momenteel niet beschikbaar."
 
-#: app/blueprints/portal/routes.py:104
+#: app/blueprints/portal/routes.py:178
 #, python-format
 msgid "Could not start payment: %(error)s"
 msgstr "Kon betaling niet starten: %(error)s"
 
-#: app/blueprints/portal/routes.py:127
+#: app/blueprints/portal/routes.py:201
 msgid "Payment created but no checkout URL was returned."
 msgstr "Betaling aangemaakt maar er kwam geen checkout-URL terug."
 
-#: app/blueprints/portal/routes.py:149
+#: app/blueprints/portal/routes.py:223
 msgid "Message sent."
 msgstr "Bericht verzonden."
 
@@ -1191,183 +1379,289 @@ msgstr ""
 msgid "Auto-notify channel"
 msgstr "Kanaal voor automatische melding"
 
-#: app/blueprints/settings/forms.py:104 app/templates/orders/view.html:165
+#: app/blueprints/settings/forms.py:99
+msgid "Pickup reminder after (days)"
+msgstr ""
+
+#: app/blueprints/settings/forms.py:103
+msgid "Send review request after pickup"
+msgstr ""
+
+#: app/blueprints/settings/forms.py:105
+msgid "Review URL"
+msgstr ""
+
+#: app/blueprints/settings/forms.py:110
+msgid "Review request delay (days after pickup)"
+msgstr ""
+
+#: app/blueprints/settings/forms.py:121 app/templates/orders/view.html:264
 msgid "SMS"
 msgstr "SMS"
 
-#: app/blueprints/settings/forms.py:106 app/templates/orders/view.html:174
+#: app/blueprints/settings/forms.py:123 app/templates/orders/view.html:273
 msgid "WhatsApp"
 msgstr "WhatsApp"
 
-#: app/blueprints/settings/forms.py:111
+#: app/blueprints/settings/forms.py:128
 #, python-brace-format
 msgid "The format must include {seq} so every invoice number is unique."
 msgstr "Het formaat moet {seq} bevatten zodat elk factuurnummer uniek is."
 
-#: app/blueprints/settings/forms.py:115
+#: app/blueprints/settings/forms.py:132
 #, python-format
 msgid "Not a valid format: %(error)s"
 msgstr "Geen geldig formaat: %(error)s"
 
-#: app/blueprints/settings/forms.py:117
+#: app/blueprints/settings/forms.py:134
 msgid "Email subject (Dutch)"
 msgstr "E-mailonderwerp (Nederlands)"
 
-#: app/blueprints/settings/forms.py:118
+#: app/blueprints/settings/forms.py:135
 msgid "Email subject (French)"
 msgstr "E-mailonderwerp (Frans)"
 
-#: app/blueprints/settings/forms.py:119
+#: app/blueprints/settings/forms.py:136
 msgid "Email subject (English)"
 msgstr "E-mailonderwerp (Engels)"
 
-#: app/blueprints/settings/forms.py:120
+#: app/blueprints/settings/forms.py:137
 msgid "Email body (Dutch)"
 msgstr "E-mailtekst (Nederlands)"
 
-#: app/blueprints/settings/forms.py:121
+#: app/blueprints/settings/forms.py:138
 msgid "Email body (French)"
 msgstr "E-mailtekst (Frans)"
 
-#: app/blueprints/settings/forms.py:122
+#: app/blueprints/settings/forms.py:139
 msgid "Email body (English)"
 msgstr "E-mailtekst (Engels)"
 
-#: app/blueprints/settings/forms.py:123
+#: app/blueprints/settings/forms.py:140
 msgid "SMS text (Dutch)"
 msgstr "Sms-tekst (Nederlands)"
 
-#: app/blueprints/settings/forms.py:124
+#: app/blueprints/settings/forms.py:141
 msgid "SMS text (French)"
 msgstr "Sms-tekst (Frans)"
 
-#: app/blueprints/settings/forms.py:125
+#: app/blueprints/settings/forms.py:142
 msgid "SMS text (English)"
 msgstr "Sms-tekst (Engels)"
 
-#: app/blueprints/settings/forms.py:128
+#: app/blueprints/settings/forms.py:145
 msgid "Intake confirmation — email subject (Dutch)"
 msgstr "Innamebevestiging — e-mailonderwerp (Nederlands)"
 
-#: app/blueprints/settings/forms.py:131
+#: app/blueprints/settings/forms.py:148
 msgid "Intake confirmation — email subject (French)"
 msgstr "Innamebevestiging — e-mailonderwerp (Frans)"
 
-#: app/blueprints/settings/forms.py:134
+#: app/blueprints/settings/forms.py:151
 msgid "Intake confirmation — email subject (English)"
 msgstr "Innamebevestiging — e-mailonderwerp (Engels)"
 
-#: app/blueprints/settings/forms.py:137
+#: app/blueprints/settings/forms.py:154
 msgid "Intake confirmation — email body (Dutch)"
 msgstr "Innamebevestiging — e-mailtekst (Nederlands)"
 
-#: app/blueprints/settings/forms.py:140
+#: app/blueprints/settings/forms.py:157
 msgid "Intake confirmation — email body (French)"
 msgstr "Innamebevestiging — e-mailtekst (Frans)"
 
-#: app/blueprints/settings/forms.py:143
+#: app/blueprints/settings/forms.py:160
 msgid "Intake confirmation — email body (English)"
 msgstr "Innamebevestiging — e-mailtekst (Engels)"
 
-#: app/blueprints/settings/forms.py:146
+#: app/blueprints/settings/forms.py:163
 msgid "Intake confirmation — SMS text (Dutch)"
 msgstr "Innamebevestiging — sms-tekst (Nederlands)"
 
-#: app/blueprints/settings/forms.py:149
+#: app/blueprints/settings/forms.py:166
 msgid "Intake confirmation — SMS text (French)"
 msgstr "Innamebevestiging — sms-tekst (Frans)"
 
-#: app/blueprints/settings/forms.py:152
+#: app/blueprints/settings/forms.py:169
 msgid "Intake confirmation — SMS text (English)"
 msgstr "Innamebevestiging — sms-tekst (Engels)"
 
-#: app/blueprints/settings/forms.py:156
+#: app/blueprints/settings/forms.py:173
 msgid "Promised-date reminder — email subject (Dutch)"
 msgstr "Herinnering beloofde datum — e-mailonderwerp (Nederlands)"
 
-#: app/blueprints/settings/forms.py:159
+#: app/blueprints/settings/forms.py:176
 msgid "Promised-date reminder — email subject (French)"
 msgstr "Herinnering beloofde datum — e-mailonderwerp (Frans)"
 
-#: app/blueprints/settings/forms.py:162
+#: app/blueprints/settings/forms.py:179
 msgid "Promised-date reminder — email subject (English)"
 msgstr "Herinnering beloofde datum — e-mailonderwerp (Engels)"
 
-#: app/blueprints/settings/forms.py:165
+#: app/blueprints/settings/forms.py:182
 msgid "Promised-date reminder — email body (Dutch)"
 msgstr "Herinnering beloofde datum — e-mailtekst (Nederlands)"
 
-#: app/blueprints/settings/forms.py:168
+#: app/blueprints/settings/forms.py:185
 msgid "Promised-date reminder — email body (French)"
 msgstr "Herinnering beloofde datum — e-mailtekst (Frans)"
 
-#: app/blueprints/settings/forms.py:171
+#: app/blueprints/settings/forms.py:188
 msgid "Promised-date reminder — email body (English)"
 msgstr "Herinnering beloofde datum — e-mailtekst (Engels)"
 
-#: app/blueprints/settings/forms.py:174
+#: app/blueprints/settings/forms.py:191
 msgid "Promised-date reminder — SMS text (Dutch)"
 msgstr "Herinnering beloofde datum — sms-tekst (Nederlands)"
 
-#: app/blueprints/settings/forms.py:177
+#: app/blueprints/settings/forms.py:194
 msgid "Promised-date reminder — SMS text (French)"
 msgstr "Herinnering beloofde datum — sms-tekst (Frans)"
 
-#: app/blueprints/settings/forms.py:180
+#: app/blueprints/settings/forms.py:197
 msgid "Promised-date reminder — SMS text (English)"
 msgstr "Herinnering beloofde datum — sms-tekst (Engels)"
 
-#: app/blueprints/settings/forms.py:184
+#: app/blueprints/settings/forms.py:201
 msgid "Overdue chase — email subject (Dutch)"
 msgstr "Achterstallige opvolging — e-mailonderwerp (Nederlands)"
 
-#: app/blueprints/settings/forms.py:187
+#: app/blueprints/settings/forms.py:204
 msgid "Overdue chase — email subject (French)"
 msgstr "Achterstallige opvolging — e-mailonderwerp (Frans)"
 
-#: app/blueprints/settings/forms.py:190
+#: app/blueprints/settings/forms.py:207
 msgid "Overdue chase — email subject (English)"
 msgstr "Achterstallige opvolging — e-mailonderwerp (Engels)"
 
-#: app/blueprints/settings/forms.py:193
+#: app/blueprints/settings/forms.py:210
 msgid "Overdue chase — email body (Dutch)"
 msgstr "Achterstallige opvolging — e-mailtekst (Nederlands)"
 
-#: app/blueprints/settings/forms.py:196
+#: app/blueprints/settings/forms.py:213
 msgid "Overdue chase — email body (French)"
 msgstr "Achterstallige opvolging — e-mailtekst (Frans)"
 
-#: app/blueprints/settings/forms.py:199
+#: app/blueprints/settings/forms.py:216
 msgid "Overdue chase — email body (English)"
 msgstr "Achterstallige opvolging — e-mailtekst (Engels)"
 
-#: app/blueprints/settings/forms.py:202
+#: app/blueprints/settings/forms.py:219
 msgid "Overdue chase — SMS text (Dutch)"
 msgstr "Achterstallige opvolging — sms-tekst (Nederlands)"
 
-#: app/blueprints/settings/forms.py:205
+#: app/blueprints/settings/forms.py:222
 msgid "Overdue chase — SMS text (French)"
 msgstr "Achterstallige opvolging — sms-tekst (Frans)"
 
-#: app/blueprints/settings/forms.py:208
+#: app/blueprints/settings/forms.py:225
 msgid "Overdue chase — SMS text (English)"
 msgstr "Achterstallige opvolging — sms-tekst (Engels)"
 
-#: app/blueprints/settings/forms.py:216
+#: app/blueprints/settings/forms.py:229
+#, fuzzy
+msgid "Pickup reminder — email subject (Dutch)"
+msgstr "Herinnering beloofde datum — e-mailonderwerp (Nederlands)"
+
+#: app/blueprints/settings/forms.py:232
+#, fuzzy
+msgid "Pickup reminder — email subject (French)"
+msgstr "Herinnering beloofde datum — e-mailonderwerp (Frans)"
+
+#: app/blueprints/settings/forms.py:235
+#, fuzzy
+msgid "Pickup reminder — email subject (English)"
+msgstr "Herinnering beloofde datum — e-mailonderwerp (Engels)"
+
+#: app/blueprints/settings/forms.py:238
+#, fuzzy
+msgid "Pickup reminder — email body (Dutch)"
+msgstr "Herinnering beloofde datum — e-mailtekst (Nederlands)"
+
+#: app/blueprints/settings/forms.py:241
+#, fuzzy
+msgid "Pickup reminder — email body (French)"
+msgstr "Herinnering beloofde datum — e-mailtekst (Frans)"
+
+#: app/blueprints/settings/forms.py:244
+#, fuzzy
+msgid "Pickup reminder — email body (English)"
+msgstr "Herinnering beloofde datum — e-mailtekst (Engels)"
+
+#: app/blueprints/settings/forms.py:247
+#, fuzzy
+msgid "Pickup reminder — SMS text (Dutch)"
+msgstr "Herinnering beloofde datum — sms-tekst (Nederlands)"
+
+#: app/blueprints/settings/forms.py:250
+#, fuzzy
+msgid "Pickup reminder — SMS text (French)"
+msgstr "Herinnering beloofde datum — sms-tekst (Frans)"
+
+#: app/blueprints/settings/forms.py:253
+#, fuzzy
+msgid "Pickup reminder — SMS text (English)"
+msgstr "Herinnering beloofde datum — sms-tekst (Engels)"
+
+#: app/blueprints/settings/forms.py:257
+#, fuzzy
+msgid "Review request — email subject (Dutch)"
+msgstr "Achterstallige opvolging — e-mailonderwerp (Nederlands)"
+
+#: app/blueprints/settings/forms.py:260
+#, fuzzy
+msgid "Review request — email subject (French)"
+msgstr "Achterstallige opvolging — e-mailonderwerp (Frans)"
+
+#: app/blueprints/settings/forms.py:263
+#, fuzzy
+msgid "Review request — email subject (English)"
+msgstr "Achterstallige opvolging — e-mailonderwerp (Engels)"
+
+#: app/blueprints/settings/forms.py:266
+#, fuzzy
+msgid "Review request — email body (Dutch)"
+msgstr "Achterstallige opvolging — e-mailtekst (Nederlands)"
+
+#: app/blueprints/settings/forms.py:269
+#, fuzzy
+msgid "Review request — email body (French)"
+msgstr "Achterstallige opvolging — e-mailtekst (Frans)"
+
+#: app/blueprints/settings/forms.py:272
+#, fuzzy
+msgid "Review request — email body (English)"
+msgstr "Achterstallige opvolging — e-mailtekst (Engels)"
+
+#: app/blueprints/settings/forms.py:275
+#, fuzzy
+msgid "Review request — SMS text (Dutch)"
+msgstr "Achterstallige opvolging — sms-tekst (Nederlands)"
+
+#: app/blueprints/settings/forms.py:278
+#, fuzzy
+msgid "Review request — SMS text (French)"
+msgstr "Achterstallige opvolging — sms-tekst (Frans)"
+
+#: app/blueprints/settings/forms.py:281
+#, fuzzy
+msgid "Review request — SMS text (English)"
+msgstr "Achterstallige opvolging — sms-tekst (Engels)"
+
+#: app/blueprints/settings/forms.py:289
 msgid "Capacity (leave blank for fully closed)"
 msgstr "Capaciteit (leeg laten = volledig gesloten)"
 
-#: app/blueprints/settings/routes.py:115
+#: app/blueprints/settings/routes.py:129
 msgid "Settings updated."
 msgstr "Instellingen bijgewerkt."
 
-#: app/blueprints/settings/routes.py:147
+#: app/blueprints/settings/routes.py:161
 msgid "Set a retention period first, or leave blank to keep data indefinitely."
 msgstr ""
 "Stel eerst een bewaartermijn in, of laat leeg om gegevens onbeperkt te "
 "bewaren."
 
-#: app/blueprints/settings/routes.py:153
+#: app/blueprints/settings/routes.py:167
 #, python-format
 msgid ""
 "Purged %(clients)s client(s): %(messages)s message(s), %(notifications)s "
@@ -1376,56 +1670,56 @@ msgstr ""
 "%(clients)s klant(en) opgeschoond: %(messages)s bericht(en), "
 "%(notifications)s melding(en), %(appointments)s afspraak/afspraken."
 
-#: app/blueprints/settings/routes.py:179
+#: app/blueprints/settings/routes.py:193
 msgid "Closed date added."
 msgstr "Gesloten dag toegevoegd."
 
-#: app/blueprints/settings/routes.py:182
+#: app/blueprints/settings/routes.py:196
 msgid "That date is already marked closed."
 msgstr "Die datum is al als gesloten gemarkeerd."
 
-#: app/blueprints/settings/routes.py:194
+#: app/blueprints/settings/routes.py:208
 msgid "Closed date removed."
 msgstr "Gesloten dag verwijderd."
 
-#: app/blueprints/settings/routes.py:216
+#: app/blueprints/settings/routes.py:230
 #, fuzzy
 msgid "Webhook added. Copy the signing secret now — it will not be shown again."
 msgstr "API-sleutel aangemaakt. Kopieer hem nu — hij wordt niet opnieuw getoond."
 
-#: app/blueprints/settings/routes.py:249
+#: app/blueprints/settings/routes.py:263
 #, fuzzy
 msgid "No logo to remove."
 msgstr "Foto verwijderd."
 
-#: app/blueprints/settings/routes.py:257
+#: app/blueprints/settings/routes.py:271
 #, fuzzy
 msgid "Logo removed."
 msgstr "Foto verwijderd."
 
-#: app/blueprints/settings/routes.py:269
+#: app/blueprints/settings/routes.py:283
 msgid "Webhook removed."
 msgstr "Webhook verwijderd."
 
-#: app/blueprints/settings/routes.py:290
+#: app/blueprints/settings/routes.py:304
 msgid "API key created. Copy it now — it will not be shown again."
 msgstr "API-sleutel aangemaakt. Kopieer hem nu — hij wordt niet opnieuw getoond."
 
-#: app/blueprints/settings/routes.py:303
+#: app/blueprints/settings/routes.py:317
 #, fuzzy
 msgid "API key revoked."
 msgstr "Nog geen API-sleutels."
 
-#: app/blueprints/settings/routes.py:333
+#: app/blueprints/settings/routes.py:347
 msgid "Database backup download is only supported for Postgres."
 msgstr "Databaseback-up downloaden wordt alleen ondersteund voor Postgres."
 
-#: app/blueprints/settings/routes.py:356 app/blueprints/settings/routes.py:371
+#: app/blueprints/settings/routes.py:370 app/blueprints/settings/routes.py:385
 #, python-format
 msgid "Backup failed: %(err)s"
 msgstr "Back-up mislukt: %(err)s"
 
-#: app/blueprints/settings/routes.py:368
+#: app/blueprints/settings/routes.py:382
 msgid "pg_dump is not available in this environment."
 msgstr "pg_dump is niet beschikbaar in deze omgeving."
 
@@ -1449,12 +1743,12 @@ msgstr "Besteldatum"
 msgid "Expected date"
 msgstr "Verwachte datum"
 
-#: app/blueprints/suppliers/forms.py:50 app/templates/catalog/list.html:34
+#: app/blueprints/suppliers/forms.py:50 app/templates/catalog/list.html:39
 #: app/templates/clients/view.html:112 app/templates/inventory/list.html:37
 #: app/templates/invoices/form.html:41 app/templates/invoices/list.html:65
-#: app/templates/invoices/view.html:30 app/templates/orders/list.html:36
-#: app/templates/orders/view.html:59 app/templates/orders/view.html:187
-#: app/templates/saas/operator_dashboard.html:39
+#: app/templates/invoices/view.html:30 app/templates/orders/list.html:42
+#: app/templates/orders/view.html:96 app/templates/orders/view.html:286
+#: app/templates/saas/operator_dashboard.html:85
 #: app/templates/settings/api_keys.html:47
 #: app/templates/settings/webhooks.html:63
 #: app/templates/suppliers/po_list.html:14
@@ -1527,9 +1821,9 @@ msgstr "Volledig ontvangen inkooporders kunnen van status niet meer wijzigen."
 msgid "Purchase order marked as %(status)s."
 msgstr "Inkooporder gemarkeerd als %(status)s."
 
-#: app/blueprints/users/forms.py:9 app/templates/auth/account.html:12
-msgid "Admin"
-msgstr "Beheerder"
+#: app/blueprints/users/forms.py:15 app/templates/users/list.html:39
+msgid "Username"
+msgstr "Gebruikersnaam"
 
 #: app/blueprints/users/forms.py:18 app/blueprints/users/forms.py:29
 #: app/templates/users/list.html:41
@@ -1585,7 +1879,7 @@ msgstr ""
 msgid "Unknown plan."
 msgstr ""
 
-#: app/saas/blueprints/billing.py:62 app/saas/blueprints/marketing.py:262
+#: app/saas/blueprints/billing.py:62 app/saas/blueprints/marketing.py:273
 msgid "Invalid billing interval."
 msgstr ""
 
@@ -1609,11 +1903,11 @@ msgstr ""
 msgid "Plan updated."
 msgstr "Regel bijgewerkt."
 
-#: app/saas/blueprints/marketing.py:70 app/saas/blueprints/marketing.py:204
+#: app/saas/blueprints/marketing.py:70 app/saas/blueprints/marketing.py:215
 msgid "Store URL"
 msgstr ""
 
-#: app/saas/blueprints/marketing.py:76 app/saas/blueprints/marketing.py:210
+#: app/saas/blueprints/marketing.py:76 app/saas/blueprints/marketing.py:221
 msgid "Use lowercase letters, numbers, and hyphens."
 msgstr ""
 
@@ -1622,174 +1916,239 @@ msgstr ""
 msgid "Your email"
 msgstr "E-mail"
 
-#: app/saas/blueprints/marketing.py:92 app/templates/saas/billing.html:66
-#: app/templates/saas/operator_dashboard.html:38
+#: app/saas/blueprints/marketing.py:92 app/templates/saas/billing.html:71
+#: app/templates/saas/operator_dashboard.html:84
 #, fuzzy
 msgid "Plan"
 msgstr "Planning"
 
-#: app/saas/blueprints/marketing.py:98 app/templates/partials/sidebar.html:58
-#: app/templates/saas/billing.html:2 app/templates/saas/billing.html:17
-#: app/templates/settings/edit.html:264 app/templates/users/list.html:13
+#: app/saas/blueprints/marketing.py:98 app/templates/base.html:49
+#: app/templates/partials/sidebar.html:58 app/templates/saas/billing.html:2
+#: app/templates/saas/billing.html:17 app/templates/settings/edit.html:283
+#: app/templates/users/list.html:13
 msgid "Billing"
 msgstr ""
 
-#: app/saas/blueprints/marketing.py:99 app/templates/saas/billing.html:78
+#: app/saas/blueprints/marketing.py:99 app/templates/saas/billing.html:83
 #: app/templates/saas/pricing.html:26
 msgid "Monthly"
 msgstr "Maandelijks"
 
-#: app/saas/blueprints/marketing.py:99 app/templates/saas/billing.html:79
+#: app/saas/blueprints/marketing.py:99 app/templates/saas/billing.html:84
 msgid "Yearly"
 msgstr "Jaarlijks"
 
 #: app/saas/blueprints/marketing.py:104
+msgid "Start with an example price list (Belgian alterations)"
+msgstr "Start met een voorbeeldprijslijst (Belgische retouches)"
+
+#: app/saas/blueprints/marketing.py:108
 msgid "I agree to the Terms of Service and Privacy Policy"
 msgstr ""
 
-#: app/saas/blueprints/marketing.py:105
+#: app/saas/blueprints/marketing.py:109
 msgid "You must accept the terms to continue."
 msgstr ""
 
-#: app/saas/blueprints/marketing.py:112
+#: app/saas/blueprints/marketing.py:116
 msgid "This store URL is not available."
 msgstr ""
 
-#: app/saas/blueprints/marketing.py:114
+#: app/saas/blueprints/marketing.py:125
 #, fuzzy
 msgid "This store URL is already taken."
 msgstr "Deze bestelling is al betaald."
 
-#: app/saas/blueprints/marketing.py:145 app/templates/saas/landing.html:148
+#: app/saas/blueprints/marketing.py:156 app/templates/saas/landing.html:148
 msgid "How does the trial work?"
 msgstr "Hoe werkt de proefperiode?"
 
-#: app/saas/blueprints/marketing.py:147 app/templates/saas/landing.html:149
+#: app/saas/blueprints/marketing.py:158 app/templates/saas/landing.html:149
 msgid ""
 "You get 14 days with a card on file. Cancel before the trial ends and you"
 " will not be charged. After that, billing follows your Solo, Team, or "
 "Studio plan."
 msgstr ""
 
-#: app/saas/blueprints/marketing.py:152
+#: app/saas/blueprints/marketing.py:163
 msgid "What is included in every plan?"
 msgstr ""
 
-#: app/saas/blueprints/marketing.py:154
+#: app/saas/blueprints/marketing.py:165
 msgid ""
 "Clients, orders, planning, inventory, garment tickets, client portal, "
 "notifications, and invoicing. Plans differ by active users and storage."
 msgstr ""
 
-#: app/saas/blueprints/marketing.py:159 app/templates/saas/landing.html:152
+#: app/saas/blueprints/marketing.py:170 app/templates/saas/landing.html:152
 msgid "Can clients check order status without an account?"
 msgstr ""
 
-#: app/saas/blueprints/marketing.py:161 app/templates/saas/landing.html:153
+#: app/saas/blueprints/marketing.py:172 app/templates/saas/landing.html:153
 msgid ""
 "Yes. Every order gets a tokenized tracking link with a QR code. Clients "
 "open it on their phone — no login. Links are revocable anytime."
 msgstr ""
 
-#: app/saas/blueprints/marketing.py:166 app/templates/saas/landing.html:156
+#: app/saas/blueprints/marketing.py:177 app/templates/saas/landing.html:156
 msgid "Does it handle invoicing and VAT?"
 msgstr ""
 
-#: app/saas/blueprints/marketing.py:168 app/templates/saas/landing.html:157
+#: app/saas/blueprints/marketing.py:179 app/templates/saas/landing.html:157
 msgid ""
 "Yes. Combine orders into a sequentially-numbered invoice, download a "
 "branded PDF with VAT breakdown, and track draft/sent/paid/overdue."
 msgstr ""
 
-#: app/saas/blueprints/marketing.py:173 app/templates/saas/landing.html:160
+#: app/saas/blueprints/marketing.py:184 app/templates/saas/landing.html:160
 msgid "What languages are supported?"
 msgstr ""
 
-#: app/saas/blueprints/marketing.py:175 app/templates/saas/landing.html:161
+#: app/saas/blueprints/marketing.py:186 app/templates/saas/landing.html:161
 msgid ""
 "Dutch (default), French, and English — for staff UI, the client portal, "
 "tickets, and invoice PDFs."
 msgstr ""
 
-#: app/saas/blueprints/marketing.py:180 app/templates/saas/landing.html:164
+#: app/saas/blueprints/marketing.py:191 app/templates/saas/landing.html:164
 msgid "Can I self-host instead?"
 msgstr "Kan ik het ook zelf hosten?"
 
-#: app/saas/blueprints/marketing.py:182
+#: app/saas/blueprints/marketing.py:193
 msgid ""
 "Yes. Prefer to run your own servers? The open-source project is on <a "
 "href=\"https://github.com/DRYTRIX/Seam-De-Stress\" target=\"_blank\" "
 "rel=\"noopener noreferrer\">GitHub</a>."
 msgstr ""
 
-#: app/saas/blueprints/marketing.py:187
+#: app/saas/blueprints/marketing.py:198
 msgid "How do I cancel or change plan?"
 msgstr ""
 
-#: app/saas/blueprints/marketing.py:189
+#: app/saas/blueprints/marketing.py:200
 msgid ""
 "From Billing inside your store you can open the Stripe Customer Portal or"
 " change plan. After failed payment there is a grace period before the "
 "store locks."
 msgstr ""
 
-#: app/saas/blueprints/marketing.py:229
+#: app/saas/blueprints/marketing.py:240
 msgid ""
 "We couldn’t find an active store with that URL. Check the spelling or "
 "start a trial."
 msgstr ""
 
-#: app/saas/blueprints/marketing.py:283
+#: app/saas/blueprints/marketing.py:307
 msgid "Could not start checkout. Please try again or contact support."
 msgstr ""
 
-#: app/saas/blueprints/marketing.py:292
+#: app/saas/blueprints/marketing.py:316
 msgid "Checkout was canceled. You can try again when ready."
 msgstr ""
 
-#: app/saas/blueprints/marketing.py:347
+#: app/saas/blueprints/marketing.py:371
 #: app/templates/saas/signup_success.html:20
 msgid "Waiting for payment…"
 msgstr ""
 
-#: app/saas/blueprints/marketing.py:348
+#: app/saas/blueprints/marketing.py:372
 #: app/templates/saas/signup_success.html:21
 msgid "Creating your store…"
 msgstr ""
 
-#: app/saas/blueprints/marketing.py:349 app/saas/blueprints/marketing.py:350
+#: app/saas/blueprints/marketing.py:373 app/saas/blueprints/marketing.py:374
 #, fuzzy
 msgid "Ready"
 msgstr "lezen"
 
-#: app/saas/blueprints/marketing.py:351 app/templates/errors/500.html:2
+#: app/saas/blueprints/marketing.py:375 app/templates/errors/500.html:2
 #: app/templates/errors/500.html:7
 msgid "Something went wrong"
 msgstr "Er is iets misgegaan"
 
-#: app/saas/blueprints/marketing.py:356
+#: app/saas/blueprints/marketing.py:380
 #: app/templates/saas/signup_success.html:66
 #: app/templates/saas/signup_success.html:72
 msgid "Working…"
 msgstr ""
 
-#: app/saas/blueprints/operator.py:74
+#: app/saas/blueprints/operator.py:98
 #, fuzzy
 msgid "Invalid credentials."
 msgstr "Ongeldige datum."
 
-#: app/saas/blueprints/operator.py:100
+#: app/saas/blueprints/operator.py:145
 #, fuzzy
 msgid "Tenant suspended."
 msgstr "Kledingstuk bijgewerkt."
 
-#: app/saas/blueprints/operator.py:111
+#: app/saas/blueprints/operator.py:156
 msgid "Tenant unsuspended."
 msgstr ""
 
-#: app/saas/blueprints/operator.py:141
+#: app/saas/blueprints/operator.py:186
 msgid "No admin user in that store."
 msgstr ""
+
+#: app/saas/blueprints/operator.py:210
+#, fuzzy
+msgid "Store is not ready yet."
+msgstr "Deze bestelling is al betaald."
+
+#: app/saas/blueprints/operator.py:214
+msgid "Welcome email resent."
+msgstr ""
+
+#: app/saas/blueprints/operator.py:214
+msgid "Welcome email failed."
+msgstr ""
+
+#: app/saas/blueprints/operator.py:225
+msgid "Only pending/provisioning tenants can be retried."
+msgstr ""
+
+#: app/saas/blueprints/operator.py:231
+#, fuzzy
+msgid "Provisioning completed."
+msgstr "Afdrukken"
+
+#: app/saas/blueprints/operator.py:235
+#, fuzzy, python-format
+msgid "Provisioning failed: %(error)s"
+msgstr "Opnieuw verzenden mislukt: %(error)s"
+
+#: app/services/onboarding.py:64
+msgid "Add shop address and phone"
+msgstr "Voeg adres en telefoon van het atelier toe"
+
+#: app/services/onboarding.py:70
+#, fuzzy
+msgid "Add VAT number and IBAN"
+msgstr "Voeg btw-nummer en IBAN toe"
+
+#: app/services/onboarding.py:76
+msgid "Upload your logo"
+msgstr "Upload je logo"
+
+#: app/services/onboarding.py:82
+#, fuzzy
+msgid "Set opening hours"
+msgstr "Stel openingsuren in"
+
+#: app/services/onboarding.py:88
+#, fuzzy
+msgid "Add at least one service to your price list"
+msgstr "Voeg minstens één dienst toe aan je prijslijst"
+
+#: app/services/onboarding.py:94
+#, fuzzy
+msgid "Create your first client"
+msgstr "Maak je eerste klant aan"
+
+#: app/services/onboarding.py:100
+#, fuzzy
+msgid "Create your first order"
+msgstr "Maak je eerste bestelling aan"
 
 #: app/templates/base.html:38
 msgid "Operator impersonation is active."
@@ -1815,7 +2174,7 @@ msgstr "Nieuwe afspraak"
 msgid "Back to appointments"
 msgstr "Terug naar afspraken"
 
-#: app/templates/appointments/form.html:59 app/templates/settings/edit.html:243
+#: app/templates/appointments/form.html:59 app/templates/settings/edit.html:262
 msgid "Save"
 msgstr "Opslaan"
 
@@ -1824,9 +2183,9 @@ msgstr "Opslaan"
 #: app/templates/clients/form.html:76 app/templates/clients/merge.html:24
 #: app/templates/inventory/form.html:103
 #: app/templates/invoices/line_form.html:37
-#: app/templates/orders/edit_form.html:65 app/templates/orders/form.html:58
+#: app/templates/orders/edit_form.html:74 app/templates/orders/form.html:117
 #: app/templates/orders/garment_form.html:63
-#: app/templates/orders/line_form.html:70 app/templates/orders/view.html:257
+#: app/templates/orders/line_form.html:70 app/templates/orders/view.html:356
 #: app/templates/suppliers/form.html:49 app/templates/suppliers/po_form.html:61
 #: app/templates/suppliers/po_receive.html:45 app/templates/users/form.html:67
 #: app/templates/users/reset_password.html:27
@@ -1834,7 +2193,7 @@ msgid "Cancel"
 msgstr "Annuleren"
 
 #: app/templates/appointments/week.html:2
-#: app/templates/appointments/week.html:7 app/templates/orders/view.html:232
+#: app/templates/appointments/week.html:7 app/templates/orders/view.html:331
 #: app/templates/partials/sidebar.html:26
 msgid "Appointments"
 msgstr "Afspraken"
@@ -1856,7 +2215,7 @@ msgstr "Deze week"
 msgid "Next"
 msgstr "Volgende"
 
-#: app/templates/appointments/week.html:37 app/templates/orders/view.html:246
+#: app/templates/appointments/week.html:37 app/templates/orders/view.html:345
 msgid "Confirmed"
 msgstr "Bevestigd"
 
@@ -1864,11 +2223,11 @@ msgstr "Bevestigd"
 msgid "Pending"
 msgstr "In afwachting"
 
-#: app/templates/appointments/week.html:51 app/templates/orders/view.html:252
+#: app/templates/appointments/week.html:51 app/templates/orders/view.html:351
 msgid "Confirm"
 msgstr "Bevestigen"
 
-#: app/templates/appointments/week.html:54 app/templates/orders/view.html:255
+#: app/templates/appointments/week.html:54 app/templates/orders/view.html:354
 msgid "Cancel this appointment?"
 msgstr "Deze afspraak annuleren?"
 
@@ -1877,7 +2236,7 @@ msgid "No appointments."
 msgstr "Geen afspraken."
 
 #: app/templates/auth/account.html:2 app/templates/auth/account.html:7
-#: app/templates/auth/setup_2fa.html:6 app/templates/partials/topbar.html:26
+#: app/templates/auth/setup_2fa.html:6 app/templates/partials/topbar.html:23
 msgid "My account"
 msgstr "Mijn account"
 
@@ -1897,7 +2256,7 @@ msgstr "Laat leeg om uw huidige wachtwoord te behouden."
 #: app/templates/auth/account.html:40 app/templates/catalog/form.html:63
 #: app/templates/clients/form.html:75 app/templates/inventory/form.html:102
 #: app/templates/invoices/line_form.html:36
-#: app/templates/orders/edit_form.html:64
+#: app/templates/orders/edit_form.html:73
 #: app/templates/orders/garment_form.html:62
 #: app/templates/orders/line_form.html:69 app/templates/suppliers/form.html:48
 #: app/templates/users/form.html:66
@@ -1945,7 +2304,7 @@ msgid "Back to sign in"
 msgstr "Terug naar aanmelden"
 
 #: app/templates/auth/login.html:2 app/templates/auth/login.html:30
-#: app/templates/auth/login.html:55 app/templates/saas/operator_login.html:33
+#: app/templates/auth/login.html:56 app/templates/saas/operator_login.html:33
 #: app/templates/saas/partials/footer.html:20
 #: app/templates/saas/partials/nav.html:26
 #: app/templates/saas/screenshots.html:24
@@ -1975,10 +2334,14 @@ msgid "Staff and admin access only."
 msgstr "Alleen toegankelijk voor medewerkers en beheerders."
 
 #: app/templates/auth/login.html:40
-msgid "e.g. admin"
-msgstr "bv. admin"
+msgid "admin or you@example.com"
+msgstr "admin of jij@voorbeeld.be"
 
-#: app/templates/auth/login.html:58
+#: app/templates/auth/login.html:41
+msgid "SaaS owners can sign in with the email used at signup."
+msgstr "SaaS-eigenaars kunnen inloggen met het e-mailadres van de registratie."
+
+#: app/templates/auth/login.html:59
 msgid "Forgot your password?"
 msgstr "Wachtwoord vergeten?"
 
@@ -2059,93 +2422,138 @@ msgstr "Prijslijst"
 msgid "%(count)s item(s)"
 msgstr "%(count)s item(s)"
 
-#: app/templates/catalog/list.html:12 app/templates/catalog/list.html:86
+#: app/templates/catalog/list.html:12 app/templates/catalog/print.html:50
+#, fuzzy
+msgid "Print price list"
+msgstr "Prijslijst afdrukken"
+
+#: app/templates/catalog/list.html:16 app/templates/catalog/list.html:92
 msgid "New item"
 msgstr "Nieuw item"
 
-#: app/templates/catalog/list.html:18 app/templates/inventory/list.html:18
+#: app/templates/catalog/list.html:23 app/templates/inventory/list.html:18
 #: app/templates/suppliers/po_list.html:16
 msgid "All"
 msgstr "Alle"
 
-#: app/templates/catalog/list.html:31 app/templates/orders/view.html:400
+#: app/templates/catalog/list.html:36 app/templates/orders/view.html:499
 msgid "Price"
 msgstr "Prijs"
 
-#: app/templates/catalog/list.html:32 app/templates/inventory/list.html:35
+#: app/templates/catalog/list.html:37 app/templates/inventory/list.html:35
 #: app/templates/invoices/pdf.html:51 app/templates/invoices/pdf.html:68
 #: app/templates/invoices/pdf.html:87 app/templates/invoices/view.html:96
-#: app/templates/orders/receipt.html:77 app/templates/orders/view.html:326
+#: app/templates/orders/receipt.html:77 app/templates/orders/view.html:425
 #: app/templates/suppliers/po_view.html:57
 msgid "VAT"
 msgstr "BTW"
 
-#: app/templates/catalog/list.html:33
+#: app/templates/catalog/list.html:38
 msgid "Est. minutes"
 msgstr "Gesch. minuten"
 
-#: app/templates/catalog/list.html:35 app/templates/clients/list.html:46
+#: app/templates/catalog/list.html:40 app/templates/clients/list.html:46
 #: app/templates/inventory/list.html:38 app/templates/invoices/list.html:67
-#: app/templates/orders/list.html:39 app/templates/orders/view.html:328
+#: app/templates/orders/list.html:45 app/templates/orders/view.html:427
 #: app/templates/settings/api_keys.html:49
 #: app/templates/settings/closed_dates.html:21
 #: app/templates/suppliers/list.html:36 app/templates/users/list.html:44
 msgid "Actions"
 msgstr "Acties"
 
-#: app/templates/catalog/list.html:48
+#: app/templates/catalog/list.html:53
 #: app/templates/settings/closed_dates.html:31
 #, python-format
 msgid "%(minutes)s min"
 msgstr "%(minutes)s min"
 
-#: app/templates/catalog/list.html:53 app/templates/clients/list.html:53
+#: app/templates/catalog/list.html:58 app/templates/clients/list.html:53
 #: app/templates/inventory/list.html:59 app/templates/inventory/view.html:11
 #: app/templates/suppliers/list.html:44 app/templates/suppliers/view.html:10
 #: app/templates/users/list.html:57
 msgid "Inactive"
 msgstr "Inactief"
 
-#: app/templates/catalog/list.html:58 app/templates/clients/list.html:68
+#: app/templates/catalog/list.html:63 app/templates/clients/list.html:68
 #: app/templates/clients/view.html:21 app/templates/inventory/list.html:65
-#: app/templates/orders/view.html:300 app/templates/orders/view.html:344
+#: app/templates/orders/_garment_card.html:11
+#: app/templates/orders/view.html:399 app/templates/orders/view.html:443
 #: app/templates/suppliers/list.html:50 app/templates/suppliers/po_view.html:22
 #: app/templates/suppliers/view.html:17 app/templates/users/list.html:67
 msgid "Edit"
 msgstr "Bewerken"
 
-#: app/templates/catalog/list.html:62 app/templates/clients/view.html:26
-#: app/templates/inventory/list.html:69 app/templates/suppliers/view.html:21
+#: app/templates/catalog/list.html:65
+#, fuzzy
+msgid "Deactivate this catalog item?"
+msgstr "Prijslijstitem bewerken"
+
+#: app/templates/catalog/list.html:68 app/templates/clients/view.html:26
+#: app/templates/inventory/list.html:70 app/templates/suppliers/view.html:21
 #: app/templates/users/list.html:71
 msgid "Deactivate"
 msgstr "Deactiveren"
 
-#: app/templates/catalog/list.html:62 app/templates/inventory/list.html:69
+#: app/templates/catalog/list.html:68 app/templates/inventory/list.html:70
 #: app/templates/users/list.html:71
 msgid "Activate"
 msgstr "Activeren"
 
-#: app/templates/catalog/list.html:75
+#: app/templates/catalog/list.html:81
 msgid "No catalog items"
 msgstr "Geen prijslijstitems"
 
-#: app/templates/catalog/list.html:75 app/templates/inventory/list.html:82
+#: app/templates/catalog/list.html:81 app/templates/inventory/list.html:83
 msgid "in this category"
 msgstr "in deze categorie"
 
-#: app/templates/catalog/list.html:78 app/templates/inventory/list.html:85
+#: app/templates/catalog/list.html:84 app/templates/inventory/list.html:86
 msgid "Try a different category."
 msgstr "Probeer een andere categorie."
 
-#: app/templates/catalog/list.html:80
+#: app/templates/catalog/list.html:86
 #, fuzzy
 msgid "Add your first service to get started."
 msgstr "Voeg uw eerste klant toe om te beginnen."
 
-#: app/templates/catalog/list.html:82
+#: app/templates/catalog/list.html:88
 #, fuzzy
 msgid "Ask an admin to add catalog items."
 msgstr "Geen prijslijstitems"
+
+#: app/templates/catalog/print.html:6 app/templates/catalog/print.html:57
+#, fuzzy
+msgid "Price list"
+msgstr "Prijs"
+
+#: app/templates/catalog/print.html:57 app/templates/saas/signup.html:22
+msgid "Prices include VAT"
+msgstr ""
+
+#: app/templates/catalog/print.html:64
+#, fuzzy
+msgid "Service"
+msgstr "Prijs"
+
+#: app/templates/catalog/print.html:65
+#, fuzzy
+msgid "Price incl. VAT"
+msgstr "Totaal (incl. BTW)"
+
+#: app/templates/catalog/print.html:83
+#, fuzzy
+msgid "No active catalog items."
+msgstr "Geen prijslijstitems"
+
+#: app/templates/clients/_lookup_results.html:17
+#, fuzzy, python-format
+msgid "No clients match “%(q)s”. Create one below."
+msgstr "Geen klanten voor “%(q)s”. Maak er hieronder een aan."
+
+#: app/templates/clients/_lookup_results.html:19
+#, fuzzy
+msgid "Type a name, phone, or email to search."
+msgstr "Typ een naam, telefoon of e-mail om te zoeken."
 
 #: app/templates/clients/form.html:2
 msgid "Edit client"
@@ -2194,8 +2602,9 @@ msgid "Show inactive"
 msgstr "Inactieve tonen"
 
 #: app/templates/clients/list.html:33 app/templates/invoices/list.html:54
-#: app/templates/orders/list.html:24
+#: app/templates/orders/list.html:29
 #: app/templates/reports/catalog_usage.html:13
+#: app/templates/saas/operator_dashboard.html:74
 msgid "Filter"
 msgstr "Filteren"
 
@@ -2255,7 +2664,7 @@ msgstr "Samenvoegen"
 #: app/templates/clients/view.html:13 app/templates/clients/view.html:136
 #: app/templates/main/dashboard.html:10 app/templates/orders/form.html:2
 #: app/templates/orders/form.html:7 app/templates/orders/list.html:11
-#: app/templates/orders/list.html:72
+#: app/templates/orders/list.html:78
 msgid "New order"
 msgstr "Nieuwe bestelling"
 
@@ -2264,6 +2673,11 @@ msgstr "Nieuwe bestelling"
 #: app/templates/invoices/list.html:93
 msgid "New invoice"
 msgstr "Nieuwe factuur"
+
+#: app/templates/clients/view.html:24
+#, fuzzy
+msgid "Deactivate this client?"
+msgstr "Deze klant behouden"
 
 #: app/templates/clients/view.html:31 app/templates/suppliers/view.html:21
 msgid "Reactivate"
@@ -2308,20 +2722,21 @@ msgstr "Peppol-ID"
 msgid "Lifetime spend (%(count)s order(s))"
 msgstr "Totale omzet (%(count)s bestelling(en))"
 
-#: app/templates/clients/view.html:113 app/templates/orders/list.html:37
-#: app/templates/orders/view.html:88
+#: app/templates/clients/view.html:113 app/templates/orders/list.html:43
+#: app/templates/orders/view.html:139
 msgid "Payment"
 msgstr "Betaling"
 
 #: app/templates/clients/view.html:114 app/templates/invoices/form.html:42
 #: app/templates/invoices/list.html:66 app/templates/invoices/pdf.html:69
 #: app/templates/invoices/pdf.html:90 app/templates/invoices/view.html:97
-#: app/templates/invoices/view.html:166 app/templates/orders/list.html:38
-#: app/templates/orders/receipt.html:81 app/templates/orders/view.html:327
+#: app/templates/invoices/view.html:166
+#: app/templates/orders/_garment_card.html:22 app/templates/orders/list.html:44
+#: app/templates/orders/receipt.html:81 app/templates/orders/view.html:426
 msgid "Total"
 msgstr "Totaal"
 
-#: app/templates/clients/view.html:134 app/templates/orders/list.html:69
+#: app/templates/clients/view.html:134 app/templates/orders/list.html:75
 msgid "No orders yet"
 msgstr "Nog geen bestellingen"
 
@@ -2360,7 +2775,7 @@ msgid "Edit material"
 msgstr "Materiaal bewerken"
 
 #: app/templates/inventory/form.html:2 app/templates/inventory/form.html:7
-#: app/templates/inventory/list.html:12 app/templates/inventory/list.html:93
+#: app/templates/inventory/list.html:12 app/templates/inventory/list.html:94
 msgid "New material"
 msgstr "Nieuw materiaal"
 
@@ -2404,16 +2819,20 @@ msgstr "Op voorraad"
 msgid "Stock"
 msgstr "Voorraad"
 
-#: app/templates/inventory/list.html:82
+#: app/templates/inventory/list.html:67
+msgid "Deactivate this inventory item?"
+msgstr ""
+
+#: app/templates/inventory/list.html:83
 msgid "No materials"
 msgstr "Geen materialen"
 
-#: app/templates/inventory/list.html:87
+#: app/templates/inventory/list.html:88
 #, fuzzy
 msgid "Add your first material to track stock."
 msgstr "Voeg uw eerste klant toe om te beginnen."
 
-#: app/templates/inventory/list.html:89
+#: app/templates/inventory/list.html:90
 msgid "Ask an admin to add inventory materials."
 msgstr ""
 
@@ -2571,7 +2990,8 @@ msgstr "Gefactureerd"
 msgid "Invoice number or client"
 msgstr "Factuurnummer of klant"
 
-#: app/templates/invoices/list.html:43 app/templates/orders/list.html:19
+#: app/templates/invoices/list.html:43 app/templates/orders/list.html:22
+#: app/templates/saas/operator_dashboard.html:67
 msgid "All statuses"
 msgstr "Alle statussen"
 
@@ -2592,7 +3012,7 @@ msgid "Issue date"
 msgstr "Factuurdatum"
 
 #: app/templates/invoices/list.html:79 app/templates/main/scan.html:33
-#: app/templates/orders/list.html:58 app/templates/orders/view.html:126
+#: app/templates/orders/list.html:64 app/templates/orders/view.html:225
 msgid "Open"
 msgstr "Openen"
 
@@ -2616,7 +3036,8 @@ msgstr "Combineer één of meer bestellingen tot uw eerste factuur."
 msgid "DRAFT"
 msgstr "CONCEPT"
 
-#: app/templates/invoices/pdf.html:43 app/templates/orders/view.html:48
+#: app/templates/invoices/pdf.html:43 app/templates/orders/view.html:54
+#: app/templates/orders/view.html:82
 msgid "Invoice"
 msgstr "Factuur"
 
@@ -2687,15 +3108,16 @@ msgstr "Creditnota voor"
 msgid "Total (incl. VAT %(sym)s%(vat)s)"
 msgstr "Totaal (incl. btw %(sym)s%(vat)s)"
 
-#: app/templates/invoices/view.html:60 app/templates/orders/view.html:91
+#: app/templates/invoices/view.html:60 app/templates/orders/view.html:142
 msgid "Balance"
 msgstr "Saldo"
 
-#: app/templates/invoices/view.html:64 app/templates/orders/view.html:96
+#: app/templates/invoices/view.html:64 app/templates/orders/view.html:110
+#: app/templates/orders/view.html:147
 msgid "Amount"
 msgstr "Bedrag"
 
-#: app/templates/invoices/view.html:65 app/templates/orders/view.html:97
+#: app/templates/invoices/view.html:65 app/templates/orders/view.html:155
 msgid "Record payment"
 msgstr "Betaling registreren"
 
@@ -2728,9 +3150,9 @@ msgstr "BTW-overzicht"
 msgid "%(rate)s%% on €%(subtotal)s"
 msgstr "%(rate)s%% op €%(subtotal)s"
 
-#: app/templates/main/_order_row.html:4 app/templates/orders/list.html:47
+#: app/templates/main/_order_row.html:4 app/templates/orders/list.html:53
 #: app/templates/orders/view.html:10 app/templates/planning/view.html:95
-#: app/templates/portal/order.html:46
+#: app/templates/portal/order.html:86
 msgid "Express"
 msgstr "Spoed"
 
@@ -2742,6 +3164,38 @@ msgstr "geen datum"
 #, python-format
 msgid "Mark %(status)s"
 msgstr "Markeer als %(status)s"
+
+#: app/templates/main/_order_row.html:22 app/templates/orders/view.html:111
+#: app/templates/orders/view.html:148 app/templates/orders/view.html:530
+#, fuzzy
+msgid "Payment method"
+msgstr "Betaalmethode"
+
+#: app/templates/main/_order_row.html:24 app/templates/orders/view.html:113
+#: app/templates/orders/view.html:150 app/templates/orders/view.html:532
+msgid "Card"
+msgstr ""
+
+#: app/templates/main/_order_row.html:25 app/templates/orders/view.html:114
+#: app/templates/orders/view.html:151 app/templates/orders/view.html:533
+#, fuzzy
+msgid "Transfer"
+msgstr "Broek"
+
+#: app/templates/main/_order_row.html:29 app/templates/orders/view.html:537
+#, fuzzy
+msgid "Amt"
+msgstr "BTW"
+
+#: app/templates/main/_order_row.html:29
+msgid "Leave empty for full balance"
+msgstr ""
+
+#: app/templates/main/_order_row.html:30 app/templates/orders/view.html:118
+#: app/templates/orders/view.html:538
+#, fuzzy
+msgid "Pick up & pay"
+msgstr "Ophalen & betalen"
 
 #: app/templates/main/dashboard.html:2 app/templates/partials/sidebar.html:10
 #: app/templates/saas/features.html:44 app/templates/saas/screenshots.html:15
@@ -2757,40 +3211,85 @@ msgstr "Welkom terug, %(name)s"
 msgid "Here's where things stand today."
 msgstr "Zo staan de zaken er vandaag voor."
 
-#: app/templates/main/dashboard.html:19 app/templates/main/dashboard.html:65
-msgid "Today's pickups"
-msgstr "Ophalingen vandaag"
+#: app/templates/main/dashboard.html:17
+#, fuzzy
+msgid "Complete your shop setup"
+msgstr "Rond de inrichting van je atelier af"
 
-#: app/templates/main/dashboard.html:46
+#: app/templates/main/dashboard.html:18
+msgid "A few steps to get Seam(De)Stress ready for daily use."
+msgstr ""
+
+#: app/templates/main/dashboard.html:22
+#, fuzzy
+msgid "Dismiss"
+msgstr "SMS"
+
+#: app/templates/main/dashboard.html:52
+#, fuzzy
+msgid "Received this month"
+msgstr "Voorraad ontvangen"
+
+#: app/templates/main/dashboard.html:61
+#, fuzzy
+msgid "Orders this month"
+msgstr "Bestellingen deze maand"
+
+#: app/templates/main/dashboard.html:70
+#, fuzzy
+msgid "Average order value"
+msgstr "Gemiddelde bestelwaarde"
+
+#: app/templates/main/dashboard.html:79
+#, fuzzy
+msgid "Repeat clients"
+msgstr "Terugkerende klanten"
+
+#: app/templates/main/dashboard.html:92 app/templates/main/dashboard.html:145
+#, fuzzy
+msgid "Promised today"
+msgstr "Beloofd vandaag"
+
+#: app/templates/main/dashboard.html:119
 msgid "Due in 3 days"
 msgstr "Verwacht binnen 3 dagen"
 
-#: app/templates/main/dashboard.html:69
+#: app/templates/main/dashboard.html:149
 msgid "Nothing promised for today."
 msgstr "Niets beloofd voor vandaag."
 
-#: app/templates/main/dashboard.html:74
+#: app/templates/main/dashboard.html:155
+#, fuzzy
+msgid "Today's bench"
+msgstr "Werkbank vandaag"
+
+#: app/templates/main/dashboard.html:161
 msgid "Due in the next 3 days"
 msgstr "Verwacht in de komende 3 dagen"
 
-#: app/templates/main/dashboard.html:78
+#: app/templates/main/dashboard.html:165
 msgid "Nothing due soon."
 msgstr "Niets binnenkort verwacht."
 
-#: app/templates/main/dashboard.html:85
+#: app/templates/main/dashboard.html:171
+#, fuzzy
+msgid "Picked up — unpaid"
+msgstr "Afgehaald"
+
+#: app/templates/main/dashboard.html:179
 msgid "Recent activity"
 msgstr "Recente activiteit"
 
-#: app/templates/main/dashboard.html:93
+#: app/templates/main/dashboard.html:187
 msgid "System"
 msgstr "Systeem"
 
-#: app/templates/main/dashboard.html:99
+#: app/templates/main/dashboard.html:193
 msgid "No activity yet."
 msgstr "Nog geen activiteit."
 
 #: app/templates/main/scan.html:2 app/templates/main/scan.html:6
-#: app/templates/partials/topbar.html:13
+#: app/templates/partials/topbar.html:10
 msgid "Scan ticket"
 msgstr "Ticket scannen"
 
@@ -2831,8 +3330,7 @@ msgid "Camera access was denied. Use a photo instead."
 msgstr "Cameratoegang geweigerd. Gebruik in plaats daarvan een foto."
 
 #: app/templates/main/search.html:2 app/templates/main/search.html:6
-#: app/templates/main/search.html:9 app/templates/partials/topbar.html:10
-#: app/templates/saas/features.html:48
+#: app/templates/main/search.html:9 app/templates/saas/features.html:48
 msgid "Search"
 msgstr "Zoeken"
 
@@ -2862,10 +3360,15 @@ msgstr "Probeer een andere zoekterm."
 msgid "Orders"
 msgstr "Bestellingen"
 
-#: app/templates/main/search.html:60 app/templates/orders/view.html:269
-#: app/templates/portal/order.html:59
+#: app/templates/main/search.html:60 app/templates/orders/view.html:368
+#: app/templates/portal/order.html:99
 msgid "Garments"
 msgstr "Kledingstukken"
+
+#: app/templates/orders/_garment_card.html:59
+#: app/templates/settings/closed_dates.html:78
+msgid "Add"
+msgstr "Toevoegen"
 
 #: app/templates/orders/_totals.html:25
 msgid "Garment(s)"
@@ -2882,7 +3385,7 @@ msgstr "Bestelling bewerken"
 msgid "Back to %(code)s"
 msgstr "Terug naar %(code)s"
 
-#: app/templates/orders/edit_form.html:18 app/templates/orders/form.html:36
+#: app/templates/orders/edit_form.html:18 app/templates/orders/form.html:79
 msgid "Due back to the client."
 msgstr "Terug aan de klant."
 
@@ -2895,7 +3398,7 @@ msgstr "Voorstel: %(date)s"
 msgid "Use this date"
 msgstr "Deze datum gebruiken"
 
-#: app/templates/orders/edit_form.html:29 app/templates/orders/form.html:41
+#: app/templates/orders/edit_form.html:29 app/templates/orders/form.html:84
 msgid "When you'll actually work on it — leave blank to use the promised date."
 msgstr ""
 "Wanneer u er effectief aan werkt — laat leeg om de beloofde datum te "
@@ -2909,27 +3412,38 @@ msgstr ""
 msgid "Back to orders"
 msgstr "Terug naar bestellingen"
 
-#: app/templates/orders/form.html:22
+#: app/templates/orders/form.html:19
+#, fuzzy
+msgid "Search clients…"
+msgstr "Zoek klanten…"
+
+#: app/templates/orders/form.html:32
 msgid "Recent:"
 msgstr "Recent:"
 
-#: app/templates/orders/form.html:29
-msgid "Client not listed yet?"
-msgstr "Klant nog niet in de lijst?"
+#: app/templates/orders/form.html:39
+msgid "Or create a new walk-in client below. Full profiles:"
+msgstr ""
 
-#: app/templates/orders/form.html:29
-msgid "Add them first"
-msgstr "Voeg deze eerst toe"
+#: app/templates/orders/form.html:39
+#, fuzzy
+msgid "Add client"
+msgstr "Regel toevoegen"
 
-#: app/templates/orders/form.html:57
+#: app/templates/orders/form.html:44
+#, fuzzy
+msgid "New walk-in client"
+msgstr "Nieuwe walk-in klant"
+
+#: app/templates/orders/form.html:116
 msgid "Create order"
 msgstr "Bestelling aanmaken"
 
-#: app/templates/orders/form.html:67
+#: app/templates/orders/form.html:126
 msgid "Upcoming workload"
 msgstr "Aankomende werklast"
 
-#: app/templates/orders/form.html:68
+#: app/templates/orders/form.html:127
 msgid ""
 "Reference before picking a promised date — days already near or over "
 "capacity are highlighted."
@@ -2937,7 +3451,7 @@ msgstr ""
 "Ter referentie voordat u een beloofde datum kiest — dagen die al bijna "
 "vol of overbelast zijn, worden gemarkeerd."
 
-#: app/templates/orders/form.html:75
+#: app/templates/orders/form.html:134
 msgid "Full"
 msgstr "Vol"
 
@@ -2948,8 +3462,8 @@ msgstr "Kledingstuk bewerken"
 
 #: app/templates/orders/garment_form.html:2
 #: app/templates/orders/garment_form.html:7
-#: app/templates/orders/garment_form.html:62 app/templates/orders/view.html:271
-#: app/templates/orders/view.html:281
+#: app/templates/orders/garment_form.html:62 app/templates/orders/view.html:370
+#: app/templates/orders/view.html:380
 msgid "Add garment"
 msgstr "Kledingstuk toevoegen"
 
@@ -2970,8 +3484,8 @@ msgstr "Foto's"
 msgid "Remove this photo?"
 msgstr "Deze regel verwijderen?"
 
-#: app/templates/orders/garment_form.html:83 app/templates/orders/view.html:303
-#: app/templates/orders/view.html:348
+#: app/templates/orders/garment_form.html:83 app/templates/orders/view.html:402
+#: app/templates/orders/view.html:447
 #: app/templates/settings/closed_dates.html:40
 msgid "Remove"
 msgstr "Verwijderen"
@@ -2985,8 +3499,8 @@ msgid "Edit alteration"
 msgstr "Aanpassing bewerken"
 
 #: app/templates/orders/line_form.html:17
-#: app/templates/orders/line_form.html:31 app/templates/orders/view.html:368
-#: app/templates/orders/view.html:381
+#: app/templates/orders/line_form.html:31 app/templates/orders/view.html:467
+#: app/templates/orders/view.html:480
 msgid "Custom line"
 msgstr "Aangepaste lijn"
 
@@ -2995,28 +3509,29 @@ msgstr "Aangepaste lijn"
 msgid "%(count)s order(s)"
 msgstr "%(count)s bestelling(en)"
 
-#: app/templates/orders/list.html:17
+#: app/templates/orders/list.html:18
 msgid "Order code or client"
 msgstr "Bestelcode of klant"
 
-#: app/templates/orders/list.html:35
+#: app/templates/orders/list.html:41
 msgid "Promised"
 msgstr "Beloofd"
 
-#: app/templates/orders/list.html:69
+#: app/templates/orders/list.html:75
 msgid "No orders match your filters"
 msgstr "Geen bestellingen komen overeen met uw filters"
 
-#: app/templates/orders/list.html:70
+#: app/templates/orders/list.html:76
 msgid "Try clearing the search or status filter."
 msgstr "Probeer de zoek- of statusfilter te wissen."
 
-#: app/templates/orders/list.html:70
+#: app/templates/orders/list.html:76
 msgid "Start an intake to create the first order."
 msgstr "Start een intake om de eerste bestelling aan te maken."
 
 #: app/templates/orders/messages.html:2 app/templates/orders/messages.html:9
-#: app/templates/orders/view.html:35 app/templates/portal/order.html:116
+#: app/templates/orders/view.html:41 app/templates/orders/view.html:65
+#: app/templates/portal/order.html:156
 msgid "Messages"
 msgstr "Berichten"
 
@@ -3040,7 +3555,8 @@ msgstr "Nog geen berichten."
 msgid "Send reply"
 msgstr "Antwoord versturen"
 
-#: app/templates/orders/receipt.html:6 app/templates/orders/view.html:41
+#: app/templates/orders/receipt.html:6 app/templates/orders/view.html:47
+#: app/templates/orders/view.html:71
 msgid "Receipt"
 msgstr "Ontvangstbewijs"
 
@@ -3056,7 +3572,7 @@ msgstr "Inname:"
 msgid "Promised:"
 msgstr "Beloofd tegen:"
 
-#: app/templates/orders/receipt.html:57 app/templates/portal/order.html:45
+#: app/templates/orders/receipt.html:57 app/templates/portal/order.html:85
 msgid "to be confirmed"
 msgstr "nog te bevestigen"
 
@@ -3078,7 +3594,7 @@ msgstr "QR-code om deze bestelling online te volgen"
 msgid "Scan to track your order online"
 msgstr "Scan om uw bestelling online te volgen"
 
-#: app/templates/orders/ticket.html:6 app/templates/orders/view.html:298
+#: app/templates/orders/ticket.html:6 app/templates/orders/view.html:397
 msgid "Ticket"
 msgstr "Label"
 
@@ -3110,169 +3626,208 @@ msgstr "Alle labels afdrukken"
 msgid "This order has no garments yet."
 msgstr "Deze bestelling heeft nog geen kledingstukken."
 
-#: app/templates/orders/view.html:20
+#: app/templates/orders/view.html:25
 #, python-format
 msgid "Intake %(date)s"
 msgstr "Inname %(date)s"
 
-#: app/templates/orders/view.html:21
+#: app/templates/orders/view.html:26
 #, python-format
 msgid "Promised %(date)s"
 msgstr "Beloofd tegen %(date)s"
 
-#: app/templates/orders/view.html:21
+#: app/templates/orders/view.html:26
 msgid "Promised: not set"
 msgstr "Beloofd tegen: niet ingesteld"
 
-#: app/templates/orders/view.html:22
+#: app/templates/orders/view.html:27
 #, python-format
 msgid "Scheduled %(date)s"
 msgstr "Gepland %(date)s"
 
-#: app/templates/orders/view.html:23
+#: app/templates/orders/view.html:28
 #, python-format
 msgid "Assigned to %(name)s"
 msgstr "Toegewezen aan %(name)s"
 
-#: app/templates/orders/view.html:24
+#: app/templates/orders/view.html:29
 msgid "Edit dates"
 msgstr "Datums bewerken"
 
-#: app/templates/orders/view.html:28
+#: app/templates/orders/view.html:33
 #, python-format
 msgid "Suggested work day: %(date)s"
 msgstr "Voorgestelde werkdag: %(date)s"
 
-#: app/templates/orders/view.html:29
+#: app/templates/orders/view.html:34
 msgid "use this date"
 msgstr "deze datum gebruiken"
 
-#: app/templates/orders/view.html:44
+#: app/templates/orders/view.html:50 app/templates/orders/view.html:76
 msgid "Print tickets"
 msgstr "Labels afdrukken"
 
-#: app/templates/orders/view.html:67
+#: app/templates/orders/view.html:60
+#, fuzzy
+msgid "More"
+msgstr "Meer"
+
+#: app/templates/orders/view.html:104 app/templates/orders/view.html:524
 #, python-format
 msgid "Mark as %(status)s"
 msgstr "Markeer als %(status)s"
 
-#: app/templates/orders/view.html:74
+#: app/templates/orders/view.html:122
+#, fuzzy
+msgid "Cancel this order?"
+msgstr "Bestelling annuleren"
+
+#: app/templates/orders/view.html:125
 msgid "Cancel order"
 msgstr "Bestelling annuleren"
 
-#: app/templates/orders/view.html:77
+#: app/templates/orders/view.html:128
 msgid "Permanently delete this cancelled order?"
 msgstr "Deze geannuleerde bestelling permanent verwijderen?"
 
-#: app/templates/orders/view.html:79
+#: app/templates/orders/view.html:130
 msgid "Delete order"
 msgstr "Bestelling verwijderen"
 
-#: app/templates/orders/view.html:98
+#: app/templates/orders/view.html:156
 msgid "Mark paid"
 msgstr "Als betaald markeren"
 
-#: app/templates/orders/view.html:118 app/templates/saas/pricing.html:46
+#: app/templates/orders/view.html:165
+#, fuzzy
+msgid "Deposit"
+msgstr "Rapporten"
+
+#: app/templates/orders/view.html:168
+#, fuzzy
+msgid "Remove this payment?"
+msgstr "Deze regel verwijderen?"
+
+#: app/templates/orders/view.html:170 app/templates/settings/webhooks.html:44
+msgid "Delete"
+msgstr "Verwijderen"
+
+#: app/templates/orders/view.html:195
+#, fuzzy
+msgid "Order confirmation"
+msgstr "Innamebevestiging"
+
+#: app/templates/orders/view.html:196
+#, fuzzy
+msgid "Send the intake confirmation to the client."
+msgstr "Innamebevestiging — sms-tekst (Frans)"
+
+#: app/templates/orders/view.html:204
+#, fuzzy
+msgid "Send order confirmation"
+msgstr "Stuur orderbevestiging"
+
+#: app/templates/orders/view.html:217 app/templates/saas/pricing.html:46
 #: app/templates/saas/screenshots.html:22 app/templates/settings/edit.html:68
 msgid "Client portal"
 msgstr "Klantportaal"
 
-#: app/templates/orders/view.html:124
+#: app/templates/orders/view.html:223
 msgid "Copy"
 msgstr "Kopiëren"
 
-#: app/templates/orders/view.html:127
+#: app/templates/orders/view.html:226
 msgid "Revoke this tracking link? The client will no longer be able to view it."
 msgstr "Deze volglink intrekken? De klant kan deze dan niet meer bekijken."
 
-#: app/templates/orders/view.html:129 app/templates/settings/api_keys.html:71
+#: app/templates/orders/view.html:228 app/templates/settings/api_keys.html:71
 msgid "Revoke"
 msgstr "Intrekken"
 
-#: app/templates/orders/view.html:132
+#: app/templates/orders/view.html:231
 msgid "No login required. Also printed as a QR code on the client receipt."
 msgstr "Geen aanmelding nodig. Ook afgedrukt als QR-code op het ontvangstbewijs."
 
-#: app/templates/orders/view.html:134
+#: app/templates/orders/view.html:233
 msgid "This link has been revoked."
 msgstr "Deze link is ingetrokken."
 
-#: app/templates/orders/view.html:134
+#: app/templates/orders/view.html:233
 msgid "No tracking link yet."
 msgstr "Nog geen volglink."
 
-#: app/templates/orders/view.html:137
+#: app/templates/orders/view.html:236
 msgid "Generate new link"
 msgstr "Nieuwe link genereren"
 
-#: app/templates/orders/view.html:137
+#: app/templates/orders/view.html:236
 msgid "Generate link"
 msgstr "Link genereren"
 
-#: app/templates/orders/view.html:144
+#: app/templates/orders/view.html:243
 msgid "Notify client"
 msgstr "Klant informeren"
 
-#: app/templates/orders/view.html:148
+#: app/templates/orders/view.html:247
 #, python-format
 msgid "No email address or phone number on file for %(name)s."
 msgstr "Geen e-mailadres of telefoonnummer bekend voor %(name)s."
 
-#: app/templates/orders/view.html:185 app/templates/settings/webhooks.html:61
+#: app/templates/orders/view.html:284 app/templates/settings/webhooks.html:61
 msgid "When"
 msgstr "Wanneer"
 
-#: app/templates/orders/view.html:186
+#: app/templates/orders/view.html:285
 msgid "Channel"
 msgstr "Kanaal"
 
-#: app/templates/orders/view.html:195
+#: app/templates/orders/view.html:294
 msgid "resend"
 msgstr "herverzending"
 
-#: app/templates/orders/view.html:198
+#: app/templates/orders/view.html:297
 msgid "accepted"
 msgstr "aanvaard"
 
-#: app/templates/orders/view.html:198
+#: app/templates/orders/view.html:297
 msgid "failed"
 msgstr "mislukt"
 
-#: app/templates/orders/view.html:207
+#: app/templates/orders/view.html:306
 msgid "Resend"
 msgstr "Opnieuw verzenden"
 
-#: app/templates/orders/view.html:234
+#: app/templates/orders/view.html:333
 msgid "Schedule"
 msgstr "Planning"
 
-#: app/templates/orders/view.html:264
+#: app/templates/orders/view.html:363
 msgid "No appointments linked to this order."
 msgstr "Geen afspraken gekoppeld aan deze bestelling."
 
-#: app/templates/orders/view.html:279
+#: app/templates/orders/view.html:378
 msgid "No garments yet"
 msgstr "Nog geen kledingstukken"
 
-#: app/templates/orders/view.html:280
+#: app/templates/orders/view.html:379
 msgid "Add the first garment to start building this order."
 msgstr "Voeg het eerste kledingstuk toe om deze bestelling op te bouwen."
 
-#: app/templates/orders/view.html:301
+#: app/templates/orders/view.html:400
 msgid "Remove this garment and all its alterations?"
 msgstr "Dit kledingstuk en al zijn aanpassingen verwijderen?"
 
-#: app/templates/orders/view.html:346
+#: app/templates/orders/view.html:445
 #, fuzzy
 msgid "Remove this alteration line?"
 msgstr "Deze regel verwijderen?"
 
-#: app/templates/orders/view.html:404
+#: app/templates/orders/view.html:503
 #, python-format
 msgid "VAT %%"
 msgstr "BTW %%"
 
-#: app/templates/orders/view.html:408
+#: app/templates/orders/view.html:507
 msgid "Min"
 msgstr "Min"
 
@@ -3348,7 +3903,7 @@ msgstr "Rapporten"
 msgid "Settings"
 msgstr "Instellingen"
 
-#: app/templates/partials/sidebar.html:54 app/templates/saas/billing.html:45
+#: app/templates/partials/sidebar.html:54 app/templates/saas/billing.html:50
 #: app/templates/saas/pricing.html:34 app/templates/users/list.html:2
 #: app/templates/users/list.html:7
 msgid "Users"
@@ -3358,7 +3913,12 @@ msgstr "Gebruikers"
 msgid "Toggle navigation"
 msgstr "Navigatie tonen/verbergen"
 
-#: app/templates/partials/topbar.html:32
+#: app/templates/partials/topbar.html:8
+#, fuzzy
+msgid "Search…"
+msgstr "Zoeken"
+
+#: app/templates/partials/topbar.html:29
 #: app/templates/saas/billing_wall.html:31
 #: app/templates/saas/operator_dashboard.html:22
 msgid "Sign out"
@@ -3437,53 +3997,81 @@ msgstr "Klaar om af te halen!"
 msgid "This order was cancelled."
 msgstr "Deze bestelling werd geannuleerd."
 
-#: app/templates/portal/order.html:45
-msgid "Promised date:"
-msgstr "Beloofde datum:"
+#: app/templates/portal/order.html:18
+#, fuzzy
+msgid "Estimate approval"
+msgstr "Starttijd"
 
-#: app/templates/portal/order.html:51
-msgid "Next appointment:"
-msgstr "Volgende afspraak:"
-
-#: app/templates/portal/order.html:73
-msgid "Alterations to be confirmed."
-msgstr "Aanpassingen nog te bevestigen."
-
-#: app/templates/portal/order.html:78
-msgid "Garments are being prepared — check back soon."
+#: app/templates/portal/order.html:19
+msgid "Please review the estimate and approve or decline before we start work."
 msgstr ""
 
-#: app/templates/portal/order.html:83
+#: app/templates/portal/order.html:22 app/templates/portal/order.html:123
 msgid "Total (incl. VAT)"
 msgstr "Totaal (incl. BTW)"
 
-#: app/templates/portal/order.html:88
+#: app/templates/portal/order.html:33
+#, fuzzy
+msgid "Approve"
+msgstr "Nabestellen"
+
+#: app/templates/portal/order.html:33
+#, fuzzy
+msgid "Decline"
+msgstr "Regels"
+
+#: app/templates/portal/order.html:39
+msgid "Note (optional)"
+msgstr ""
+
+#: app/templates/portal/order.html:42
+#, fuzzy
+msgid "Submit"
+msgstr "Eenheid"
+
+#: app/templates/portal/order.html:85
+msgid "Promised date:"
+msgstr "Beloofde datum:"
+
+#: app/templates/portal/order.html:91
+msgid "Next appointment:"
+msgstr "Volgende afspraak:"
+
+#: app/templates/portal/order.html:113
+msgid "Alterations to be confirmed."
+msgstr "Aanpassingen nog te bevestigen."
+
+#: app/templates/portal/order.html:118
+msgid "Garments are being prepared — check back soon."
+msgstr ""
+
+#: app/templates/portal/order.html:128
 msgid "Balance due"
 msgstr "Openstaand saldo"
 
-#: app/templates/portal/order.html:96
+#: app/templates/portal/order.html:136
 msgid "Payment is processing — this page will update once Mollie confirms."
 msgstr ""
 "Betaling wordt verwerkt — deze pagina wordt bijgewerkt zodra Mollie "
 "bevestigt."
 
-#: app/templates/portal/order.html:103
+#: app/templates/portal/order.html:143
 msgid "Pay now"
 msgstr "Nu betalen"
 
-#: app/templates/portal/order.html:110
+#: app/templates/portal/order.html:150
 msgid "Pay online"
 msgstr "Online betalen"
 
-#: app/templates/portal/order.html:122
+#: app/templates/portal/order.html:162
 msgid "You"
 msgstr "U"
 
-#: app/templates/portal/order.html:130
+#: app/templates/portal/order.html:170
 msgid "No messages yet. Ask a question below."
 msgstr "Nog geen berichten. Stel hieronder een vraag."
 
-#: app/templates/portal/order.html:138
+#: app/templates/portal/order.html:178
 msgid "Send message"
 msgstr "Bericht versturen"
 
@@ -3627,44 +4215,54 @@ msgstr "Gordijn"
 msgid "yr"
 msgstr "jr"
 
-#: app/templates/saas/billing.html:38 app/templates/saas/billing.html:70
+#: app/templates/saas/billing.html:38 app/templates/saas/billing.html:75
 #: app/templates/saas/partials/plan_cards.html:9
 #: app/templates/saas/signup.html:115
 msgid "mo"
 msgstr "mnd"
 
-#: app/templates/saas/billing.html:48
+#: app/templates/saas/billing.html:42
+#, fuzzy, python-format
+msgid "Trial ends %(date)s"
+msgstr "Proefperiode eindigt op %(date)s"
+
+#: app/templates/saas/billing.html:44
+#, fuzzy, python-format
+msgid "Grace until %(date)s"
+msgstr "Uitstel tot %(date)s"
+
+#: app/templates/saas/billing.html:53
 #, fuzzy
 msgid "Manage users"
 msgstr "Nieuwe gebruiker"
 
-#: app/templates/saas/billing.html:54
-#: app/templates/saas/operator_dashboard.html:40
+#: app/templates/saas/billing.html:59
+#: app/templates/saas/operator_dashboard.html:87
 #: app/templates/saas/pricing.html:38
 msgid "Storage"
 msgstr ""
 
-#: app/templates/saas/billing.html:56
+#: app/templates/saas/billing.html:61
 #, python-format
 msgid "of %(g)s GB"
 msgstr ""
 
-#: app/templates/saas/billing.html:62
+#: app/templates/saas/billing.html:67
 #, fuzzy
 msgid "Change plan"
 msgstr "wijzigen"
 
-#: app/templates/saas/billing.html:76
+#: app/templates/saas/billing.html:81
 #, fuzzy
 msgid "Interval"
 msgstr "Installeren"
 
-#: app/templates/saas/billing.html:83
+#: app/templates/saas/billing.html:88
 #, fuzzy
 msgid "Update plan"
 msgstr "Bijwerken"
 
-#: app/templates/saas/billing.html:86
+#: app/templates/saas/billing.html:91
 msgid ""
 "Downgrades are blocked while you have more active users or storage than "
 "the target plan allows."
@@ -3807,7 +4405,7 @@ msgid ""
 msgstr ""
 
 #: app/templates/saas/features.html:37 app/templates/saas/landing.html:111
-#: app/templates/settings/edit.html:97
+#: app/templates/settings/edit.html:114
 msgid "Invoicing"
 msgstr "Facturatie"
 
@@ -4345,52 +4943,96 @@ msgid "Platform"
 msgstr ""
 
 #: app/templates/saas/operator_dashboard.html:18
+#: app/templates/saas/operator_dashboard.html:36
 #, fuzzy
 msgid "Tenants"
 msgstr "Gebeurtenissen"
 
-#: app/templates/saas/operator_dashboard.html:37
+#: app/templates/saas/operator_dashboard.html:42
+msgid "Signups (30d)"
+msgstr ""
+
+#: app/templates/saas/operator_dashboard.html:48
+#, fuzzy
+msgid "Est. MRR"
+msgstr "Gesch. minuten"
+
+#: app/templates/saas/operator_dashboard.html:54
+#, fuzzy
+msgid "Active / trial"
+msgstr "na de proefperiode"
+
+#: app/templates/saas/operator_dashboard.html:63
+#, fuzzy
+msgid "Search slug, name, email…"
+msgstr "Zoek naam, telefoon of e-mail"
+
+#: app/templates/saas/operator_dashboard.html:83
 #, fuzzy
 msgid "Store"
 msgstr "Voorraad"
 
-#: app/templates/saas/operator_dashboard.html:41
+#: app/templates/saas/operator_dashboard.html:86
+msgid "Trial / grace"
+msgstr ""
+
+#: app/templates/saas/operator_dashboard.html:88
 #, fuzzy
 msgid "Activity"
 msgstr "Activeren"
 
-#: app/templates/saas/operator_dashboard.html:58
+#: app/templates/saas/operator_dashboard.html:102
+#, fuzzy
+msgid "Trial"
+msgstr "Afdrukken"
+
+#: app/templates/saas/operator_dashboard.html:103
+#, fuzzy
+msgid "Grace"
+msgstr "Prijs"
+
+#: app/templates/saas/operator_dashboard.html:112
+#, fuzzy
+msgid "Retry provision"
+msgstr "Afdrukken"
+
+#: app/templates/saas/operator_dashboard.html:117
+#, fuzzy
+msgid "Resend welcome"
+msgstr "Opnieuw verzenden"
+
+#: app/templates/saas/operator_dashboard.html:121
 msgid "Export all data for this store?"
 msgstr ""
 
-#: app/templates/saas/operator_dashboard.html:60
+#: app/templates/saas/operator_dashboard.html:123
 #, fuzzy
 msgid "Export"
 msgstr "Rapporten"
 
-#: app/templates/saas/operator_dashboard.html:63
+#: app/templates/saas/operator_dashboard.html:126
 msgid "Impersonate the store admin?"
 msgstr ""
 
-#: app/templates/saas/operator_dashboard.html:65
+#: app/templates/saas/operator_dashboard.html:128
 msgid "Impersonate"
 msgstr ""
 
-#: app/templates/saas/operator_dashboard.html:70
+#: app/templates/saas/operator_dashboard.html:133
 msgid "Unsuspend"
 msgstr ""
 
-#: app/templates/saas/operator_dashboard.html:74
+#: app/templates/saas/operator_dashboard.html:137
 #, fuzzy
 msgid "Suspend this store?"
 msgstr "deze datum gebruiken"
 
-#: app/templates/saas/operator_dashboard.html:76
+#: app/templates/saas/operator_dashboard.html:139
 #, fuzzy
 msgid "Suspend"
 msgstr "Laatst gebruikt"
 
-#: app/templates/saas/operator_dashboard.html:82
+#: app/templates/saas/operator_dashboard.html:145
 #, fuzzy
 msgid "No tenants yet."
 msgstr "Nog geen klanten"
@@ -4545,10 +5187,6 @@ msgstr "jaar"
 msgid "Cancel anytime before the trial ends"
 msgstr ""
 
-#: app/templates/saas/signup.html:22
-msgid "Prices include VAT"
-msgstr ""
-
 #: app/templates/saas/signup.html:23
 msgid "Your data stays in an isolated shop workspace"
 msgstr ""
@@ -4605,7 +5243,11 @@ msgstr "%(n)s gebruiker(s)"
 msgid "storage"
 msgstr "opslag"
 
-#: app/templates/saas/signup.html:134
+#: app/templates/saas/signup.html:132
+msgid "You can edit or remove items after signing in."
+msgstr "Je kunt items na het inloggen bewerken of verwijderen."
+
+#: app/templates/saas/signup.html:139
 #, fuzzy
 msgid "Continue to payment"
 msgstr "Betaling registreren"
@@ -4787,7 +5429,7 @@ msgid "Choose %(plan)s"
 msgstr "Kies %(plan)s"
 
 #: app/templates/settings/api_keys.html:2
-#: app/templates/settings/api_keys.html:7 app/templates/settings/edit.html:270
+#: app/templates/settings/api_keys.html:7 app/templates/settings/edit.html:289
 msgid "API keys"
 msgstr "API-sleutels"
 
@@ -4845,7 +5487,7 @@ msgstr "Nog geen API-sleutels."
 
 #: app/templates/settings/closed_dates.html:2
 #: app/templates/settings/closed_dates.html:7
-#: app/templates/settings/edit.html:275
+#: app/templates/settings/edit.html:294
 msgid "Closed dates"
 msgstr "Gesloten dagen"
 
@@ -4889,10 +5531,6 @@ msgstr "Gesloten dag toevoegen"
 #: app/templates/settings/closed_dates.html:71
 msgid "e.g. Public holiday"
 msgstr "bv. Feestdag"
-
-#: app/templates/settings/closed_dates.html:78
-msgid "Add"
-msgstr "Toevoegen"
 
 #: app/templates/settings/edit.html:7
 msgid ""
@@ -4961,110 +5599,132 @@ msgstr "bestelcode"
 msgid "Auto-notify"
 msgstr "Automatisch verwittigen"
 
-#: app/templates/settings/edit.html:103
+#: app/templates/settings/edit.html:97
+msgid "Days a ready order can sit before a pickup reminder. 0 = off."
+msgstr ""
+
+#: app/templates/settings/edit.html:120
 #, python-format
 msgid "Must include %(seq)s. %(year)s is optional. Example:"
 msgstr "Moet %(seq)s bevatten. %(year)s is optioneel. Voorbeeld:"
 
-#: app/templates/settings/edit.html:116
+#: app/templates/settings/edit.html:133
 msgid "Shop & invoice branding"
 msgstr "Uitstraling zaak & factuur"
 
-#: app/templates/settings/edit.html:120
+#: app/templates/settings/edit.html:137
 msgid "Shop logo"
 msgstr "Logo van de zaak"
 
-#: app/templates/settings/edit.html:126
+#: app/templates/settings/edit.html:143
 msgid "Shown on the client portal and invoice/receipt PDFs."
 msgstr "Wordt getoond op het klantportaal en op factuur-/ontvangstbewijs-PDF's."
 
-#: app/templates/settings/edit.html:129
+#: app/templates/settings/edit.html:146
 #, fuzzy
 msgid "Remove the shop logo?"
 msgstr "Deze regel verwijderen?"
 
-#: app/templates/settings/edit.html:131
+#: app/templates/settings/edit.html:148
 #, fuzzy
 msgid "Remove logo"
 msgstr "Verwijderen"
 
-#: app/templates/settings/edit.html:174
+#: app/templates/settings/edit.html:191
 msgid "Notification templates"
 msgstr "Meldingssjablonen"
 
-#: app/templates/settings/edit.html:176
+#: app/templates/settings/edit.html:193
 msgid "Leave a field blank to use the built-in default. Available placeholders:"
 msgstr ""
 "Laat een veld leeg om de ingebouwde standaardtekst te gebruiken. "
 "Beschikbare plaatshouders:"
 
-#: app/templates/settings/edit.html:178
+#: app/templates/settings/edit.html:195
 msgid "email only — the tracking link, or blank if none"
 msgstr "alleen e-mail — de volglink, of leeg indien geen"
 
-#: app/templates/settings/edit.html:179
+#: app/templates/settings/edit.html:196
 msgid "and for reminders"
 msgstr "en voor herinneringen"
 
-#: app/templates/settings/edit.html:183
+#: app/templates/settings/edit.html:197
+#, fuzzy
+msgid "and for review requests"
+msgstr "en voor herinneringen"
+
+#: app/templates/settings/edit.html:201
 msgid "Order ready"
 msgstr "Bestelling klaar"
 
-#: app/templates/settings/edit.html:184
+#: app/templates/settings/edit.html:202
 msgid "Intake confirmation"
 msgstr "Innamebevestiging"
 
-#: app/templates/settings/edit.html:185
+#: app/templates/settings/edit.html:203
 msgid "Promised-date reminder"
 msgstr "Herinnering beloofde datum"
 
-#: app/templates/settings/edit.html:186
+#: app/templates/settings/edit.html:204
 msgid "Overdue chase"
 msgstr "Achterstallige opvolging"
 
-#: app/templates/settings/edit.html:232
+#: app/templates/settings/edit.html:205
+msgid "Pickup reminder"
+msgstr ""
+
+#: app/templates/settings/edit.html:206
+msgid "Review request"
+msgstr ""
+
+#: app/templates/settings/edit.html:211
+#, fuzzy
+msgid "Template"
+msgstr "Relatief"
+
+#: app/templates/settings/edit.html:252
 msgid "Keep it short — this is sent as a text / WhatsApp message."
 msgstr "Houd het kort — dit wordt als sms-/WhatsApp-bericht verzonden."
 
-#: app/templates/settings/edit.html:248
+#: app/templates/settings/edit.html:267
 #, fuzzy
 msgid "Data retention purge"
 msgstr "Aanpassing"
 
-#: app/templates/settings/edit.html:249
+#: app/templates/settings/edit.html:268
 msgid ""
 "Purge expired portal messages, notification logs, and appointments for "
 "anonymized clients past the retention period."
 msgstr ""
 
-#: app/templates/settings/edit.html:251
+#: app/templates/settings/edit.html:270
 msgid "Purge expired operational data now?"
 msgstr "Verlopen operationele gegevens nu opschonen?"
 
-#: app/templates/settings/edit.html:253
+#: app/templates/settings/edit.html:272
 msgid "Run purge now"
 msgstr "Nu opschonen"
 
-#: app/templates/settings/edit.html:259
+#: app/templates/settings/edit.html:278
 msgid "Integrations & backup"
 msgstr "Integraties & back-up"
 
-#: app/templates/settings/edit.html:262
+#: app/templates/settings/edit.html:281
 #, python-format
 msgid "Storage: %(used).1f MB of %(quota)s GB"
 msgstr ""
 
-#: app/templates/settings/edit.html:269 app/templates/settings/webhooks.html:2
+#: app/templates/settings/edit.html:288 app/templates/settings/webhooks.html:2
 #: app/templates/settings/webhooks.html:7
 msgid "Webhooks"
 msgstr "Webhooks"
 
-#: app/templates/settings/edit.html:271
+#: app/templates/settings/edit.html:290
 #, fuzzy
 msgid "Export shop data"
 msgstr "JSON exporteren"
 
-#: app/templates/settings/edit.html:273
+#: app/templates/settings/edit.html:292
 msgid "Download Postgres backup"
 msgstr "Postgres-back-up downloaden"
 
@@ -5093,10 +5753,6 @@ msgstr "Laatste status"
 #: app/templates/settings/webhooks.html:42
 msgid "Delete this webhook?"
 msgstr ""
-
-#: app/templates/settings/webhooks.html:44
-msgid "Delete"
-msgstr "Verwijderen"
 
 #: app/templates/settings/webhooks.html:49
 msgid "No webhooks yet."
@@ -5357,4 +6013,13 @@ msgstr "Wachtwoord instellen voor %(name)s"
 #~ "Getoond als knop “Online betalen” "
 #~ "wanneer de bestelling een openstaand "
 #~ "saldo heeft. Plaatsaanduidingen:"
+
+#~ msgid "e.g. admin"
+#~ msgstr "bv. admin"
+
+#~ msgid "Client not listed yet?"
+#~ msgstr "Klant nog niet in de lijst?"
+
+#~ msgid "Add them first"
+#~ msgstr "Voeg deze eerst toe"
 

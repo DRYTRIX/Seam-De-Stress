@@ -1,14 +1,17 @@
 """Path-based tenant routing and per-request search_path binding."""
 
 import re
+from datetime import datetime, timedelta, timezone
 
 from flask import g, render_template, request
+from flask_login import current_user
 from sqlalchemy import event, text
 
 from app.extensions import db
 
 _SLUG_RE = re.compile(r"^[a-z0-9]([a-z0-9-]{0,62}[a-z0-9])?$")
 _SEARCH_PATH_LISTENER = None
+_ACTIVITY_THROTTLE = timedelta(minutes=15)
 
 
 class TenantPathMiddleware:
@@ -61,7 +64,7 @@ def register_tenant_hooks(app):
         # Pending/provisioning without a usable store: never send staff into
         # auth against a missing schema. Past-due/locked shops may still sign
         # in so admins can open Billing.
-        if tenant.status in ("pending",):
+        if tenant.status in ("pending", "provisioning"):
             endpoint = request.endpoint or ""
             if not endpoint.startswith(("static", "main.healthz")):
                 return render_template("saas/billing_wall.html", tenant=tenant), 402
@@ -78,6 +81,17 @@ def register_tenant_hooks(app):
             )
             if not any(endpoint.startswith(p) for p in allowed_prefixes):
                 return render_template("saas/billing_wall.html", tenant=tenant), 402
+
+        # Throttled last_activity_at for operator dashboards.
+        try:
+            if current_user.is_authenticated:
+                now = datetime.now(timezone.utc)
+                last = tenant.last_activity_at
+                if last is None or (now - last) >= _ACTIVITY_THROTTLE:
+                    tenant.last_activity_at = now
+                    db.session.commit()
+        except Exception:
+            db.session.rollback()
         return None
 
     global _SEARCH_PATH_LISTENER

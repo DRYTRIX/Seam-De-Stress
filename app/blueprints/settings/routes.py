@@ -35,7 +35,13 @@ _NOTIFY_ATTRS = [
     "notify_sms_body_fr",
     "notify_sms_body_en",
 ]
-for _key in ("intake_confirmation", "promised_date_reminder", "overdue_chase"):
+for _key in (
+    "intake_confirmation",
+    "promised_date_reminder",
+    "overdue_chase",
+    "pickup_reminder",
+    "review_request",
+):
     for _lang in ("nl", "fr", "en"):
         _NOTIFY_ATTRS.extend(
             [
@@ -75,6 +81,14 @@ def edit():
         settings.data_retention_days = form.data_retention_days.data
         settings.auto_notify_on_ready = form.auto_notify_on_ready.data
         settings.auto_notify_channel = form.auto_notify_channel.data
+        settings.pickup_reminder_days = form.pickup_reminder_days.data if form.pickup_reminder_days.data is not None else 0
+        settings.review_request_enabled = form.review_request_enabled.data
+        settings.review_url = form.review_url.data or None
+        settings.review_request_delay_days = (
+            form.review_request_delay_days.data
+            if form.review_request_delay_days.data is not None
+            else 2
+        )
 
         for attr in _NOTIFY_ATTRS:
             setattr(settings, attr, getattr(form, attr).data or None)
@@ -208,6 +222,13 @@ def webhooks():
         url = request.form.get("url", "").strip()
         events = request.form.getlist("events") or ["order.status_changed"]
         if url:
+            from app.utils.ssrf import UnsafeWebhookUrl, validate_webhook_url
+
+            try:
+                url = validate_webhook_url(url, resolve=True)
+            except UnsafeWebhookUrl as exc:
+                flash(_("Webhook URL rejected: %(error)s", error=str(exc)), "danger")
+                return redirect(url_for("settings.webhooks"))
             raw_secret = secrets.token_urlsafe(24)
             db.session.add(
                 Webhook(url=url, secret=raw_secret, events=json.dumps(events))

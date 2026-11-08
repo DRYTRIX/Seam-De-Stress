@@ -49,9 +49,21 @@ class Order(TimestampMixin, db.Model):
     )
 
     client = db.relationship("Client", backref=db.backref("orders", order_by="Order.intake_date.desc()"))
+    # Optional client quote approval before work starts (status flow unchanged).
+    approval_required = db.Column(db.Boolean, nullable=False, default=False)
+    approval_status = db.Column(db.String(20), nullable=True)
+    approval_responded_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    approval_note = db.Column(db.Text, nullable=True)
+
     assigned_staff = db.relationship("User", foreign_keys=[assigned_staff_id])
     garments = db.relationship(
         "Garment", backref="order", cascade="all, delete-orphan", order_by="Garment.id"
+    )
+    payments = db.relationship(
+        "OrderPayment",
+        back_populates="order",
+        cascade="all, delete-orphan",
+        order_by="OrderPayment.paid_at",
     )
     status_logs = db.relationship(
         "OrderStatusLog",
@@ -177,9 +189,12 @@ class Order(TimestampMixin, db.Model):
         else:
             self.payment_status = "partially_paid"
 
-    def record_payment(self, amount):
-        self.amount_paid = (self.amount_paid or Decimal("0.00")) + Decimal(str(amount))
-        self.sync_payment_status()
+    def record_payment(self, amount, method="other", user=None, is_deposit=False, note=None):
+        from app.services.payments import record_order_payment
+
+        return record_order_payment(
+            self, amount, method=method, user=user, is_deposit=is_deposit, note=note
+        )
 
     @property
     def total_estimated_minutes(self):
@@ -304,6 +319,36 @@ class GarmentPhoto(TimestampMixin, db.Model):
 
     def __repr__(self):
         return f"<GarmentPhoto {self.id} file={self.file_id}>"
+
+
+class OrderPayment(TimestampMixin, db.Model):
+    """Append-only ledger of money received against an order."""
+
+    __tablename__ = "order_payments"
+
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(
+        db.Integer,
+        db.ForeignKey("orders.id", name="fk_order_payments_order_id_orders"),
+        nullable=False,
+        index=True,
+    )
+    amount = db.Column(db.Numeric(8, 2), nullable=False)
+    method = db.Column(db.String(20), nullable=False, default="other")
+    paid_at = db.Column(db.DateTime(timezone=True), nullable=False)
+    recorded_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id", name="fk_order_payments_recorded_by_id_users"),
+        nullable=True,
+    )
+    note = db.Column(db.String(255), nullable=True)
+    is_deposit = db.Column(db.Boolean, nullable=False, default=False)
+
+    order = db.relationship("Order", back_populates="payments")
+    recorded_by = db.relationship("User", foreign_keys=[recorded_by_id])
+
+    def __repr__(self):
+        return f"<OrderPayment {self.amount} {self.method} order={self.order_id}>"
 
 
 class OrderStatusLog(TimestampMixin, db.Model):

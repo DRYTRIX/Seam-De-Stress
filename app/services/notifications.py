@@ -9,6 +9,21 @@ from app.extensions import db
 from app.models.order import NotificationLog
 from app.models.settings import Settings
 from app.notification_templates import NOTIFICATION_TEMPLATES, PORTAL_LINE
+from app.utils.security_text import assert_safe_format_template, strip_header_newlines
+
+NOTIFICATION_PLACEHOLDERS = frozenset(
+    {
+        "client_name",
+        "order_code",
+        "shop_name",
+        "portal_line",
+        "promised_date",
+        "review_url",
+        "portal_url",
+        "amount",
+        "reference",
+    }
+)
 
 TWILIO_MESSAGES_URL = "https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json"
 
@@ -32,7 +47,9 @@ class NotificationChannel:
 def _email_from_and_reply_to():
     """Platform From address plus optional shop Reply-To."""
     settings = Settings.get_solo()
-    shop_name = (settings.company_name or "").strip() or current_app.config.get("APP_NAME", "Seam(De)Stress")
+    shop_name = strip_header_newlines(
+        (settings.company_name or "").strip() or current_app.config.get("APP_NAME", "Seam(De)Stress")
+    )
     backend = current_app.config.get("EMAIL_BACKEND", "smtp")
     if backend == "resend":
         raw_from = current_app.config.get("RESEND_FROM_ADDRESS") or "no-reply@localhost"
@@ -42,12 +59,13 @@ def _email_from_and_reply_to():
             or current_app.config.get("SMTP_USERNAME")
             or "no-reply@localhost"
         )
+    raw_from = strip_header_newlines(raw_from)
     # "Shop Name <addr@domain>" so clients see the atelier, not the platform.
     if "<" not in raw_from and shop_name:
         from_addr = f"{shop_name} <{raw_from}>"
     else:
         from_addr = raw_from
-    reply_to = (settings.company_email or "").strip() or None
+    reply_to = strip_header_newlines((settings.company_email or "").strip()) or None
     return from_addr, reply_to
 
 
@@ -64,9 +82,9 @@ class SmtpEmailChannel(NotificationChannel):
         from_addr, reply_to = _email_from_and_reply_to()
         message_id = make_msgid()
         message = EmailMessage()
-        message["Subject"] = subject
+        message["Subject"] = strip_header_newlines(subject)
         message["From"] = from_addr
-        message["To"] = to
+        message["To"] = strip_header_newlines(to)
         message["Message-ID"] = message_id
         if reply_to:
             message["Reply-To"] = reply_to
@@ -100,8 +118,8 @@ class ResendEmailChannel(NotificationChannel):
         from_addr, reply_to = _email_from_and_reply_to()
         payload = {
             "from": from_addr,
-            "to": [to],
-            "subject": subject,
+            "to": [strip_header_newlines(to)],
+            "subject": strip_header_newlines(subject),
             "text": body,
         }
         if reply_to:
@@ -268,18 +286,20 @@ def render_notification(template_key, language, channel="email", **placeholders)
         template = _default_template(template_key, language, channel)
 
     try:
+        assert_safe_format_template(template["subject"], set(placeholders) | NOTIFICATION_PLACEHOLDERS)
+        assert_safe_format_template(template["body"], set(placeholders) | NOTIFICATION_PLACEHOLDERS)
         subject = template["subject"].format(**placeholders)
         body = template["body"].format(**placeholders)
-    except KeyError:
+    except (KeyError, ValueError):
         current_app.logger.warning(
-            "Custom %s/%s notification template has an unknown placeholder — falling back to the default.",
+            "Custom %s/%s notification template has an unknown or unsafe placeholder — falling back to the default.",
             template_key,
             channel,
         )
         default = _default_template(template_key, language, channel)
         subject = default["subject"].format(**placeholders)
         body = default["body"].format(**placeholders)
-    return subject, body
+    return strip_header_newlines(subject), body
 
 
 def _recipient_for_channel(client, channel):
@@ -301,11 +321,11 @@ def notify_order(order, template_key, channel="email", resent_from_id=None, **ex
         portal_line = PORTAL_LINE.get(language, PORTAL_LINE["en"]).format(portal_url=portal_url)
 
     placeholders = {
-        "client_name": client.name,
+        "client_name": strip_header_newlines(client.name),
         "order_code": order.code,
-        "shop_name": current_app.config["APP_NAME"],
+        "shop_name": strip_header_newlines(current_app.config["APP_NAME"]),
         "portal_line": portal_line,
-        **extra_placeholders,
+        **{k: strip_header_newlines(v) if isinstance(v, str) else v for k, v in extra_placeholders.items()},
     }
     if "promised_date" not in placeholders and order.promised_date:
         placeholders["promised_date"] = order.promised_date.strftime("%d/%m/%Y")

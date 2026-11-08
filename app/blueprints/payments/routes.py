@@ -41,12 +41,42 @@ def mollie_webhook():
         current_app.logger.info("Mollie webhook for unknown payment %s — ignoring.", payment_id)
         return ("", 200)
 
+    currency = None
+    if isinstance(amount_obj, dict):
+        currency = amount_obj.get("currency")
+    else:
+        currency = getattr(amount_obj, "currency", None)
+    expected_currency = current_app.config.get("DEFAULT_CURRENCY", "EUR")
+    paid_amount = Decimal(str(amount_value))
+    if currency and currency.upper() != str(expected_currency).upper():
+        current_app.logger.warning(
+            "Mollie payment %s currency mismatch (%s != %s) — ignoring paid.",
+            payment_id,
+            currency,
+            expected_currency,
+        )
+        row.status = status
+        db.session.commit()
+        return ("", 200)
+    if row.amount is not None and paid_amount < Decimal(str(row.amount)):
+        current_app.logger.warning(
+            "Mollie payment %s underpaid (%s < %s) — ignoring paid.",
+            payment_id,
+            paid_amount,
+            row.amount,
+        )
+        row.status = status
+        db.session.commit()
+        return ("", 200)
+
     row.status = status
     if status == "paid" and row.paid_at is None:
         row.paid_at = datetime.now(timezone.utc)
-        row.amount = Decimal(str(amount_value))
+        row.amount = paid_amount
         order = row.order
-        order.record_payment(row.amount)
+        from app.constants import PAYMENT_METHOD_ONLINE
+
+        order.record_payment(row.amount, method=PAYMENT_METHOD_ONLINE)
         db.session.commit()
         try:
             from app.services.webhooks import dispatch_webhook

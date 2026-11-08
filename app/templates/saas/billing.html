@@ -38,6 +38,11 @@
                 €{{ monthly[tenant.plan] }}/{{ _('mo') }}
                 {% endif %}
             </p>
+            {% if tenant.status == 'trialing' and tenant.trial_ends_at %}
+            <p class="small mb-0 mt-2">{{ _('Trial ends %(date)s', date=tenant.trial_ends_at.strftime('%d/%m/%Y')) }}</p>
+            {% elif tenant.status == 'past_due' and tenant.grace_until %}
+            <p class="small text-warning mb-0 mt-2">{{ _('Grace until %(date)s', date=tenant.grace_until.strftime('%d/%m/%Y')) }}</p>
+            {% endif %}
         </div>
     </div>
     <div class="col-md-4">

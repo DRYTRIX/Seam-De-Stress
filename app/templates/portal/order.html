@@ -12,6 +12,46 @@
         </div>
         {% endif %}
 
+        {% if order.approval_required %}
+        {% if order.approval_status in (None, 'pending') %}
+        <div class="card-sds p-4 mb-3">
+            <div class="eyebrow mb-2">{{ _('Estimate approval') }}</div>
+            <p class="small text-secondary-custom mb-3">{{ _('Please review the estimate and approve or decline before we start work.') }}</p>
+            {% if settings.portal_show_prices %}
+            <div class="d-flex justify-content-between fw-bold mb-3">
+                <span>{{ _('Total (incl. VAT)') }}</span>
+                <span>{{ currency_symbol }}{{ "%.2f"|format(order.total) }}</span>
+            </div>
+            {% endif %}
+            <form method="post" action="{{ url_for('portal.approve', token=order.portal_token) }}">
+                {{ approval_form.hidden_tag() }}
+                <div class="mb-3">
+                    {% for subfield in approval_form.decision %}
+                    <div class="form-check">
+                        {{ subfield(class_="form-check-input") }}
+                        <label class="form-check-label" for="{{ subfield.id }}">
+                            {% if subfield.data == 'approved' %}{{ _('Approve') }}{% else %}{{ _('Decline') }}{% endif %}
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="{{ approval_form.note.id }}">{{ _('Note (optional)') }}</label>
+                    {{ approval_form.note(class_="form-control", rows=2) }}
+                </div>
+                <button type="submit" class="btn btn-primary">{{ _('Submit') }}</button>
+            </form>
+        </div>
+        {% else %}
+        <div class="card-sds p-3 mb-3 text-center">
+            <div class="fw-semibold">{{ approval_status_label(order.approval_status) }}</div>
+            {% if order.approval_note %}
+            <p class="small text-secondary-custom mb-0 mt-1">{{ order.approval_note }}</p>
+            {% endif %}
+        </div>
+        {% endif %}
+        {% endif %}
+
         <div class="card-sds p-4 mb-3">
             <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
                 <div>

@@ -63,7 +63,8 @@
                 <td class="text-end">
                     <a href="{{ url_for('inventory.view', item_id=item.id) }}" class="btn btn-sm btn-outline-secondary">{{ _('Stock') }}</a>
                     <a href="{{ url_for('inventory.edit', item_id=item.id) }}" class="btn btn-sm btn-outline-secondary">{{ _('Edit') }}</a>
-                    <form method="post" action="{{ url_for('inventory.toggle_active', item_id=item.id) }}" class="d-inline">
+                    <form method="post" action="{{ url_for('inventory.toggle_active', item_id=item.id) }}" class="d-inline"
+                          {% if item.active %}onsubmit="return confirm({{ _('Deactivate this inventory item?')|tojson }});"{% endif %}>
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="category" value="{{ selected_category }}">
                         <button type="submit" class="btn btn-sm btn-outline-secondary">{{ _('Deactivate') if item.active else _('Activate') }}</button>

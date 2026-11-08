@@ -1,0 +1,20 @@
+{% if clients %}
+<ul class="list-group list-group-flush">
+    {% for c in clients %}
+    <li class="list-group-item list-group-item-action py-2 px-3"
+        role="button"
+        tabindex="0"
+        data-client-id="{{ c.id }}"
+        data-client-label="{{ c.name }}{% if c.phone %} — {{ c.phone }}{% endif %}"
+        onclick="(function(el){var s=document.getElementById('client_id'); if(s){s.value=el.dataset.clientId;} var label=document.getElementById('client-lookup-label'); if(label){label.textContent=el.dataset.clientLabel;}})(this)">
+        <strong>{{ c.name }}</strong>
+        {% if c.phone %}<span class="text-secondary-custom small ms-1">{{ c.phone }}</span>{% endif %}
+        {% if c.email %}<div class="small text-secondary-custom">{{ c.email }}</div>{% endif %}
+    </li>
+    {% endfor %}
+</ul>
+{% elif q %}
+<p class="small text-secondary-custom mb-0 p-2">{{ _('No clients match “%(q)s”. Create one below.', q=q) }}</p>
+{% else %}
+<p class="small text-secondary-custom mb-0 p-2">{{ _('Type a name, phone, or email to search.') }}</p>
+{% endif %}

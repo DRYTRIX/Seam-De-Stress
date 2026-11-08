@@ -19,7 +19,7 @@ from wtforms.validators import (
     ValidationError,
 )
 
-from app.constants import GARMENT_TYPES
+from app.constants import GARMENT_TYPES, PAYMENT_METHODS
 
 
 def _optional_int(value):
@@ -29,11 +29,42 @@ def _optional_int(value):
 
 
 class OrderForm(FlaskForm):
-    client_id = SelectField(_l("Client"), coerce=int, validators=[DataRequired()])
+    client_id = SelectField(_l("Client"), coerce=_optional_int, validators=[Optional()])
+    new_client_name = StringField(_l("New client name"), validators=[Optional(), Length(max=128)])
+    new_client_phone = StringField(_l("Phone"), validators=[Optional(), Length(max=32)])
+    new_client_email = StringField(_l("Email"), validators=[Optional(), Length(max=255)])
+    new_client_language = SelectField(
+        _l("Client language"),
+        choices=[("nl", "Nederlands"), ("fr", "Français"), ("en", "English")],
+        default="nl",
+        validators=[Optional()],
+    )
+    new_client_consent = BooleanField(_l("Consent to notifications"), default=True)
     promised_date = DateField(_l("Promised date"), validators=[Optional()])
     scheduled_date = DateField(_l("Scheduled date"), validators=[Optional()])
     express = BooleanField(_l("Express / priority"))
+    approval_required = BooleanField(_l("Needs client approval before work"))
+    deposit_amount = DecimalField(
+        _l("Deposit received"), places=2, validators=[Optional(), NumberRange(min=0)]
+    )
+    deposit_method = SelectField(
+        _l("Deposit method"),
+        choices=[(v, _l(label)) for v, label in PAYMENT_METHODS],
+        default="cash",
+        validators=[Optional()],
+    )
     internal_notes = TextAreaField(_l("Internal notes"), validators=[Optional()])
+
+    def validate(self, extra_validators=None):
+        ok = super().validate(extra_validators=extra_validators)
+        if not ok:
+            return False
+        if not self.client_id.data and not (self.new_client_name.data or "").strip():
+            self.client_id.errors.append(
+                _l("Select an existing client or enter a new client name.")
+            )
+            return False
+        return True
 
 
 class OrderEditForm(FlaskForm):
@@ -50,6 +81,7 @@ class OrderEditForm(FlaskForm):
         _l("Order discount (fixed, ex-VAT)"), places=2, validators=[Optional(), NumberRange(min=0)]
     )
     express = BooleanField(_l("Express / priority"))
+    approval_required = BooleanField(_l("Needs client approval before work"))
     internal_notes = TextAreaField(_l("Internal notes"), validators=[Optional()])
 
 

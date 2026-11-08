@@ -49,6 +49,14 @@ class Tenant(TimestampMixin, db.Model):
     storage_bytes = db.Column(db.BigInteger, nullable=False, default=0)
     last_activity_at = db.Column(db.DateTime(timezone=True), nullable=True)
 
+    # Signup preference: seed the Belgian starter catalog during provision.
+    seed_starter_catalog = db.Column(db.Boolean, nullable=False, default=True)
+
+    # Lifecycle email de-dupe markers (platform-owned, not per-tenant Settings).
+    trial_reminder_sent_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    payment_failed_email_sent_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    locked_email_sent_at = db.Column(db.DateTime(timezone=True), nullable=True)
+
     def set_owner_password(self, raw):
         self.owner_password_hash = _hasher.hash(raw)
 
@@ -63,7 +71,7 @@ class Tenant(TimestampMixin, db.Model):
     @property
     def is_accessible(self):
         """Whether staff/portal may use the store (vs billing wall)."""
-        if self.status in ("trialing", "active", "provisioning"):
+        if self.status in ("trialing", "active"):
             return True
         if self.status == "past_due":
             if self.grace_until and self.grace_until > datetime.now(timezone.utc):
@@ -88,6 +96,8 @@ class PlatformOperator(TimestampMixin, db.Model):
     full_name = db.Column(db.String(128), nullable=False, default="")
     password_hash = db.Column(db.String(255), nullable=False)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
+    totp_secret = db.Column(db.String(64), nullable=True)
+    totp_enabled = db.Column(db.Boolean, nullable=False, default=False)
 
     def set_password(self, raw):
         self.password_hash = _hasher.hash(raw)

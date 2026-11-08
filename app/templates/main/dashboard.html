@@ -10,13 +10,86 @@
     <a href="{{ url_for('orders.create') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> {{ _('New order') }}</a>
 </div>
 
+{% if setup_steps %}
+<div class="card-sds p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+        <div>
+            <h2 class="h6 fw-bold mb-1">{{ _('Complete your shop setup') }}</h2>
+            <p class="text-secondary-custom small mb-0">{{ _('A few steps to get Seam(De)Stress ready for daily use.') }}</p>
+        </div>
+        <form method="post" action="{{ url_for('main.dismiss_onboarding') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-sm btn-outline-secondary">{{ _('Dismiss') }}</button>
+        </form>
+    </div>
+    <ul class="list-unstyled mb-0">
+        {% for step in setup_steps %}
+        <li class="d-flex align-items-center gap-2 py-1">
+            {% if step.done %}
+            <i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i>
+            <span class="text-secondary-custom text-decoration-line-through">{{ step.label }}</span>
+            {% else %}
+            <i class="bi bi-circle text-secondary-custom" aria-hidden="true"></i>
+            {% if step.url %}
+            <a href="{{ url_for(step.url) }}">{{ step.label }}</a>
+            {% else %}
+            <span>{{ step.label }}</span>
+            {% endif %}
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+{% if admin_kpis %}
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon tint-accent"><i class="bi bi-cash-coin"></i></div>
+            <div>
+                <div class="stat-value">{{ currency_symbol }}{{ "%.2f"|format(admin_kpis.money_received) }}</div>
+                <div class="stat-label">{{ _('Received this month') }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon tint-primary"><i class="bi bi-bag"></i></div>
+            <div>
+                <div class="stat-value">{{ admin_kpis.orders_this_month }}</div>
+                <div class="stat-label">{{ _('Orders this month') }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon tint-warning"><i class="bi bi-graph-up"></i></div>
+            <div>
+                <div class="stat-value">{{ currency_symbol }}{{ "%.2f"|format(admin_kpis.avg_order_value) }}</div>
+                <div class="stat-label">{{ _('Average order value') }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="stat-icon tint-primary"><i class="bi bi-people"></i></div>
+            <div>
+                <div class="stat-value">{{ "%.1f"|format(admin_kpis.repeat_client_pct) }}%</div>
+                <div class="stat-label">{{ _('Repeat clients') }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-xl-3">
         <div class="stat-card">
             <div class="stat-icon tint-primary"><i class="bi bi-bag-check"></i></div>
             <div>
                 <div class="stat-value">{{ today_pickups|length }}</div>
-                <div class="stat-label">{{ _("Today's pickups") }}</div>
+                <div class="stat-label">{{ _('Promised today') }}</div>
             </div>
         </div>
     </div>
@@ -61,8 +134,15 @@
         </div>
         {% endif %}
 
+        {% if ready_for_pickup %}
         <div class="card-sds p-4 mb-3">
-            <h2 class="h6 fw-bold mb-1">{{ _("Today's pickups") }}</h2>
+            <h2 class="h6 fw-bold mb-1">{{ _('Ready for pickup') }}</h2>
+            {% for order in ready_for_pickup %}{% include "main/_order_row.html" %}{% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="card-sds p-4 mb-3">
+            <h2 class="h6 fw-bold mb-1">{{ _('Promised today') }}</h2>
             {% if today_pickups %}
                 {% for order in today_pickups %}{% include "main/_order_row.html" %}{% endfor %}
             {% else %}
@@ -70,7 +150,14 @@
             {% endif %}
         </div>
 
-        <div class="card-sds p-4">
+        {% if todays_bench %}
+        <div class="card-sds p-4 mb-3">
+            <h2 class="h6 fw-bold mb-1">{{ _("Today's bench") }}</h2>
+            {% for order in todays_bench %}{% include "main/_order_row.html" %}{% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="card-sds p-4 mb-3">
             <h2 class="h6 fw-bold mb-1">{{ _('Due in the next 3 days') }}</h2>
             {% if due_soon %}
                 {% for order in due_soon %}{% include "main/_order_row.html" %}{% endfor %}
@@ -78,6 +165,13 @@
             <p class="text-secondary-custom small mb-0">{{ _('Nothing due soon.') }}</p>
             {% endif %}
         </div>
+
+        {% if unpaid_picked_up %}
+        <div class="card-sds p-4 mb-3">
+            <h2 class="h6 fw-bold mb-1">{{ _('Picked up — unpaid') }}</h2>
+            {% for order in unpaid_picked_up %}{% include "main/_order_row.html" %}{% endfor %}
+        </div>
+        {% endif %}
     </div>
 
     <div class="col-lg-4">

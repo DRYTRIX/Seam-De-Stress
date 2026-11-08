@@ -149,6 +149,82 @@ NOTIFICATION_TEMPLATES = {
             "sms_body": "{shop_name}: order {order_code} (promised {promised_date}) is still waiting for pickup.",
         },
     },
+    "pickup_reminder": {
+        "nl": {
+            "subject": "Herinnering: {order_code} is klaar om op te halen",
+            "body": (
+                "Beste {client_name},\n\n"
+                "Uw bestelling {order_code} bij {shop_name} is al een tijdje klaar "
+                "en wacht nog op ophaling.\n\n"
+                "{portal_line}"
+                "Met vriendelijke groeten,\n"
+                "{shop_name}"
+            ),
+            "sms_body": "{shop_name}: bestelling {order_code} is klaar en wacht op ophaling.",
+        },
+        "fr": {
+            "subject": "Rappel : {order_code} est prête à retirer",
+            "body": (
+                "Bonjour {client_name},\n\n"
+                "Votre commande {order_code} chez {shop_name} est prête depuis un moment "
+                "et attend encore d'être récupérée.\n\n"
+                "{portal_line}"
+                "Cordialement,\n"
+                "{shop_name}"
+            ),
+            "sms_body": "{shop_name} : commande {order_code} prête — en attente de retrait.",
+        },
+        "en": {
+            "subject": "Reminder: {order_code} is ready for pickup",
+            "body": (
+                "Hi {client_name},\n\n"
+                "Your order {order_code} at {shop_name} has been ready for a while "
+                "and is still waiting for pickup.\n\n"
+                "{portal_line}"
+                "Kind regards,\n"
+                "{shop_name}"
+            ),
+            "sms_body": "{shop_name}: order {order_code} is ready and waiting for pickup.",
+        },
+    },
+    "review_request": {
+        "nl": {
+            "subject": "Hoe was uw ervaring bij {shop_name}?",
+            "body": (
+                "Beste {client_name},\n\n"
+                "Bedankt dat u voor {shop_name} koos voor bestelling {order_code}. "
+                "Als u tevreden bent, zouden we het fijn vinden als u een review achterlaat:\n"
+                "{review_url}\n\n"
+                "Met vriendelijke groeten,\n"
+                "{shop_name}"
+            ),
+            "sms_body": "{shop_name}: bedankt! Laat een review achter: {review_url}",
+        },
+        "fr": {
+            "subject": "Comment s'est passée votre expérience chez {shop_name} ?",
+            "body": (
+                "Bonjour {client_name},\n\n"
+                "Merci d'avoir choisi {shop_name} pour la commande {order_code}. "
+                "Si vous êtes satisfait(e), nous serions ravis d'un avis :\n"
+                "{review_url}\n\n"
+                "Cordialement,\n"
+                "{shop_name}"
+            ),
+            "sms_body": "{shop_name} : merci ! Laissez un avis : {review_url}",
+        },
+        "en": {
+            "subject": "How was your experience at {shop_name}?",
+            "body": (
+                "Hi {client_name},\n\n"
+                "Thank you for choosing {shop_name} for order {order_code}. "
+                "If you were happy with our work, we'd love a review:\n"
+                "{review_url}\n\n"
+                "Kind regards,\n"
+                "{shop_name}"
+            ),
+            "sms_body": "{shop_name}: thank you! Leave a review: {review_url}",
+        },
+    },
 }
 
 PORTAL_LINE = {

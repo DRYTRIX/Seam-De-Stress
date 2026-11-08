@@ -20,6 +20,19 @@ def create_app(config_name=None):
             "environment variable to a long random string before running in production."
         )
 
+    # Refuse the compose demo Postgres password outside explicit opt-in.
+    if (
+        not app.debug
+        and not app.testing
+        and not os.environ.get("DATABASE_URL")
+        and os.environ.get("POSTGRES_PASSWORD", "seamdestress") == "seamdestress"
+        and os.environ.get("ALLOW_DEFAULT_DB_PASSWORD", "").lower() not in ("1", "true", "yes")
+    ):
+        raise RuntimeError(
+            "POSTGRES_PASSWORD is still the insecure default. Set a strong password "
+            "(or ALLOW_DEFAULT_DB_PASSWORD=1 for local compose only)."
+        )
+
     os.makedirs(app.instance_path, exist_ok=True)
     try:
         os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
@@ -39,11 +52,28 @@ def create_app(config_name=None):
         if not app.config.get("EMAIL_BACKEND") or app.config["EMAIL_BACKEND"] == "smtp":
             app.config["EMAIL_BACKEND"] = "resend"
 
+    # Multi-worker production needs shared rate-limit storage; memory:// is
+    # per-process and effectively multiplies the configured budget.
+    if (
+        not app.debug
+        and not app.testing
+        and app.config.get("RATELIMIT_STORAGE_URI", "memory://").startswith("memory://")
+        and app.config.get("DEPLOYMENT_MODE") == "saas"
+        and os.environ.get("ALLOW_MEMORY_RATELIMIT", "").lower() not in ("1", "true", "yes")
+    ):
+        raise RuntimeError(
+            "RATELIMIT_STORAGE_URI must be a shared backend (e.g. redis://…) in "
+            "SaaS/production. memory:// is per-process and defeats login rate limits "
+            "when running multiple gunicorn workers. Set ALLOW_MEMORY_RATELIMIT=1 only "
+            "for single-worker smoke tests."
+        )
+
     from app.logging_setup import configure_logging
 
     configure_logging(app)
 
     _register_extensions(app)
+    _register_security_headers(app)
     if app.config.get("DEPLOYMENT_MODE") == "saas":
         # Marketing `/` must register before main.dashboard so the dispatcher
         # in marketing.landing can hand tenant requests to the shop UI.
@@ -109,6 +139,7 @@ def _register_extensions(app):
     login_manager.login_view = "auth.login"
     login_manager.login_message = _l("Please sign in to continue.")
     login_manager.login_message_category = "info"
+    login_manager.session_protection = app.config.get("SESSION_PROTECTION", "strong")
 
     @login_manager.user_loader
     def load_user(user_id):
@@ -189,6 +220,36 @@ def _register_blueprints(app):
     app.register_blueprint(payments_bp)
     app.register_blueprint(api_v1_bp)
     csrf.exempt(api_v1_bp)
+
+
+def _register_security_headers(app):
+    @app.after_request
+    def _security_headers(response):
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault(
+            "Permissions-Policy",
+            "camera=(), microphone=(), geolocation=()",
+        )
+        # Report-only CSP: tighten once any violations are reviewed.
+        response.headers.setdefault(
+            "Content-Security-Policy-Report-Only",
+            "default-src 'self'; "
+            "img-src 'self' data: blob:; "
+            "style-src 'self' 'unsafe-inline'; "
+            "script-src 'self' 'unsafe-inline'; "
+            "font-src 'self'; "
+            "frame-ancestors 'self'; "
+            "base-uri 'self'; "
+            "form-action 'self'",
+        )
+        if app.config.get("SESSION_COOKIE_SECURE") and not app.debug:
+            response.headers.setdefault(
+                "Strict-Transport-Security",
+                "max-age=31536000; includeSubDomains",
+            )
+        return response
 
 
 def _register_error_handlers(app):
@@ -326,6 +387,29 @@ def _register_context(app):
         def po_status_badge(code):
             return PO_STATUS_BADGE.get(code, "secondary")
 
+        def role_label(code):
+            return {
+                "admin": _("Admin"),
+                "staff": _("Staff"),
+            }.get(code, code)
+
+        def payment_method_label(code):
+            return {
+                "cash": _("Cash"),
+                "card": _("Card / Bancontact"),
+                "transfer": _("Bank transfer"),
+                "payconiq": _("Payconiq"),
+                "online": _("Online"),
+                "other": _("Other"),
+            }.get(code, code)
+
+        def approval_status_label(code):
+            return {
+                "pending": _("Pending approval"),
+                "approved": _("Approved"),
+                "declined": _("Declined"),
+            }.get(code, code)
+
         from app.models.settings import Settings
 
         currency_symbol = "€"
@@ -346,6 +430,39 @@ def _register_context(app):
             whatsapp_configured,
         )
 
+        billing_banner = None
+        tenant = getattr(g, "tenant", None)
+        if app.config.get("DEPLOYMENT_MODE") == "saas" and tenant is not None:
+            from datetime import datetime, timezone
+
+            if tenant.status == "trialing" and tenant.trial_ends_at:
+                ends = tenant.trial_ends_at
+                if ends.tzinfo is None:
+                    ends = ends.replace(tzinfo=timezone.utc)
+                days_left = (ends - datetime.now(timezone.utc)).total_seconds() / 86400
+                if 0 < days_left <= 7:
+                    billing_banner = {
+                        "kind": "trialing",
+                        "days_left": int(days_left) if days_left >= 1 else 0,
+                        "message": _(
+                            "Your trial ends in %(days)s day(s).",
+                            days=max(0, int(days_left)),
+                        ),
+                    }
+            elif tenant.status == "past_due":
+                billing_banner = {
+                    "kind": "past_due",
+                    "message": _(
+                        "Payment is past due. Update billing to keep your shop unlocked."
+                    ),
+                }
+
+        sds_i18n = {
+            "update_available": _("Update available."),
+            "copied": _("Copied"),
+            "planning_error": _("Could not reschedule this order."),
+        }
+
         return {
             "app_name": app.config["APP_NAME"],
             "get_locale": get_locale,
@@ -364,6 +481,11 @@ def _register_context(app):
             "appointment_type_label": appointment_type_label,
             "po_status_label": po_status_label,
             "po_status_badge": po_status_badge,
+            "role_label": role_label,
+            "payment_method_label": payment_method_label,
+            "approval_status_label": approval_status_label,
+            "billing_banner": billing_banner,
+            "sds_i18n": sds_i18n,
             "currency_symbol": currency_symbol,
             "sms_configured": sms_configured(),
             "whatsapp_configured": whatsapp_configured(),

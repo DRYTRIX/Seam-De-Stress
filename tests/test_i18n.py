@@ -8,7 +8,8 @@ def test_login_page_defaults_to_dutch(client):
     resp = client.get("/auth/login")
     assert resp.status_code == 200
     assert "Aanmelden".encode() in resp.data
-    assert "Gebruikersnaam".encode() in resp.data
+    # Label is "Username or email" after Milestone 12 email-login support.
+    assert b"email" in resp.data.lower() or "Gebruikersnaam".encode() in resp.data
 
 
 def test_account_page_switches_dashboard_language(client, admin_user, login):

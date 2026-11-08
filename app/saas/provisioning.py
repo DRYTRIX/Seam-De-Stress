@@ -19,7 +19,22 @@ def schema_name_for_slug(slug):
 def validate_slug(slug):
     if not slug or not _SLUG_RE.match(slug):
         return False
-    if slug in ("www", "api", "admin", "operator", "static", "assets", "s"):
+    if slug in (
+        "www",
+        "api",
+        "admin",
+        "operator",
+        "static",
+        "assets",
+        "s",
+        "platform",
+        "public",
+        "postgres",
+        "pg",
+        "billing",
+        "login",
+        "signup",
+    ):
         return False
     return True
 
@@ -50,6 +65,7 @@ def provision_tenant(tenant, owner_password=None):
     from flask import g
 
     from app.saas.models import Tenant
+    from app.services.onboarding import seed_starter_catalog
 
     if tenant.status in ("trialing", "active"):
         return tenant
@@ -89,6 +105,10 @@ def provision_tenant(tenant, owner_password=None):
     settings = Settings.get_solo()
     settings.company_name = tenant.name
     settings.company_email = tenant.owner_email
+
+    if getattr(tenant, "seed_starter_catalog", True):
+        seed_starter_catalog()
+
     db.session.commit()
 
     platform_tenant = db.session.get(Tenant, tenant.id)
@@ -99,19 +119,6 @@ def provision_tenant(tenant, owner_password=None):
 
 
 def send_welcome_email(tenant):
-    from flask import current_app
+    from app.saas.emails import send_welcome_email as _send
 
-    from app.services.notifications import NotificationError, get_email_channel
-
-    base = current_app.config.get("SAAS_BASE_URL") or ""
-    login_url = f"{base}/s/{tenant.slug}/auth/login"
-    subject = f"Welcome to {current_app.config.get('APP_NAME', 'Seam(De)Stress')}"
-    body = (
-        f"Your store “{tenant.name}” is ready.\n\n"
-        f"Sign in at: {login_url}\n\n"
-        f"If you did not start a trial, ignore this email."
-    )
-    try:
-        get_email_channel().send(to=tenant.owner_email, subject=subject, body=body)
-    except NotificationError as exc:
-        current_app.logger.warning("Welcome email failed for %s: %s", tenant.slug, exc)
+    return _send(tenant)

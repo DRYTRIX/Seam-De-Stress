@@ -1,15 +1,12 @@
 <div class="topbar">
-    <div class="d-flex align-items-center gap-2">
+    <div class="d-flex align-items-center gap-2 flex-grow-1" style="min-width:0;">
         <button class="btn btn-sm btn-outline-secondary d-lg-none" type="button" data-sidebar-toggle aria-label="{{ _('Toggle navigation') }}">
             <i class="bi bi-list"></i>
         </button>
-        <form action="{{ url_for('main.search') }}" method="get" class="d-none d-md-flex align-items-center gap-2 text-muted-custom" style="min-width: 260px;">
-            <i class="bi bi-search"></i>
-            <input type="search" name="q" class="form-control form-control-sm border-0 bg-transparent" placeholder="{{ _('Search clients, orders…') }}">
+        <form action="{{ url_for('main.search') }}" method="get" class="d-flex align-items-center gap-2 text-muted-custom flex-grow-1" style="min-width: 0; max-width: 320px;">
+            <i class="bi bi-search d-none d-sm-inline"></i>
+            <input type="search" name="q" class="form-control form-control-sm border-0 bg-transparent" placeholder="{{ _('Search…') }}" aria-label="{{ _('Search clients, orders…') }}">
         </form>
-        <a href="{{ url_for('main.search') }}" class="btn btn-sm btn-outline-secondary d-md-none" aria-label="{{ _('Search') }}">
-            <i class="bi bi-search"></i>
-        </a>
         <a href="{{ url_for('main.scan') }}" class="btn btn-sm btn-outline-secondary" aria-label="{{ _('Scan ticket') }}" title="{{ _('Scan ticket') }}">
             <i class="bi bi-qr-code-scan"></i>
         </a>
@@ -18,8 +15,8 @@
     {% if current_user.is_authenticated %}
     <div class="dropdown">
         <button class="btn btn-sm btn-light dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <span class="badge-soft badge-soft-primary text-uppercase">{{ current_user.role }}</span>
-            {{ current_user.full_name }}
+            <span class="badge-soft badge-soft-primary text-uppercase">{{ role_label(current_user.role) if role_label is defined else current_user.role }}</span>
+            <span class="d-none d-sm-inline">{{ current_user.full_name }}</span>
         </button>
         <ul class="dropdown-menu dropdown-menu-end shadow-sm">
             <li><h6 class="dropdown-header">{{ current_user.username }}</h6></li>

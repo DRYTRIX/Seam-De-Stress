@@ -4,6 +4,7 @@ from app.models.client import Client
 from app.models.closed_date import ClosedDate
 from app.models.inventory import InventoryItem, StockMovement
 from app.models.invoice import Invoice, InvoiceLine
+from app.models.invoice_sequence import InvoiceSequence
 from app.models.order import (
     Garment,
     GarmentPhoto,
@@ -12,7 +13,7 @@ from app.models.order import (
     OrderLine,
     OrderStatusLog,
 )
-from app.models.invoice_sequence import InvoiceSequence
+from app.models.payment import OnlinePayment
 from app.models.platform import ApiKey, Webhook, WebhookDelivery
 from app.models.portal_message import PortalMessage
 from app.models.settings import Settings
@@ -47,4 +48,5 @@ __all__ = [
     "PurchaseOrder",
     "PurchaseOrderLine",
     "StockReservation",
+    "OnlinePayment",
 ]

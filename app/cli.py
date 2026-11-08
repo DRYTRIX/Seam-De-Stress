@@ -67,6 +67,13 @@ def register_cli(app):
         ):
             if not order.client.consent_notifications:
                 continue
+            already = NotificationLog.query.filter(
+                NotificationLog.order_id == order.id,
+                NotificationLog.template_key == "promised_date_reminder",
+                NotificationLog.created_at >= start_of_day,
+            ).first()
+            if already:
+                continue
             notify_order(order, "promised_date_reminder", channel="email")
             reminder_count += 1
 
@@ -89,6 +96,19 @@ def register_cli(app):
             chase_count += 1
 
         click.echo(f"Sent {reminder_count} promised-date reminder(s) and {chase_count} overdue chase(s).")
+
+    @app.cli.command("purge-retention")
+    def purge_retention():
+        """Delete operational PII for anonymized clients past the retention window."""
+        from app.models.settings import Settings
+        from app.services.retention import purge_expired
+
+        settings = Settings.get_solo()
+        result = purge_expired(settings)
+        click.echo(
+            "Purged for {clients} client(s): {messages} message(s), "
+            "{notifications} notification(s), {appointments} appointment(s).".format(**result)
+        )
 
 
 def _ensure_admin_user():

@@ -15,6 +15,9 @@ class Client(TimestampMixin, db.Model):
     consent_notifications = db.Column(db.Boolean, nullable=False, default=True)
     is_active = db.Column(db.Boolean, nullable=False, default=True)
     anonymized_at = db.Column(db.DateTime, nullable=True)
+    is_business = db.Column(db.Boolean, nullable=False, default=False)
+    vat_number = db.Column(db.String(32), nullable=True)
+    peppol_id = db.Column(db.String(64), nullable=True)
 
     @property
     def is_anonymized(self):

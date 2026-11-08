@@ -23,6 +23,31 @@ services:
       retries: 3
       start_period: 20s
 
+  worker:
+    image: drytrix/seamdestress:latest
+    build:
+      context: .
+      target: final
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      FLASK_ENV: production
+      SKIP_MIGRATIONS: "1"
+      WORKER_WEBHOOK_INTERVAL_SECONDS: ${WORKER_WEBHOOK_INTERVAL_SECONDS:-60}
+      WORKER_REMINDER_HOUR: ${WORKER_REMINDER_HOUR:-9}
+      TZ: ${DEFAULT_TIMEZONE:-Europe/Brussels}
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+      app:
+        condition: service_healthy
+    command: ["/bin/sh", "/app/scripts/worker.sh"]
+    healthcheck:
+      disable: true
+
   db:
     image: postgres:16-alpine
     restart: unless-stopped

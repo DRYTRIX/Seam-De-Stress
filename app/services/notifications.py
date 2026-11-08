@@ -1,5 +1,6 @@
 import smtplib
 from email.message import EmailMessage
+from email.utils import make_msgid
 
 import requests
 from flask import current_app, url_for
@@ -24,6 +25,7 @@ class NotificationChannel:
     key = None
 
     def send(self, *, to, subject, body):
+        """Return a provider message id string, or None when the channel has none."""
         raise NotImplementedError
 
 
@@ -37,10 +39,16 @@ class EmailChannel(NotificationChannel):
         if not to:
             raise NotificationError("Recipient has no email address on file.")
 
+        message_id = make_msgid()
         message = EmailMessage()
         message["Subject"] = subject
-        message["From"] = current_app.config.get("SMTP_FROM_ADDRESS") or current_app.config.get("SMTP_USERNAME") or "no-reply@localhost"
+        message["From"] = (
+            current_app.config.get("SMTP_FROM_ADDRESS")
+            or current_app.config.get("SMTP_USERNAME")
+            or "no-reply@localhost"
+        )
         message["To"] = to
+        message["Message-ID"] = message_id
         message.set_content(body)
 
         port = current_app.config.get("SMTP_PORT", 587)
@@ -54,6 +62,7 @@ class EmailChannel(NotificationChannel):
             if username and password:
                 server.login(username, password)
             server.send_message(message)
+        return message_id
 
 
 class SmsChannel(NotificationChannel):
@@ -80,6 +89,10 @@ class SmsChannel(NotificationChannel):
 
         if not response.ok:
             raise NotificationError(f"Twilio rejected the message (HTTP {response.status_code}).")
+        try:
+            return response.json().get("sid")
+        except ValueError:
+            return None
 
 
 class WhatsAppChannel(NotificationChannel):
@@ -95,7 +108,9 @@ class WhatsAppChannel(NotificationChannel):
             raise NotificationError("Recipient has no phone number on file.")
 
         to_addr = to if str(to).startswith("whatsapp:") else f"whatsapp:{to}"
-        from_addr = from_number if str(from_number).startswith("whatsapp:") else f"whatsapp:{from_number}"
+        from_addr = (
+            from_number if str(from_number).startswith("whatsapp:") else f"whatsapp:{from_number}"
+        )
 
         try:
             response = requests.post(
@@ -109,6 +124,10 @@ class WhatsAppChannel(NotificationChannel):
 
         if not response.ok:
             raise NotificationError(f"Twilio rejected the message (HTTP {response.status_code}).")
+        try:
+            return response.json().get("sid")
+        except ValueError:
+            return None
 
 
 CHANNELS = {"email": EmailChannel(), "sms": SmsChannel(), "whatsapp": WhatsAppChannel()}
@@ -139,7 +158,10 @@ def _template_override(template_key, channel, language):
 
 
 def _default_template(template_key, language, channel):
-    by_language = NOTIFICATION_TEMPLATES[template_key].get(language) or NOTIFICATION_TEMPLATES[template_key]["en"]
+    by_language = (
+        NOTIFICATION_TEMPLATES[template_key].get(language)
+        or NOTIFICATION_TEMPLATES[template_key]["en"]
+    )
     if channel in TEXT_CHANNELS:
         return {"subject": "", "body": by_language.get("sms_body", by_language["body"])}
     return by_language
@@ -173,7 +195,7 @@ def _recipient_for_channel(client, channel):
     return client.phone
 
 
-def notify_order(order, template_key, channel="email", **extra_placeholders):
+def notify_order(order, template_key, channel="email", resent_from_id=None, **extra_placeholders):
     """Send a templated notification for an order over the given channel,
     logging the attempt regardless of outcome. Returns the NotificationLog row."""
     client = order.client
@@ -204,9 +226,12 @@ def notify_order(order, template_key, channel="email", **extra_placeholders):
         recipient=recipient,
         language=language,
         status="sent",
+        resent_from_id=resent_from_id,
     )
     try:
-        CHANNELS[channel].send(to=recipient, subject=subject, body=body)
+        provider_id = CHANNELS[channel].send(to=recipient, subject=subject, body=body)
+        if provider_id is not None and isinstance(provider_id, str):
+            log.provider_message_id = provider_id[:128]
     except Exception as exc:
         log.status = "failed"
         log.error_message = str(exc)
@@ -221,3 +246,15 @@ def notify_order_ready(order, channel="email"):
     ("email", "sms", or "whatsapp"), logging the attempt on the order regardless of
     outcome. Returns the NotificationLog row."""
     return notify_order(order, "order_ready", channel=channel)
+
+
+def resend_notification(log):
+    """Re-send the same template/channel as an existing log row, linking via
+    resent_from_id. Returns the new NotificationLog."""
+    order = log.order
+    return notify_order(
+        order,
+        log.template_key,
+        channel=log.channel,
+        resent_from_id=log.id,
+    )

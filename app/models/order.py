@@ -321,6 +321,18 @@ class NotificationLog(TimestampMixin, db.Model):
     language = db.Column(db.String(5), nullable=True)
     status = db.Column(db.String(20), nullable=False)
     error_message = db.Column(db.Text, nullable=True)
+    provider_message_id = db.Column(db.String(128), nullable=True)
+    resent_from_id = db.Column(
+        db.Integer,
+        db.ForeignKey("notification_logs.id", name="fk_notification_logs_resent_from_id"),
+        nullable=True,
+    )
+
+    resent_from = db.relationship(
+        "NotificationLog",
+        remote_side=[id],
+        backref=db.backref("resends", lazy="dynamic"),
+    )
 
     def __repr__(self):
         return f"<NotificationLog {self.channel}:{self.template_key} {self.status}>"

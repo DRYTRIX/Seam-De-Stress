@@ -21,7 +21,11 @@ with app.app_context():
     print('Database not reachable, continuing anyway.')
 "
 
-echo "Running database migrations..."
-flask db upgrade
+if [ "${SKIP_MIGRATIONS:-0}" = "1" ]; then
+  echo "Skipping database migrations (SKIP_MIGRATIONS=1)."
+else
+  echo "Running database migrations..."
+  flask db upgrade
+fi
 
 exec "$@"

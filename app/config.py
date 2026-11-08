@@ -90,7 +90,13 @@ class Config:
     TWILIO_FROM_NUMBER = os.environ.get("TWILIO_FROM_NUMBER", "")
     TWILIO_WHATSAPP_FROM = os.environ.get("TWILIO_WHATSAPP_FROM", "")
     SHOP_SLUG = os.environ.get("SHOP_SLUG", "default")
-    TWILIO_WHATSAPP_FROM = os.environ.get("TWILIO_WHATSAPP_FROM", "")
+
+    # Background worker (compose sidecar). Empty Mollie key = payments disabled.
+    WORKER_WEBHOOK_INTERVAL_SECONDS = int(os.environ.get("WORKER_WEBHOOK_INTERVAL_SECONDS", "60"))
+    WORKER_REMINDER_HOUR = int(os.environ.get("WORKER_REMINDER_HOUR", "9"))
+    MOLLIE_API_KEY = os.environ.get("MOLLIE_API_KEY", "")
+    LOG_FORMAT = os.environ.get("LOG_FORMAT", "text")  # text | json
+    SENTRY_DSN = os.environ.get("SENTRY_DSN", "")
 
 
 class DevelopmentConfig(Config):

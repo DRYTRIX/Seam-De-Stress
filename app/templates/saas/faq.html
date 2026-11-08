@@ -1,0 +1,21 @@
+{% extends "saas/base_public.html" %}
+{% block title %}{{ _('FAQ') }} — Seam(De)Stress{% endblock %}
+{% block meta_description %}{{ _('Frequently asked questions about Seam(De)Stress hosted plans, trial, portal, invoicing, and self-hosting.') }}{% endblock %}
+{% block og_image %}{{ url_for('static', filename='marketing/og/faq.jpg', _external=True) }}{% endblock %}
+
+{% block content %}
+<section class="mkt-section">
+    <div class="container" style="max-width:42rem;">
+        <h1 class="display-6 fw-bold text-center mb-4">{{ _('Frequently asked questions') }}</h1>
+        <div class="mkt-faq">
+            {% for q, a in faqs %}
+            <details class="mkt-fade">
+                <summary>{{ q }}</summary>
+                <div class="faq-body">{{ a|safe }}</div>
+            </details>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% include "saas/partials/closing_cta.html" %}
+{% endblock %}

@@ -3,8 +3,15 @@
 
 {% block content %}
 <div class="mb-4">
+    <div class="eyebrow">{{ _('Profile') }}</div>
     <h1 class="h3 fw-bold mb-1">{{ _('My account') }}</h1>
-    <p class="text-secondary-custom mb-0">{{ current_user.username }} &middot; {{ current_user.role }}</p>
+    <p class="text-secondary-custom mb-0">
+        {{ current_user.username }}
+        &middot;
+        <span class="badge-soft badge-soft-primary text-uppercase">
+            {{ _('Admin') if current_user.is_admin else _('Staff') }}
+        </span>
+    </p>
 </div>
 
 <div class="card-sds p-4" style="max-width: 480px;">

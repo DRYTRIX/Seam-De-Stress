@@ -17,4 +17,5 @@ qrcode==8.2
 requests==2.34.2
 sentry-sdk[flask]==2.74.0
 SQLAlchemy==2.0.52
+stripe==14.4.2
 WeasyPrint==69.0

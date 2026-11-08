@@ -33,6 +33,47 @@ jobs:
       - name: Run tests
         run: pytest -q --cov=app --cov-report=term-missing
 
+  saas-postgres:
+    runs-on: ubuntu-latest
+    needs: lint-and-test
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: seamdestress
+          POSTGRES_PASSWORD: seamdestress
+          POSTGRES_DB: seamdestress
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U seamdestress"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install WeasyPrint system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b fonts-dejavu-core
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: SaaS Postgres isolation tests
+        env:
+          DATABASE_URL: postgresql+psycopg2://seamdestress:seamdestress@localhost:5432/seamdestress
+          DEPLOYMENT_MODE: saas
+          SECRET_KEY: ci-saas-secret-key-not-for-production
+          EMAIL_BACKEND: resend
+          RESEND_API_KEY: test
+          RESEND_FROM_ADDRESS: test@example.com
+          SAAS_BASE_URL: http://localhost:5000
+        run: pytest -q -m postgres tests/test_saas_postgres.py
+
   # Build-only validation on ordinary branch pushes/PRs — never pushed
   # anywhere. Skipped on tag pushes, where docker-release does the real
   # (pushed) build instead, so a tag push doesn't build the image twice.

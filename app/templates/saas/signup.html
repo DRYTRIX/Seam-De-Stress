@@ -1,0 +1,141 @@
+{% extends "saas/base_public.html" %}
+{% block title %}{{ _('Start your trial') }} — Seam(De)Stress{% endblock %}
+{% block robots %}noindex{% endblock %}
+
+{% block content %}
+<section class="mkt-section">
+    <div class="container">
+        <div class="row g-4 justify-content-center">
+            <div class="col-lg-5 order-lg-2">
+                <div class="mkt-card sticky-lg-top" style="top:5.5rem;">
+                    <div class="eyebrow mb-2">{{ _('Your trial') }}</div>
+                    <h2 class="h5 fw-bold">{{ _('14 days · card required') }}</h2>
+                    <p class="small mb-3 mkt-plan-summary" id="mkt-plan-summary"
+                       data-label-selected="{{ _('Selected') }}"
+                       data-label-after="{{ _('after trial') }}"
+                       data-label-month="{{ _('month') }}"
+                       data-label-year="{{ _('year') }}">
+                        <span class="fw-semibold" data-role="summary-text"></span>
+                    </p>
+                    <ul class="list-unstyled small mb-0">
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-1"></i>{{ _('Cancel anytime before the trial ends') }}</li>
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-1"></i>{{ _('Prices include VAT') }}</li>
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-1"></i>{{ _('Your data stays in an isolated shop workspace') }}</li>
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-1"></i>{{ _('By continuing you agree to the') }}
+                            <a href="{{ url_for('marketing.terms') }}">{{ _('Terms') }}</a>
+                            {{ _('and') }}
+                            <a href="{{ url_for('marketing.privacy') }}">{{ _('Privacy Policy') }}</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <div class="col-lg-6 order-lg-1">
+                <div class="mkt-card">
+                    <h1 class="h4 fw-bold mb-1">{{ _('Create your store') }}</h1>
+                    <p class="text-muted small mb-4">{{ _('You will continue to Stripe Checkout to start the trial.') }}</p>
+                    <form method="post" novalidate>
+                        {{ form.hidden_tag() }}
+                        {% if form.errors and not form.csrf_token.errors %}
+                        <div class="alert alert-danger small">{{ _('Please fix the errors below.') }}</div>
+                        {% endif %}
+                        <div class="mb-3">
+                            {{ form.shop_name.label(class_="form-label") }}
+                            {{ form.shop_name(class_="form-control" + (" is-invalid" if form.shop_name.errors else "")) }}
+                            {% for e in form.shop_name.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+                        </div>
+                        <div class="mb-3">
+                            {{ form.slug.label(class_="form-label") }}
+                            <div class="input-group">
+                                <span class="input-group-text">/s/</span>
+                                {{ form.slug(class_="form-control" + (" is-invalid" if form.slug.errors else "")) }}
+                            </div>
+                            {% for e in form.slug.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+                        </div>
+                        <div class="row">
+                            <div class="col-md-8 mb-3">
+                                {{ form.owner_email.label(class_="form-label") }}
+                                {{ form.owner_email(class_="form-control" + (" is-invalid" if form.owner_email.errors else "")) }}
+                                {% for e in form.owner_email.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                {{ form.language.label(class_="form-label") }}
+                                {{ form.language(class_="form-select") }}
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                {{ form.password.label(class_="form-label") }}
+                                {{ form.password(class_="form-control" + (" is-invalid" if form.password.errors else "")) }}
+                                {% for e in form.password.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                {{ form.password_confirm.label(class_="form-label") }}
+                                {{ form.password_confirm(class_="form-control" + (" is-invalid" if form.password_confirm.errors else "")) }}
+                                {% for e in form.password_confirm.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="mkt-plan-picker mb-4">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                                <span class="form-label mb-0">{{ form.interval.label.text }}</span>
+                                <div class="mkt-interval-toggle btn-group" role="group" aria-label="{{ form.interval.label.text }}">
+                                    {% for sub in form.interval %}
+                                    {{ sub(class_="btn-check") }}
+                                    <label class="btn btn-outline-primary" for="{{ sub.id }}">
+                                        {{ sub.label.text }}
+                                        {% if sub.data == 'year' %}
+                                        <span class="badge text-bg-primary ms-1">{{ _('2 months free') }}</span>
+                                        {% endif %}
+                                    </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% for e in form.interval.errors %}<div class="text-danger small mb-2">{{ e }}</div>{% endfor %}
+
+                            <div class="form-label">{{ form.plan.label.text }}</div>
+                            <div class="row g-3">
+                                {% for sub in form.plan %}
+                                {% set plan_key = sub.data %}
+                                <div class="col-md-4">
+                                    <label class="mkt-plan-option" for="{{ sub.id }}">
+                                        {{ sub(class_="visually-hidden") }}
+                                        <span class="mkt-plan-option__check" aria-hidden="true"><i class="bi bi-check-circle-fill"></i></span>
+                                        {% if plan_key == 'team' %}
+                                        <span class="badge text-bg-primary mb-2">{{ _('Most popular') }}</span>
+                                        {% endif %}
+                                        <span class="eyebrow text-uppercase mb-1 d-block">{{ labels[plan_key] }}</span>
+                                        <span class="mkt-plan-option__price"
+                                              data-price-month="{{ monthly[plan_key] }}"
+                                              data-price-year="{{ yearly[plan_key] }}"
+                                              data-label="{{ labels[plan_key] }}">
+                                            <span class="price-js" hidden>
+                                                <span class="price-amount"></span><span class="price-suffix"></span>
+                                            </span>
+                                            <span class="price-fallback">
+                                                €{{ monthly[plan_key] }}/{{ _('mo') }} · €{{ yearly[plan_key] }}/{{ _('yr') }}
+                                            </span>
+                                        </span>
+                                        <ul class="list-unstyled small mb-0 mt-2">
+                                            <li class="mb-1"><i class="bi bi-person text-primary me-1"></i>{{ _('%(n)s user(s)', n=users[plan_key]) }}</li>
+                                            <li><i class="bi bi-hdd text-primary me-1"></i>{{ (storage[plan_key] / (1024**3))|int }} GB {{ _('storage') }}</li>
+                                        </ul>
+                                    </label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% for e in form.plan.errors %}<div class="text-danger small mt-2">{{ e }}</div>{% endfor %}
+                        </div>
+
+                        <div class="form-check mb-3">
+                            {{ form.accept_terms(class_="form-check-input" + (" is-invalid" if form.accept_terms.errors else "")) }}
+                            {{ form.accept_terms.label(class_="form-check-label small") }}
+                            {% for e in form.accept_terms.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+                        </div>
+                        <button type="submit" class="mkt-cta-primary w-100 border-0">{{ _('Continue to payment') }}</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

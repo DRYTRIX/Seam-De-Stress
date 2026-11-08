@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Billing') }} — {{ app_name }}{% endblock %}
+{% block content %}
+{% set status_labels = {
+    'trialing': _('Trialing'),
+    'active': _('Active'),
+    'past_due': _('Past due'),
+    'suspended': _('Suspended'),
+    'pending': _('Pending'),
+    'provisioning': _('Provisioning'),
+    'canceled': _('Canceled'),
+    'cancelled': _('Canceled'),
+} %}
+<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
+    <div>
+        <div class="eyebrow">{{ _('Subscription') }}</div>
+        <h1 class="h3 fw-bold mb-0">{{ _('Billing') }}</h1>
+    </div>
+    <form method="post" action="{{ url_for('billing.portal') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-outline-secondary btn-sm" type="submit">{{ _('Open Stripe customer portal') }}</button>
+    </form>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card-sds p-4 h-100">
+            <div class="eyebrow mb-2">{{ _('Current plan') }}</div>
+            <div class="h4 fw-bold mb-1">{{ labels[tenant.plan] }}</div>
+            <p class="text-secondary-custom small mb-0">
+                <span class="badge-soft badge-soft-{{ 'success' if tenant.status in ('trialing', 'active') else 'warning' }}">
+                    {{ status_labels.get(tenant.status, tenant.status) }}
+                </span>
+                ·
+                {% if tenant.billing_interval == 'year' %}
+                €{{ yearly[tenant.plan] }}/{{ _('yr') }}
+                {% else %}
+                €{{ monthly[tenant.plan] }}/{{ _('mo') }}
+                {% endif %}
+            </p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card-sds p-4 h-100">
+            <div class="eyebrow mb-2">{{ _('Users') }}</div>
+            <div class="h4 fw-bold mb-1">{{ active_users }} / {{ user_limits[tenant.plan] }}</div>
+            <p class="text-secondary-custom small mb-0">
+                <a href="{{ url_for('users.list_users') }}">{{ _('Manage users') }}</a>
+            </p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card-sds p-4 h-100">
+            <div class="eyebrow mb-2">{{ _('Storage') }}</div>
+            <div class="h4 fw-bold mb-1">{{ '%.1f'|format((tenant.storage_bytes or 0) / (1024**2)) }} MB</div>
+            <p class="text-secondary-custom small mb-0">{{ _('of %(g)s GB', g=(storage_limits[tenant.plan] / (1024**3))|int) }}</p>
+        </div>
+    </div>
+</div>
+
+<div class="card-sds p-4 mt-4">
+    <h2 class="h5 fw-bold mb-3">{{ _('Change plan') }}</h2>
+    <form method="post" action="{{ url_for('billing.change_plan_route') }}" class="row g-2 align-items-end">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-md-4">
+            <label class="form-label">{{ _('Plan') }}</label>
+            <select name="plan" class="form-select">
+                {% for plan in plans %}
+                <option value="{{ plan }}" {% if plan == tenant.plan %}selected{% endif %}>
+                    {{ labels[plan] }} — €{{ monthly[plan] }}/{{ _('mo') }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">{{ _('Interval') }}</label>
+            <select name="interval" class="form-select">
+                <option value="month" {% if tenant.billing_interval == 'month' %}selected{% endif %}>{{ _('Monthly') }}</option>
+                <option value="year" {% if tenant.billing_interval == 'year' %}selected{% endif %}>{{ _('Yearly') }}</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <button type="submit" class="btn btn-primary">{{ _('Update plan') }}</button>
+        </div>
+    </form>
+    <p class="small text-secondary-custom mt-2 mb-0">{{ _('Downgrades are blocked while you have more active users or storage than the target plan allows.') }}</p>
+</div>
+{% endblock %}

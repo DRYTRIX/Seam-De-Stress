@@ -36,7 +36,17 @@ class Settings(TimestampMixin, db.Model):
 
     company_vat_number = db.Column(db.String(32), nullable=True)
     company_iban = db.Column(db.String(48), nullable=True)
-    logo_filename = db.Column(db.String(255), nullable=True)
+    company_email = db.Column(db.String(255), nullable=True)
+    logo_file_id = db.Column(
+        db.Integer,
+        db.ForeignKey("stored_files.id", name="fk_settings_logo_file_id"),
+        nullable=True,
+    )
+    # Days the worker last completed its daily jobs (YYYY-MM-DD). Replaces the
+    # filesystem marker so SaaS workers without a shared disk stay idempotent.
+    last_daily_jobs_date = db.Column(db.String(10), nullable=True)
+
+    logo_file = db.relationship("StoredFile", foreign_keys=[logo_file_id])
 
     default_low_stock_threshold = db.Column(
         db.Numeric(10, 2), nullable=False, default=DEFAULT_LOW_STOCK_THRESHOLD

@@ -499,8 +499,13 @@ def test_settings_logo_upload_and_pdf_embed(client, admin_user, login, app):
     from app.models.settings import Settings
 
     settings = Settings.get_solo()
-    assert settings.logo_filename == "branding/logo.png"
+    assert settings.logo_file_id is not None
+    assert settings.logo_file is not None
+    assert settings.logo_file.content_type == "image/png"
+    assert settings.logo_file.size_bytes > 0
 
-    import os
-
-    assert os.path.exists(os.path.join(app.config["UPLOAD_FOLDER"], settings.logo_filename))
+    resp = client.post("/settings/logo/remove", follow_redirects=True)
+    assert resp.status_code == 200
+    settings = Settings.get_solo()
+    assert settings.logo_file_id is None
+    assert settings.logo_file is None

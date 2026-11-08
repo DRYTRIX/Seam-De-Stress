@@ -9,9 +9,16 @@ from app.models.user import User
 def app():
     application = create_app("testing")
     with application.app_context():
-        _db.create_all()
+        # SaaS platform models use schema="platform"; SQLite has no schemas, so
+        # skip those tables in the shared self-hosted test DB.
+        tables = [
+            table
+            for table in _db.metadata.sorted_tables
+            if table.schema in (None, "public")
+        ]
+        _db.metadata.create_all(bind=_db.engine, tables=tables)
         yield application
-        _db.drop_all()
+        _db.metadata.drop_all(bind=_db.engine, tables=tables)
 
 
 @pytest.fixture()

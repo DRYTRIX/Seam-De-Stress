@@ -33,12 +33,29 @@ def _load_portal_order(token):
     return order
 
 
+def _portal_branding(settings=None):
+    settings = settings or Settings.get_solo()
+    shop_name = settings.company_name
+    tenant = getattr(g, "tenant", None)
+    if not shop_name and tenant is not None:
+        shop_name = tenant.name
+    shop_logo_url = None
+    if settings.logo_file_id:
+        shop_logo_url = url_for("main.stored_file", file_id=settings.logo_file_id)
+    return dict(settings=settings, shop_name=shop_name, shop_logo_url=shop_logo_url)
+
+
 @bp.route("/<token>", methods=["GET"])
 @limiter.limit("60 per hour")
 def view(token):
     order = _load_portal_order(token)
     if order is None:
-        return render_template("portal/invalid.html"), 404
+        try:
+            branding = _portal_branding()
+        except Exception:
+            db.session.rollback()
+            branding = dict(settings=None, shop_name=None, shop_logo_url=None)
+        return render_template("portal/invalid.html", **branding), 404
     g.portal_locale = order.client.preferred_language
     settings = Settings.get_solo()
     next_appointment = (
@@ -59,12 +76,12 @@ def view(token):
     return render_template(
         "portal/order.html",
         order=order,
-        settings=settings,
         next_appointment=next_appointment,
         payment_url=_payment_url(settings, order),
         mollie_enabled=mollie.is_configured(),
         messages=messages,
         form=form,
+        **_portal_branding(settings),
     )
 
 
@@ -73,7 +90,7 @@ def view(token):
 def pay(token):
     order = _load_portal_order(token)
     if order is None:
-        return render_template("portal/invalid.html"), 404
+        return render_template("portal/invalid.html", **_portal_branding()), 404
     g.portal_locale = order.client.preferred_language
     if order.balance_due <= Decimal("0.00"):
         flash(_("This order is already paid."), "info")
@@ -117,7 +134,7 @@ def pay(token):
 def post_message(token):
     order = _load_portal_order(token)
     if order is None:
-        return render_template("portal/invalid.html"), 404
+        return render_template("portal/invalid.html", **_portal_branding()), 404
     g.portal_locale = order.client.preferred_language
     form = PortalMessageForm()
     if form.validate_on_submit():

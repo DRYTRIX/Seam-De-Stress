@@ -1,0 +1,39 @@
+{% extends "saas/base_public.html" %}
+{% block title %}{{ _('Screenshots') }} — Seam(De)Stress{% endblock %}
+{% block meta_description %}{{ _('See the Seam(De)Stress dashboard, orders, planning calendar, client portal, inventory, and invoices.') }}{% endblock %}
+{% block og_image %}{{ url_for('static', filename='marketing/og/screenshots.jpg', _external=True) }}{% endblock %}
+
+{% block content %}
+<section class="mkt-section">
+    <div class="container">
+        <div class="text-center mb-5" style="max-width:40rem;margin-inline:auto;">
+            <h1 class="display-6 fw-bold mb-3">{{ _('See it in action') }}</h1>
+            <p class="mkt-lead">{{ _('Real product screens from the workshop floor — not mockups.') }}</p>
+        </div>
+        <div class="row g-4">
+            {% for shot, label in [
+                ('dashboard.webp', _('Dashboard')),
+                ('orders.webp', _('Orders')),
+                ('clients.webp', _('Clients')),
+                ('planning.webp', _('Planning')),
+                ('catalog.webp', _('Catalog')),
+                ('inventory.webp', _('Inventory')),
+                ('invoices.webp', _('Invoices')),
+                ('tracking.webp', _('Client portal')),
+                ('settings.webp', _('Settings')),
+                ('login.webp', _('Sign in')),
+            ] %}
+            <div class="col-md-6 mkt-fade">
+                <figure class="mb-0">
+                    <div class="mkt-shot-frame">
+                        <img src="{{ url_for('static', filename='marketing/screenshots/' + shot) }}" alt="{{ label }}" loading="lazy" width="900" height="500">
+                    </div>
+                    <figcaption class="small text-muted mt-2">{{ label }}</figcaption>
+                </figure>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% include "saas/partials/closing_cta.html" %}
+{% endblock %}

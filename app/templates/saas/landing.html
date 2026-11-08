@@ -1,0 +1,175 @@
+{% extends "saas/base_public.html" %}
+{% block title %}Seam(De)Stress — {{ _('Order management for alterations shops') }}{% endblock %}
+{% block meta_description %}{{ _('Hosted alterations software: clients, orders, workload planning, QR tickets, client portal, and invoicing. Start a 14-day trial.') }}{% endblock %}
+{% block og_image %}{{ url_for('static', filename='marketing/og/index.jpg', _external=True) }}{% endblock %}
+
+{% block content %}
+<section class="mkt-hero">
+    <div class="container position-relative" style="z-index:1;">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6 text-center text-lg-start">
+                <a href="{{ url_for('marketing.use_cases') }}" class="mkt-teaser mkt-fade mb-4">
+                    <i class="bi bi-scissors"></i>
+                    <span>{{ _('Built for the counter: intake a garment in under a minute') }}</span>
+                    <i class="bi bi-arrow-right" style="font-size:.75rem;"></i>
+                </a>
+                <h1 class="mkt-fade display-5 fw-bold mb-3" style="letter-spacing:-0.02em;line-height:1.15;">
+                    {{ _('Order management & destressing for alterations shops') }}
+                </h1>
+                <p class="mkt-fade fs-4 fw-semibold mb-3">
+                    {{ _('Track clients. Plan the workload. Quote and invoice — hosted for you.') }}
+                </p>
+                <p class="mkt-fade mkt-lead mb-4">
+                    {{ _('Seam(De)Stress replaces the paper ticket book and the mental math at the counter. Intake a garment, see whether the week is overbooked, and hand the client a printable ticket with a QR code — no client account required.') }}
+                </p>
+                <div class="mkt-fade d-flex flex-wrap gap-2 mb-3 justify-content-center justify-content-lg-start">
+                    <span class="mkt-pill"><i class="bi bi-credit-card text-primary"></i> {{ _('14-day trial') }}</span>
+                    <span class="mkt-pill"><i class="bi bi-receipt text-primary"></i> {{ _('VAT included') }}</span>
+                    <span class="mkt-pill"><i class="bi bi-translate text-primary"></i> {{ _('NL · FR · EN') }}</span>
+                </div>
+                <div class="mkt-fade d-flex flex-column flex-sm-row gap-3 justify-content-center justify-content-lg-start">
+                    <a href="{{ url_for('marketing.signup') }}" class="mkt-cta-primary">
+                        <i class="bi bi-play-circle"></i> {{ _('Start trial') }}
+                    </a>
+                    <a href="{{ url_for('marketing.screenshots') }}" class="mkt-cta-secondary">{{ _('See it in action') }}</a>
+                </div>
+                <p class="small text-muted mt-3 mb-0">{{ _('Card required · cancel anytime · Belgian hosted SaaS') }}</p>
+            </div>
+            <div class="col-lg-6">
+                <div class="mkt-hero-shot mkt-fade">
+                    <img src="{{ url_for('static', filename='marketing/screenshots/dashboard.webp') }}"
+                         alt="{{ _('Seam(De)Stress dashboard') }}"
+                         width="933" height="482" loading="eager" fetchpriority="high">
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="mkt-section mkt-section-alt" id="how-it-works">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="h2 mb-2">{{ _('From zero to a running counter in one afternoon') }}</h2>
+            <p class="mkt-lead mx-auto" style="max-width:36rem;">{{ _('Create your shop, set your catalog, and start taking orders — no servers to maintain.') }}</p>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="mkt-card position-relative mkt-fade">
+                    <span class="mkt-step-num">1</span>
+                    <div class="mkt-icon-sq"><i class="bi bi-shop"></i></div>
+                    <h3 class="h5 fw-semibold">{{ _('Create your shop') }}</h3>
+                    <p class="small text-muted mb-0">{{ _('Pick a plan, choose your store URL, and complete checkout. Your private workspace is provisioned automatically.') }}</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="mkt-card position-relative mkt-fade">
+                    <span class="mkt-step-num">2</span>
+                    <div class="mkt-icon-sq"><i class="bi bi-list-check"></i></div>
+                    <h3 class="h5 fw-semibold">{{ _('Set up your shop') }}</h3>
+                    <p class="small text-muted mb-0">{{ _('Add branding, opening hours, daily planning capacity, and your service catalog — then invite staff if you need them.') }}</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="mkt-card position-relative mkt-fade">
+                    <span class="mkt-step-num">3</span>
+                    <div class="mkt-icon-sq"><i class="bi bi-receipt"></i></div>
+                    <h3 class="h5 fw-semibold">{{ _('Take orders & invoice') }}</h3>
+                    <p class="small text-muted mb-0">{{ _('Intake garments, print tickets, notify clients when ready, and roll finished orders into VAT invoices.') }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="mkt-section" id="what-is">
+    <div class="container text-center">
+        <h2 class="h2 mb-3 mkt-fade">{{ _('What is Seam(De)Stress?') }}</h2>
+        <p class="mkt-lead mx-auto mb-5 mkt-fade" style="max-width:40rem;">
+            {{ _('It\'s the web app for everything between drop-off and ready-for-pickup: clients, garments, a searchable service catalog, materials inventory, a workload calendar, and client-ready invoices — hosted for your atelier.') }}
+        </p>
+        <div class="row g-3 justify-content-center">
+            <div class="col-6 col-md-3 mkt-fade"><div class="mkt-card text-center"><div class="mkt-icon-sq mx-auto"><i class="bi bi-cloud-check"></i></div><h3 class="h6">{{ _('Hosted for you') }}</h3><p class="small text-muted mb-0">{{ _('We run the servers') }}</p></div></div>
+            <div class="col-6 col-md-3 mkt-fade"><div class="mkt-card text-center"><div class="mkt-icon-sq mx-auto"><i class="bi bi-credit-card"></i></div><h3 class="h6">{{ _('Simple pricing') }}</h3><p class="small text-muted mb-0">{{ _('VAT-incl. Belgian plans') }}</p></div></div>
+            <div class="col-6 col-md-3 mkt-fade"><div class="mkt-card text-center"><div class="mkt-icon-sq mx-auto"><i class="bi bi-translate"></i></div><h3 class="h6">{{ _('Multilingual') }}</h3><p class="small text-muted mb-0">{{ _('Dutch, French & English') }}</p></div></div>
+            <div class="col-6 col-md-3 mkt-fade"><div class="mkt-card text-center"><div class="mkt-icon-sq mx-auto"><i class="bi bi-shield-lock"></i></div><h3 class="h6">{{ _('Privacy-minded') }}</h3><p class="small text-muted mb-0">{{ _('Your shop data, isolated') }}</p></div></div>
+        </div>
+    </div>
+</section>
+
+<section class="mkt-section mkt-section-alt" id="features">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="h2 mb-2">{{ _('Key features') }}</h2>
+            <p class="mkt-lead mx-auto" style="max-width:36rem;">{{ _('One app for intake, planning, and billing — so the counter, the workroom, and the books stop living in three notebooks.') }}</p>
+        </div>
+        <div class="row g-4">
+            {% set features = [
+                ('bi-lightning-charge', _('Fast intake'), _('Search or create a client, add garments, tap alterations from a most-used-first catalog, snap a photo, and print a ticket.')),
+                ('bi-calendar-week', _('Workload planning'), _('A weekly calendar charges each order\'s estimated minutes against your daily capacity, with overdue panel and drag-and-drop.')),
+                ('bi-qr-code', _('Tickets & client portal'), _('Printable per-garment tickets with a QR code, plus a tokenized client tracking page — no login required.')),
+                ('bi-box-seam', _('Inventory'), _('Track thread, zippers, buttons, and fabric with low-stock indicators. Stock is consumed from order lines.')),
+                ('bi-file-earmark-text', _('Invoicing'), _('Combine orders into a sequentially-numbered invoice, download a branded PDF with VAT breakdown.')),
+                ('bi-bell', _('Notifications'), _('One-click notify by email when an order is ready, in the client\'s language, with every attempt logged.')),
+            ] %}
+            {% for icon, title, body in features %}
+            <div class="col-md-6 col-lg-4 mkt-fade">
+                <div class="mkt-card">
+                    <div class="mkt-icon-sq"><i class="bi {{ icon }}"></i></div>
+                    <h3 class="h5 fw-semibold">{{ title }}</h3>
+                    <p class="small text-muted mb-0">{{ body }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="text-center mt-4">
+            <a href="{{ url_for('marketing.features') }}" class="fw-semibold">{{ _('View all features') }} →</a>
+        </div>
+    </div>
+</section>
+
+<section class="mkt-section" id="pricing-teaser">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="h2 mb-2">{{ _('Simple plans for every atelier') }}</h2>
+            <p class="mkt-lead">{{ _('All prices VAT included. Yearly billing = 10 months (2 months free).') }}</p>
+        </div>
+        {% include "saas/partials/plan_cards.html" %}
+        <div class="text-center mt-4">
+            <a href="{{ url_for('marketing.pricing') }}" class="fw-semibold">{{ _('Compare plans') }} →</a>
+        </div>
+    </div>
+</section>
+
+<section class="mkt-section mkt-section-alt" id="homepage-faq">
+    <div class="container" style="max-width:40rem;">
+        <h2 class="h2 text-center mb-4">{{ _('FAQ') }}</h2>
+        <div class="mkt-faq">
+            <details class="mkt-fade">
+                <summary>{{ _('How does the trial work?') }}</summary>
+                <div class="faq-body">{{ _('You get 14 days with a card on file. Cancel before the trial ends and you will not be charged. After that, billing follows your Solo, Team, or Studio plan.') }}</div>
+            </details>
+            <details class="mkt-fade">
+                <summary>{{ _('Can clients check order status without an account?') }}</summary>
+                <div class="faq-body">{{ _('Yes. Every order gets a tokenized tracking link with a QR code. Clients open it on their phone — no login. Links are revocable anytime.') }}</div>
+            </details>
+            <details class="mkt-fade">
+                <summary>{{ _('Does it handle invoicing and VAT?') }}</summary>
+                <div class="faq-body">{{ _('Yes. Combine orders into a sequentially-numbered invoice, download a branded PDF with VAT breakdown, and track draft/sent/paid/overdue.') }}</div>
+            </details>
+            <details class="mkt-fade">
+                <summary>{{ _('What languages are supported?') }}</summary>
+                <div class="faq-body">{{ _('Dutch (default), French, and English — for staff UI, the client portal, tickets, and invoice PDFs.') }}</div>
+            </details>
+            <details class="mkt-fade">
+                <summary>{{ _('Can I self-host instead?') }}</summary>
+                <div class="faq-body">{{ _('Yes. The same product is available as open source on GitHub if you prefer to run your own servers.') }} <a href="https://github.com/DRYTRIX/Seam-De-Stress" target="_blank" rel="noopener noreferrer">GitHub</a></div>
+            </details>
+        </div>
+        <div class="text-center mt-3">
+            <a href="{{ url_for('marketing.faq') }}" class="fw-semibold">{{ _('More questions') }} →</a>
+        </div>
+    </div>
+</section>
+
+{% include "saas/partials/closing_cta.html" %}
+{% endblock %}

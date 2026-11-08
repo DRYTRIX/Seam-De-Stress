@@ -1,0 +1,43 @@
+{% extends "saas/base_public.html" %}
+{% block title %}{{ _('Use cases') }} — Seam(De)Stress{% endblock %}
+{% block meta_description %}{{ _('Who Seam(De)Stress is for: busy alterations shops, solo seamstresses, and growing multi-staff ateliers.') }}{% endblock %}
+{% block og_image %}{{ url_for('static', filename='marketing/og/use-cases.jpg', _external=True) }}{% endblock %}
+
+{% block content %}
+<section class="mkt-section">
+    <div class="container text-center" style="max-width:40rem;">
+        <h1 class="display-6 fw-bold mb-3">{{ _('Who Seam(De)Stress is for') }}</h1>
+        <p class="mkt-lead">{{ _('Built around the real rhythm of an alterations counter — not generic project software with a sewing sticker.') }}</p>
+    </div>
+</section>
+
+<section class="mkt-section mkt-section-alt pt-0">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-4 mkt-fade">
+                <div class="mkt-card">
+                    <div class="mkt-icon-sq"><i class="bi bi-shop-window"></i></div>
+                    <h2 class="h4 fw-bold">{{ _('Busy alterations & tailoring shops') }}</h2>
+                    <p class="text-muted">{{ _('Dozens of garments a week, overlapping promised dates, and a counter that cannot afford to dig through notebooks. Intake stays fast; planning shows what is already full.') }}</p>
+                </div>
+            </div>
+            <div class="col-lg-4 mkt-fade">
+                <div class="mkt-card">
+                    <div class="mkt-icon-sq"><i class="bi bi-person"></i></div>
+                    <h2 class="h4 fw-bold">{{ _('Solo seamstresses') }}</h2>
+                    <p class="text-muted">{{ _('You need the counter to be fast, not fussy. One place for clients, tickets, reminders, and invoices — without hiring an office manager.') }}</p>
+                </div>
+            </div>
+            <div class="col-lg-4 mkt-fade">
+                <div class="mkt-card">
+                    <div class="mkt-icon-sq"><i class="bi bi-people"></i></div>
+                    <h2 class="h4 fw-bold">{{ _('Growing multi-staff shops') }}</h2>
+                    <p class="text-muted">{{ _('Team and Studio plans add seats so staff can share workload visibility, status updates, and a single source of truth for every garment in the shop.') }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% include "saas/partials/closing_cta.html" %}
+{% endblock %}

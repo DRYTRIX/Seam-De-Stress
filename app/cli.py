@@ -110,6 +110,47 @@ def register_cli(app):
             "{notifications} notification(s), {appointments} appointment(s).".format(**result)
         )
 
+    @app.cli.command("export-data")
+    @click.option("--output", "-o", default="seamdestress-export.zip", help="Output zip path.")
+    def export_data(output):
+        """Export all shop data (JSON + stored files) to a zip archive."""
+        from app.services.export import build_export_zip
+
+        payload, _name = build_export_zip()
+        with open(output, "wb") as handle:
+            handle.write(payload)
+        click.echo(f"Wrote {output} ({len(payload)} bytes).")
+
+    @app.cli.command("mark-daily-jobs")
+    def mark_daily_jobs():
+        """Record that today's daily worker jobs have run (idempotency marker)."""
+        from datetime import date
+
+        from app.models.settings import Settings
+
+        settings = Settings.get_solo()
+        today = date.today().isoformat()
+        if settings.last_daily_jobs_date == today:
+            click.echo(f"Daily jobs already marked for {today}.")
+            return
+        settings.last_daily_jobs_date = today
+        db.session.commit()
+        click.echo(f"Marked daily jobs for {today}.")
+
+    @app.cli.command("daily-jobs-done")
+    def daily_jobs_done():
+        """Exit 0 if today's daily jobs marker is set; used by the worker script."""
+        import sys
+        from datetime import date
+
+        from app.models.settings import Settings
+
+        settings = Settings.get_solo()
+        today = date.today().isoformat()
+        if settings.last_daily_jobs_date == today:
+            sys.exit(0)
+        sys.exit(1)
+
 
 def _ensure_admin_user():
     username = os.environ.get("ADMIN_USERNAME", "admin")

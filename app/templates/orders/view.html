@@ -157,7 +157,7 @@
                     </button>
                 </form>
                 {% endif %}
-                {% if order.client.phone %}
+                {% if order.client.phone and sms_configured %}
                 <form method="post" action="{{ url_for('orders.notify_client', order_id=order.id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="channel" value="sms">
@@ -165,6 +165,8 @@
                         <i class="bi bi-chat-dots me-1"></i> {{ _('SMS') }}
                     </button>
                 </form>
+                {% endif %}
+                {% if order.client.phone and whatsapp_configured %}
                 <form method="post" action="{{ url_for('orders.notify_client', order_id=order.id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="channel" value="whatsapp">
@@ -296,7 +298,7 @@
                 <i class="bi bi-tag"></i> {{ _('Ticket') }}
             </a>
             <a href="{{ url_for('orders.edit_garment', order_id=order.id, garment_id=garment.id) }}" class="btn btn-sm btn-outline-secondary">{{ _('Edit') }}</a>
-            <form method="post" action="{{ url_for('orders.delete_garment', order_id=order.id, garment_id=garment.id) }}" onsubmit="return confirm('{{ _('Remove this garment and all its alterations?') }}');">
+            <form method="post" action="{{ url_for('orders.delete_garment', order_id=order.id, garment_id=garment.id) }}" onsubmit="return confirm({{ _('Remove this garment and all its alterations?')|tojson }});">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('Remove') }}</button>
             </form>
@@ -306,8 +308,8 @@
     {% if garment.photos %}
     <div class="d-flex flex-wrap gap-2 mb-3">
         {% for photo in garment.photos %}
-        <a href="{{ url_for('main.uploaded_file', filename=photo.filename) }}" target="_blank">
-            <img src="{{ url_for('main.uploaded_file', filename=photo.thumbnail_filename) }}" alt="" width="72" height="72" style="object-fit: cover; border-radius: 0.5rem; border: 1px solid var(--sds-border);">
+        <a href="{{ url_for('main.stored_file', file_id=photo.file_id) }}" target="_blank">
+            <img src="{{ url_for('main.stored_file', file_id=photo.thumbnail_file_id) }}" alt="" width="72" height="72" style="object-fit: cover; border-radius: 0.5rem; border: 1px solid var(--sds-border);">
         </a>
         {% endfor %}
     </div>
@@ -340,7 +342,8 @@
                     <td class="text-end">{{ currency_symbol }}{{ "%.2f"|format(line.line_total_with_vat) }}</td>
                     <td class="text-end">
                         <a href="{{ url_for('orders.edit_line', order_id=order.id, garment_id=garment.id, line_id=line.id) }}" class="btn btn-sm btn-outline-secondary">{{ _('Edit') }}</a>
-                        <form method="post" action="{{ url_for('orders.delete_line', order_id=order.id, garment_id=garment.id, line_id=line.id) }}" class="d-inline">
+                        <form method="post" action="{{ url_for('orders.delete_line', order_id=order.id, garment_id=garment.id, line_id=line.id) }}" class="d-inline"
+                              onsubmit="return confirm({{ _('Remove this alteration line?')|tojson }});">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('Remove') }}</button>
                         </form>

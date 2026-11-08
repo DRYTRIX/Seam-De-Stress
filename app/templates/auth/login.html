@@ -1,17 +1,24 @@
 {% extends "base.html" %}
-{% block title %}{{ _('Sign in') }} - {{ app_name }}{% endblock %}
+{% block title %}{{ _('Sign in') }} - {{ shop_name or app_name }}{% endblock %}
 
 {% block body %}
 <div class="auth-shell">
     <div class="auth-card">
         <div class="auth-brand-panel">
             <div class="brand-mark">
-                <img src="{{ url_for('static', filename='images/logo-icon.svg') }}" alt="" width="32" height="32">
+                {% if shop_logo_url %}
+                <img src="{{ shop_logo_url }}" alt="" width="32" height="32" style="object-fit:contain;">
+                {% else %}
+                <img src="{{ url_for('static', filename='marketing/logo/seamdestress-logo.svg') }}" alt="" width="32" height="32">
+                {% endif %}
             </div>
             <div>
-                <h1 class="h3 fw-bold mb-1">Seam(De)Stress</h1>
+                <h1 class="h3 fw-bold mb-1">{{ shop_name or 'Seam(De)Stress' }}</h1>
                 <p class="mb-0" style="opacity:.9;">{{ _('Order management & destressing for your alterations shop.') }}</p>
             </div>
+            {% if tenant_slug %}
+            <p class="small mb-0 mt-2" style="opacity:.85;">{{ _('Signing into') }} <code>/s/{{ tenant_slug }}</code></p>
+            {% endif %}
             <div class="d-flex flex-wrap gap-2 mt-2">
                 <span class="feature-pill"><i class="bi bi-calendar-check"></i> {{ _('Workload planning') }}</span>
                 <span class="feature-pill"><i class="bi bi-receipt"></i> {{ _('Quotes & invoices') }}</span>

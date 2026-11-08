@@ -3,7 +3,6 @@ from datetime import date, datetime, timezone
 from flask import (
     Blueprint,
     abort,
-    current_app,
     flash,
     g,
     jsonify,
@@ -63,7 +62,12 @@ from app.services.orders import change_order_status
 from app.services.planning import get_daily_loads, suggest_work_day
 from app.utils.decorators import roles_required
 from app.utils.qr import qr_data_uri
-from app.utils.uploads import allowed_file, delete_garment_photo_files, save_garment_photo
+from app.utils.uploads import (
+    allowed_file,
+    delete_garment_photo_files,
+    save_garment_photo,
+    upload_size_hint,
+)
 
 bp = Blueprint("orders", __name__, url_prefix="/orders")
 
@@ -450,18 +454,30 @@ def edit_garment(order_id, garment_id):
 def _attach_photo_if_present(form, garment):
     photo_file = form.photo.data
     if photo_file and getattr(photo_file, "filename", None) and allowed_file(photo_file.filename):
-        filename, thumbnail_filename = save_garment_photo(
-            photo_file, garment.id, current_app.config["UPLOAD_FOLDER"]
+        from app.saas.limits import LimitExceeded, assert_storage_available, flash_limit_error
+
+        try:
+            assert_storage_available(extra_bytes=upload_size_hint(photo_file))
+        except LimitExceeded as exc:
+            flash_limit_error(exc)
+            return
+        full_file, thumb_file = save_garment_photo(photo_file, garment_id=garment.id)
+        db.session.add(
+            GarmentPhoto(
+                garment_id=garment.id,
+                file_id=full_file.id,
+                thumbnail_file_id=thumb_file.id,
+            )
         )
-        db.session.add(GarmentPhoto(garment_id=garment.id, filename=filename, thumbnail_filename=thumbnail_filename))
 
 
 @bp.route("/<int:order_id>/garments/<int:garment_id>/delete", methods=["POST"])
 @login_required
 def delete_garment(order_id, garment_id):
     order, garment = _get_order_garment(order_id, garment_id)
-    for photo in garment.photos:
-        delete_garment_photo_files(photo, current_app.config["UPLOAD_FOLDER"])
+    for photo in list(garment.photos):
+        delete_garment_photo_files(photo)
+    db.session.expire(garment, ["photos"])
     db.session.delete(garment)
     db.session.commit()
     flash(_("Garment removed."), "info")
@@ -475,8 +491,7 @@ def delete_photo(order_id, garment_id, photo_id):
     photo = db.get_or_404(GarmentPhoto, photo_id)
     if photo.garment_id != garment.id:
         abort(404)
-    delete_garment_photo_files(photo, current_app.config["UPLOAD_FOLDER"])
-    db.session.delete(photo)
+    delete_garment_photo_files(photo)
     db.session.commit()
     flash(_("Photo removed."), "info")
     return redirect(url_for("orders.edit_garment", order_id=order.id, garment_id=garment.id))

@@ -29,7 +29,29 @@ class NotificationChannel:
         raise NotImplementedError
 
 
-class EmailChannel(NotificationChannel):
+def _email_from_and_reply_to():
+    """Platform From address plus optional shop Reply-To."""
+    settings = Settings.get_solo()
+    shop_name = (settings.company_name or "").strip() or current_app.config.get("APP_NAME", "Seam(De)Stress")
+    backend = current_app.config.get("EMAIL_BACKEND", "smtp")
+    if backend == "resend":
+        raw_from = current_app.config.get("RESEND_FROM_ADDRESS") or "no-reply@localhost"
+    else:
+        raw_from = (
+            current_app.config.get("SMTP_FROM_ADDRESS")
+            or current_app.config.get("SMTP_USERNAME")
+            or "no-reply@localhost"
+        )
+    # "Shop Name <addr@domain>" so clients see the atelier, not the platform.
+    if "<" not in raw_from and shop_name:
+        from_addr = f"{shop_name} <{raw_from}>"
+    else:
+        from_addr = raw_from
+    reply_to = (settings.company_email or "").strip() or None
+    return from_addr, reply_to
+
+
+class SmtpEmailChannel(NotificationChannel):
     key = "email"
 
     def send(self, *, to, subject, body):
@@ -39,16 +61,15 @@ class EmailChannel(NotificationChannel):
         if not to:
             raise NotificationError("Recipient has no email address on file.")
 
+        from_addr, reply_to = _email_from_and_reply_to()
         message_id = make_msgid()
         message = EmailMessage()
         message["Subject"] = subject
-        message["From"] = (
-            current_app.config.get("SMTP_FROM_ADDRESS")
-            or current_app.config.get("SMTP_USERNAME")
-            or "no-reply@localhost"
-        )
+        message["From"] = from_addr
         message["To"] = to
         message["Message-ID"] = message_id
+        if reply_to:
+            message["Reply-To"] = reply_to
         message.set_content(body)
 
         port = current_app.config.get("SMTP_PORT", 587)
@@ -63,6 +84,55 @@ class EmailChannel(NotificationChannel):
                 server.login(username, password)
             server.send_message(message)
         return message_id
+
+
+class ResendEmailChannel(NotificationChannel):
+    key = "email"
+    API_URL = "https://api.resend.com/emails"
+
+    def send(self, *, to, subject, body):
+        api_key = current_app.config.get("RESEND_API_KEY")
+        if not api_key:
+            raise NotificationError("Resend is not configured (RESEND_API_KEY is empty).")
+        if not to:
+            raise NotificationError("Recipient has no email address on file.")
+
+        from_addr, reply_to = _email_from_and_reply_to()
+        payload = {
+            "from": from_addr,
+            "to": [to],
+            "subject": subject,
+            "text": body,
+        }
+        if reply_to:
+            payload["reply_to"] = reply_to
+
+        try:
+            response = requests.post(
+                self.API_URL,
+                json=payload,
+                headers={"Authorization": f"Bearer {api_key}"},
+                timeout=10,
+            )
+        except requests.RequestException as exc:
+            raise NotificationError(f"Could not reach Resend: {exc}") from exc
+
+        if not response.ok:
+            raise NotificationError(f"Resend rejected the message (HTTP {response.status_code}).")
+        try:
+            return response.json().get("id")
+        except ValueError:
+            return None
+
+
+# Kept as an alias so older imports / monkeypatches still resolve.
+EmailChannel = SmtpEmailChannel
+
+
+def get_email_channel():
+    if current_app.config.get("EMAIL_BACKEND") == "resend":
+        return ResendEmailChannel()
+    return SmtpEmailChannel()
 
 
 class SmsChannel(NotificationChannel):
@@ -130,7 +200,30 @@ class WhatsAppChannel(NotificationChannel):
             return None
 
 
-CHANNELS = {"email": EmailChannel(), "sms": SmsChannel(), "whatsapp": WhatsAppChannel()}
+_SMS = SmsChannel()
+_WHATSAPP = WhatsAppChannel()
+
+
+class _ChannelRegistry(dict):
+    """Resolves the email channel lazily so EMAIL_BACKEND can change per app."""
+
+    def __contains__(self, key):
+        if key == "email":
+            return True
+        return super().__contains__(key)
+
+    def __getitem__(self, key):
+        if key == "email":
+            return get_email_channel()
+        return super().__getitem__(key)
+
+    def get(self, key, default=None):
+        if key == "email":
+            return get_email_channel()
+        return super().get(key, default)
+
+
+CHANNELS = _ChannelRegistry({"sms": _SMS, "whatsapp": _WHATSAPP})
 
 
 def _settings_attr_prefix(template_key):

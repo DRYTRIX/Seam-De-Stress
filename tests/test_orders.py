@@ -1,4 +1,3 @@
-import os
 from decimal import Decimal
 
 from app.extensions import db
@@ -69,8 +68,10 @@ def test_add_garment_with_photo(client, staff_user, login, demo_client, sample_j
     assert garment is not None
     photo = GarmentPhoto.query.filter_by(garment_id=garment.id).first()
     assert photo is not None
-    assert os.path.exists(os.path.join(app.config["UPLOAD_FOLDER"], photo.filename))
-    assert os.path.exists(os.path.join(app.config["UPLOAD_FOLDER"], photo.thumbnail_filename))
+    assert photo.file_id is not None
+    assert photo.thumbnail_file_id is not None
+    assert photo.file is not None and photo.file.size_bytes > 0
+    assert photo.thumbnail_file is not None and photo.thumbnail_file.size_bytes > 0
 
 
 def test_add_line_from_catalog_item(client, staff_user, login, demo_client, catalog_item, app):
@@ -223,14 +224,18 @@ def test_delete_garment_removes_lines_and_photos(client, staff_user, login, demo
     )
     garment = Garment.query.filter_by(order_id=order.id).first()
     garment_id = garment.id
+    from app.models.stored_file import StoredFile
+
     photo = GarmentPhoto.query.filter_by(garment_id=garment_id).first()
-    photo_path = os.path.join(app.config["UPLOAD_FOLDER"], photo.filename)
-    assert os.path.exists(photo_path)
+    file_id = photo.file_id
+    thumb_id = photo.thumbnail_file_id
+    assert db.session.get(StoredFile, file_id) is not None
 
     resp = client.post(f"/orders/{order.id}/garments/{garment_id}/delete", follow_redirects=True)
     assert resp.status_code == 200
     assert db.session.get(Garment, garment_id) is None
-    assert not os.path.exists(photo_path)
+    assert db.session.get(StoredFile, file_id) is None
+    assert db.session.get(StoredFile, thumb_id) is None
 
 
 def test_garment_from_another_order_returns_404(client, staff_user, login, demo_client, app):
@@ -271,15 +276,18 @@ def test_delete_photo_removes_file_and_record(client, staff_user, login, demo_cl
     )
     garment = Garment.query.filter_by(order_id=order.id).first()
     photo = GarmentPhoto.query.filter_by(garment_id=garment.id).first()
-    photo_path = os.path.join(app.config["UPLOAD_FOLDER"], photo.filename)
-    assert os.path.exists(photo_path)
+    file_id = photo.file_id
+    thumb_id = photo.thumbnail_file_id
 
     resp = client.post(
         f"/orders/{order.id}/garments/{garment.id}/photos/{photo.id}/delete", follow_redirects=True
     )
     assert resp.status_code == 200
     assert db.session.get(GarmentPhoto, photo.id) is None
-    assert not os.path.exists(photo_path)
+    from app.models.stored_file import StoredFile
+
+    assert db.session.get(StoredFile, file_id) is None
+    assert db.session.get(StoredFile, thumb_id) is None
 
 
 def test_edit_line_updates_fields(client, staff_user, login, demo_client, catalog_item, app):

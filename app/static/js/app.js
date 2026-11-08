@@ -85,4 +85,15 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
     });
+
+    const notifySelect = document.querySelector('[data-role="notify-section-select"]');
+    if (notifySelect) {
+        const showNotifySection = () => {
+            document.querySelectorAll("[data-notify-section]").forEach((el) => {
+                el.classList.toggle("d-none", el.dataset.notifySection !== notifySelect.value);
+            });
+        };
+        notifySelect.addEventListener("change", showNotifySection);
+        showNotifySection();
+    }
 });

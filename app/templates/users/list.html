@@ -5,11 +5,31 @@
 <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
     <div>
         <h1 class="h3 fw-bold mb-1">{{ _('Users') }}</h1>
-        <p class="text-secondary-custom mb-0">{{ _('%(count)s staff account(s)', count=users|length) }}</p>
+        <p class="text-secondary-custom mb-0">
+            {{ _('%(count)s staff account(s)', count=users|length) }}
+            {% if seat_usage and seat_usage.limit is not none %}
+            · {{ _('Active seats: %(active)s / %(limit)s', active=seat_usage.active, limit=seat_usage.limit) }}
+            {% if saas_billing_enabled %}
+            · <a href="{{ url_for('billing.index') }}">{{ _('Billing') }}</a>
+            {% endif %}
+            {% endif %}
+        </p>
     </div>
+    {% set seats_full = seat_usage and seat_usage.limit is not none and seat_usage.active >= seat_usage.limit %}
+    {% if seats_full %}
+    <div class="d-flex flex-column align-items-end gap-1">
+        <button type="button" class="btn btn-primary" disabled title="{{ _('All seats on your plan are in use.') }}">
+            <i class="bi bi-plus-lg me-1"></i> {{ _('New user') }}
+        </button>
+        {% if saas_billing_enabled %}
+        <a href="{{ url_for('billing.index') }}" class="small">{{ _('Upgrade plan for more seats') }}</a>
+        {% endif %}
+    </div>
+    {% else %}
     <a href="{{ url_for('users.create') }}" class="btn btn-primary">
         <i class="bi bi-plus-lg me-1"></i> {{ _('New user') }}
     </a>
+    {% endif %}
 </div>
 
 <div class="table-responsive">

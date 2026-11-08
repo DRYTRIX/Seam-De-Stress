@@ -4,7 +4,11 @@
 {% block content %}
 <div class="mb-4">
     <a href="{{ url_for('settings.edit') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ _('Settings') }}</a>
-    <h1 class="h3 fw-bold mt-1 mb-0">{{ _('API keys') }}</h1>
+    <h1 class="h3 fw-bold mt-1 mb-1">{{ _('API keys') }}</h1>
+    <p class="text-secondary-custom small mb-0">
+        {{ _('Use keys for the HTTP API.') }}
+        <a href="{{ url_for('api_v1.docs') }}">{{ _('API docs') }}</a>
+    </p>
 </div>
 
 {% if raw_key %}
@@ -35,17 +39,42 @@
 
 <div class="table-responsive">
     <table class="table table-sds mb-0">
-        <thead><tr><th>{{ _('Prefix') }}</th><th>{{ _('Description') }}</th><th>{{ _('Scopes') }}</th><th>{{ _('Last used') }}</th></tr></thead>
+        <thead>
+            <tr>
+                <th>{{ _('Prefix') }}</th>
+                <th>{{ _('Description') }}</th>
+                <th>{{ _('Scopes') }}</th>
+                <th>{{ _('Status') }}</th>
+                <th>{{ _('Last used') }}</th>
+                <th class="text-end">{{ _('Actions') }}</th>
+            </tr>
+        </thead>
         <tbody>
             {% for key in keys %}
-            <tr>
+            <tr class="{% if not key.is_active %}text-secondary-custom{% endif %}">
                 <td><code>{{ key.key_prefix }}…</code></td>
                 <td>{{ key.description or '—' }}</td>
                 <td><code>{{ ', '.join(key.scopes_list()) }}</code></td>
-                <td>{{ key.last_used_at or '—' }}</td>
+                <td>
+                    {% if key.is_active %}
+                    <span class="badge-soft badge-soft-success">{{ _('Active') }}</span>
+                    {% else %}
+                    <span class="badge-soft badge-soft-secondary">{{ _('Revoked') }}</span>
+                    {% endif %}
+                </td>
+                <td class="small">{{ key.last_used_at.strftime('%d/%m/%Y %H:%M') if key.last_used_at else '—' }}</td>
+                <td class="text-end">
+                    {% if key.is_active %}
+                    <form method="post" action="{{ url_for('settings.revoke_api_key', key_id=key.id) }}" class="d-inline"
+                          onsubmit="return confirm({{ _('Revoke this API key?')|tojson }});">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('Revoke') }}</button>
+                    </form>
+                    {% endif %}
+                </td>
             </tr>
             {% else %}
-            <tr><td colspan="4" class="text-secondary-custom">{{ _('No API keys yet.') }}</td></tr>
+            <tr><td colspan="6" class="text-secondary-custom">{{ _('No API keys yet.') }}</td></tr>
             {% endfor %}
         </tbody>
     </table>

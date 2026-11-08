@@ -1,4 +1,4 @@
-from flask import Blueprint, flash, redirect, render_template, url_for
+from flask import Blueprint, current_app, flash, g, redirect, render_template, url_for
 from flask_babel import gettext as _
 from flask_login import current_user
 
@@ -25,7 +25,16 @@ def _self_edit_guard(user):
 @roles_required(ROLE_ADMIN)
 def list_users():
     users = User.query.order_by(User.username).all()
-    return render_template("users/list.html", users=users)
+    seat_usage = None
+    if current_app.config.get("DEPLOYMENT_MODE") == "saas" and getattr(g, "tenant", None):
+        from app.saas.plans import PLAN_USER_LIMITS
+
+        active = sum(1 for u in users if u.is_active_flag)
+        seat_usage = {
+            "active": active,
+            "limit": PLAN_USER_LIMITS.get(g.tenant.plan),
+        }
+    return render_template("users/list.html", users=users, seat_usage=seat_usage)
 
 
 @bp.route("/new", methods=["GET", "POST"])
@@ -33,6 +42,14 @@ def list_users():
 def create():
     form = UserCreateForm()
     if form.validate_on_submit():
+        from app.saas.limits import LimitExceeded, assert_user_slot_available, flash_limit_error
+
+        try:
+            assert_user_slot_available()
+        except LimitExceeded as exc:
+            flash_limit_error(exc)
+            return render_template("users/form.html", form=form, user=None)
+
         username = form.username.data.strip()
         email = form.email.data.strip() if form.email.data else None
         if User.query.filter_by(username=username).first():
@@ -69,6 +86,18 @@ def edit(user_id):
         if email and User.query.filter(User.email == email, User.id != user.id).first():
             flash(_("That email address is already in use."), "danger")
         else:
+            if form.is_active_flag.data and not user.is_active_flag:
+                from app.saas.limits import (
+                    LimitExceeded,
+                    assert_user_slot_available,
+                    flash_limit_error,
+                )
+
+                try:
+                    assert_user_slot_available()
+                except LimitExceeded as exc:
+                    flash_limit_error(exc)
+                    return render_template("users/form.html", form=form, user=user)
             user.full_name = form.full_name.data
             user.email = email
             user.role = form.role.data
@@ -105,6 +134,14 @@ def toggle_active(user_id):
     if guard:
         return guard
 
+    if not user.is_active_flag:
+        from app.saas.limits import LimitExceeded, assert_user_slot_available, flash_limit_error
+
+        try:
+            assert_user_slot_available()
+        except LimitExceeded as exc:
+            flash_limit_error(exc)
+            return redirect(url_for("users.list_users"))
     user.is_active_flag = not user.is_active_flag
     db.session.commit()
     flash(

@@ -43,6 +43,10 @@ class SettingsForm(FlaskForm):
     company_name = StringField(_l("Shop name"), validators=[Optional(), Length(max=128)])
     company_address = TextAreaField(_l("Address"), validators=[Optional()])
     company_phone = StringField(_l("Phone"), validators=[Optional(), Length(max=32)])
+    company_email = StringField(
+        _l("Shop email (Reply-To for outbound mail)"),
+        validators=[Optional(), Length(max=255)],
+    )
     opening_hours = TextAreaField(
         _l("Opening hours"), validators=[Optional()], render_kw={"placeholder": "Mon-Fri 9:00-18:00, Sat 9:00-13:00"}
     )
@@ -86,14 +90,21 @@ class SettingsForm(FlaskForm):
     auto_notify_on_ready = BooleanField(_l("Automatically notify client when order is marked ready"))
     auto_notify_channel = SelectField(
         _l("Auto-notify channel"),
-        choices=[
-            ("email", _l("Email")),
-            ("sms", _l("SMS")),
-            ("whatsapp", _l("WhatsApp")),
-        ],
+        choices=[("email", _l("Email"))],
         default="email",
         validators=[DataRequired()],
     )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from app.utils.capabilities import sms_configured, whatsapp_configured
+
+        choices = [("email", _l("Email"))]
+        if sms_configured():
+            choices.append(("sms", _l("SMS")))
+        if whatsapp_configured():
+            choices.append(("whatsapp", _l("WhatsApp")))
+        self.auto_notify_channel.choices = choices
 
     def validate_invoice_number_format(self, field):
         if "{seq" not in field.data:

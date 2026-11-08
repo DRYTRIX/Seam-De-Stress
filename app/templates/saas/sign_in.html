@@ -1,0 +1,34 @@
+{% extends "saas/base_public.html" %}
+{% block title %}{{ _('Sign in to your store') }} — Seam(De)Stress{% endblock %}
+{% block robots %}noindex{% endblock %}
+
+{% block content %}
+<section class="mkt-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-5">
+                <div class="mkt-card">
+                    <h1 class="h4 fw-bold mb-1">{{ _('Sign in to your store') }}</h1>
+                    <p class="text-muted small mb-4">{{ _('Enter the store URL you chose at signup (the part after /s/).') }}</p>
+                    <form method="post" novalidate>
+                        {{ form.hidden_tag() }}
+                        <div class="mb-3">
+                            {{ form.slug.label(class_="form-label") }}
+                            <div class="input-group">
+                                <span class="input-group-text">/s/</span>
+                                {{ form.slug(class_="form-control" + (" is-invalid" if form.slug.errors else ""), autofocus=true, placeholder="my-shop") }}
+                            </div>
+                            {% for e in form.slug.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">{{ _('Continue to sign in') }}</button>
+                    </form>
+                    <p class="small text-muted mb-0 mt-3 text-center">
+                        {{ _('No store yet?') }}
+                        <a href="{{ url_for('marketing.signup') }}">{{ _('Start a trial') }}</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

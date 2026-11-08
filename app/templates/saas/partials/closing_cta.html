@@ -1,0 +1,14 @@
+<section class="mkt-section">
+    <div class="container">
+        <div class="mkt-closing mkt-fade">
+            <h2 class="h3 fw-bold mb-2">{{ _('Ready to get the counter under control?') }}</h2>
+            <p class="mb-4 mx-auto" style="max-width:32rem;opacity:.95;">
+                {{ _('Start a 14-day trial — card required, cancel anytime. Your shop is live in minutes.') }}
+            </p>
+            <div class="d-flex flex-wrap gap-2 justify-content-center">
+                <a href="{{ url_for('marketing.signup') }}" class="btn btn-light btn-lg">{{ _('Start trial') }}</a>
+                <a href="{{ url_for('marketing.pricing') }}" class="btn btn-outline-light btn-lg">{{ _('See pricing') }}</a>
+            </div>
+        </div>
+    </div>
+</section>

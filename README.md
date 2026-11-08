@@ -152,7 +152,9 @@ and adjust. Key variables:
 | `SESSION_COOKIE_SECURE` | `true` | Set `false` only for local HTTP development. |
 | `DATABASE_URL` | _(built from `POSTGRES_*`)_ | Full SQLAlchemy URL; overrides the `POSTGRES_*` vars if set. |
 | `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | `seamdestress` | Database credentials used by `docker-compose.yml`. |
-| `UPLOAD_FOLDER` | `/data/uploads` | Mounted volume for garment photos and the shop logo. |
+| `DEPLOYMENT_MODE` | `selfhosted` | `selfhosted` (default) or `saas` — see [docs/SAAS.md](docs/SAAS.md). |
+| `EMAIL_BACKEND` | `smtp` | `smtp` or `resend` (SaaS uses Resend). |
+| `UPLOAD_FOLDER` | `/data/uploads` | Legacy disk path; photos/logos now live in Postgres (`stored_files`). Only needed when migrating old files. |
 | `MAX_CONTENT_LENGTH_MB` | `15` | Upload size limit. |
 | `DEFAULT_LOCALE` | `nl` | Default UI/document language: `nl`, `fr`, or `en`. Staff can change their own in **My account**; clients get their own `preferred_language` on documents and the portal. |
 | `DEFAULT_TIMEZONE` | `Europe/Brussels` | Used for due dates and scheduling. |
@@ -230,6 +232,15 @@ pybabel update -i app/translations/messages.pot -d app/translations
 # fill in any new/blank msgstr entries in the .po files, then:
 pybabel compile -d app/translations
 ```
+
+## SaaS hosting
+
+The same codebase can run as a multi-tenant SaaS (`DEPLOYMENT_MODE=saas`) on
+Render with Stripe billing and Resend email. Self-hosting stays free and
+unlimited. The hosted product includes an in-app marketing site (features,
+pricing, signup, legal drafts); the older static
+`DrytrixPublicWebsiteSeamdestress` site is superseded for SaaS. Details:
+[docs/SAAS.md](docs/SAAS.md).
 
 ## License
 

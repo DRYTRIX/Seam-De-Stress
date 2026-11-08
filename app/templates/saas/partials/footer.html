@@ -1,0 +1,52 @@
+<footer class="mkt-footer">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <img src="{{ url_for('static', filename='marketing/logo/seamdestress-logo.svg') }}" alt="" width="32" height="32">
+                    <strong>Seam<span style="color:#2dd4bf">(De)</span>Stress</strong>
+                </div>
+                <p class="small" style="color:var(--mkt-footer-muted);">
+                    {{ _('Hosted order management for alterations and tailoring shops — intake, planning, tickets, portal, and invoicing.') }}
+                </p>
+            </div>
+            <div class="col-6 col-md-2">
+                <h6>{{ _('Product') }}</h6>
+                <ul class="list-unstyled small">
+                    <li><a href="{{ url_for('marketing.features') }}">{{ _('Features') }}</a></li>
+                    <li><a href="{{ url_for('marketing.pricing') }}">{{ _('Pricing') }}</a></li>
+                    <li><a href="{{ url_for('marketing.screenshots') }}">{{ _('Screenshots') }}</a></li>
+                    <li><a href="{{ url_for('marketing.faq') }}">{{ _('FAQ') }}</a></li>
+                    <li><a href="{{ url_for('marketing.sign_in') }}">{{ _('Sign in') }}</a></li>
+                </ul>
+            </div>
+            <div class="col-6 col-md-2">
+                <h6>{{ _('Company') }}</h6>
+                <ul class="list-unstyled small">
+                    <li><a href="{{ url_for('marketing.terms') }}">{{ _('Terms') }}</a></li>
+                    <li><a href="{{ url_for('marketing.privacy') }}">{{ _('Privacy') }}</a></li>
+                    <li><a href="mailto:info@drytrix.com">{{ _('Contact') }}</a></li>
+                </ul>
+            </div>
+            <div class="col-md-4">
+                <h6>{{ _('Self-host') }}</h6>
+                <p class="small" style="color:var(--mkt-footer-muted);">
+                    {{ _('Prefer to run it yourself? The open-source project lives on GitHub.') }}
+                </p>
+                <a href="https://github.com/DRYTRIX/Seam-De-Stress" target="_blank" rel="noopener noreferrer" class="small">
+                    <i class="bi bi-github me-1"></i>GitHub
+                </a>
+                <p class="small mt-3 mb-1" style="color:var(--mkt-footer-muted);">{{ _('Also from DryTrix') }}</p>
+                <div class="d-flex flex-wrap gap-2 small">
+                    <a href="https://github.com/DRYTRIX" target="_blank" rel="noopener noreferrer">TimeTracker</a>
+                    <span style="color:#3f3f46">·</span>
+                    <a href="https://github.com/DRYTRIX" target="_blank" rel="noopener noreferrer">PatternSoft</a>
+                </div>
+            </div>
+        </div>
+        <div class="mkt-footer-bottom d-flex flex-wrap justify-content-between gap-2">
+            <span>&copy; 2026 DryTrix · Seam(De)Stress</span>
+            <span>{{ _('VAT-inclusive pricing · Belgian hosted SaaS') }}</span>
+        </div>
+    </div>
+</footer>

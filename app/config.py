@@ -74,6 +74,10 @@ class Config:
 
     PREFERRED_URL_SCHEME = os.environ.get("PREFERRED_URL_SCHEME", "https")
 
+    # selfhosted (default) | saas. SaaS loads the control-plane package and
+    # requires Postgres; self-hosted keeps the single-tenant Docker path.
+    DEPLOYMENT_MODE = os.environ.get("DEPLOYMENT_MODE", "selfhosted").strip().lower()
+
     # Notifications (SMTP) — SMTP_HOST empty means "not configured"; the
     # notification service logs a skipped attempt rather than raising.
     SMTP_HOST = os.environ.get("SMTP_HOST", "")
@@ -83,8 +87,15 @@ class Config:
     SMTP_USE_TLS = _bool(os.environ.get("SMTP_USE_TLS"), default=True)
     SMTP_FROM_ADDRESS = os.environ.get("SMTP_FROM_ADDRESS", "")
 
+    # Email backend: smtp (default) or resend. SaaS deployments should set
+    # EMAIL_BACKEND=resend; self-hosters can pick either.
+    EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "smtp").strip().lower()
+    RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
+    RESEND_FROM_ADDRESS = os.environ.get("RESEND_FROM_ADDRESS", "")
+
     # Notifications (SMS / WhatsApp via Twilio) — empty TWILIO_ACCOUNT_SID
     # means "not configured", same signal convention as SMTP_HOST above.
+    # Disabled in SaaS mode (see create_app).
     TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "")
     TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")
     TWILIO_FROM_NUMBER = os.environ.get("TWILIO_FROM_NUMBER", "")
@@ -92,11 +103,24 @@ class Config:
     SHOP_SLUG = os.environ.get("SHOP_SLUG", "default")
 
     # Background worker (compose sidecar). Empty Mollie key = payments disabled.
+    # Mollie is disabled in SaaS mode.
     WORKER_WEBHOOK_INTERVAL_SECONDS = int(os.environ.get("WORKER_WEBHOOK_INTERVAL_SECONDS", "60"))
     WORKER_REMINDER_HOUR = int(os.environ.get("WORKER_REMINDER_HOUR", "9"))
     MOLLIE_API_KEY = os.environ.get("MOLLIE_API_KEY", "")
     LOG_FORMAT = os.environ.get("LOG_FORMAT", "text")  # text | json
     SENTRY_DSN = os.environ.get("SENTRY_DSN", "")
+
+    # SaaS / Stripe (ignored when DEPLOYMENT_MODE=selfhosted)
+    SAAS_BASE_URL = os.environ.get("SAAS_BASE_URL", "").rstrip("/")
+    STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
+    STRIPE_PUBLISHABLE_KEY = os.environ.get("STRIPE_PUBLISHABLE_KEY", "")
+    STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
+    STRIPE_PRICE_SOLO_MONTHLY = os.environ.get("STRIPE_PRICE_SOLO_MONTHLY", "")
+    STRIPE_PRICE_SOLO_YEARLY = os.environ.get("STRIPE_PRICE_SOLO_YEARLY", "")
+    STRIPE_PRICE_TEAM_MONTHLY = os.environ.get("STRIPE_PRICE_TEAM_MONTHLY", "")
+    STRIPE_PRICE_TEAM_YEARLY = os.environ.get("STRIPE_PRICE_TEAM_YEARLY", "")
+    STRIPE_PRICE_STUDIO_MONTHLY = os.environ.get("STRIPE_PRICE_STUDIO_MONTHLY", "")
+    STRIPE_PRICE_STUDIO_YEARLY = os.environ.get("STRIPE_PRICE_STUDIO_YEARLY", "")
 
 
 class DevelopmentConfig(Config):

@@ -27,10 +27,10 @@ def test_non_image_upload_rejected_on_garment(client, staff_user, login, demo_cl
     assert garment.photos == [] or len(list(garment.photos)) == 0
 
 
-def test_path_traversal_on_uploads_route(client, staff_user, login, app):
+def test_path_traversal_on_legacy_uploads_route(client, staff_user, login, app):
     login(staff_user)
     resp = client.get("/uploads/../.env")
-    assert resp.status_code in (404, 400)
+    assert resp.status_code in (404, 400, 410)
 
 
 def test_oversize_upload_returns_413(client, staff_user, login, demo_client, app):
@@ -54,14 +54,13 @@ def test_oversize_upload_returns_413(client, staff_user, login, demo_client, app
     assert resp.status_code == 413
 
 
-def test_save_garment_photo_rejects_wrong_bytes(app, tmp_path):
-    app.config["UPLOAD_FOLDER"] = str(tmp_path)
+def test_save_garment_photo_rejects_wrong_bytes(app):
     class FakeStorage:
         filename = "x.png"
         stream = io.BytesIO(b"not-png-data")
 
     try:
-        save_garment_photo(FakeStorage(), str(tmp_path), order_id=1, garment_id=1)
+        save_garment_photo(FakeStorage(), garment_id=1)
         raised = False
     except Exception:
         raised = True

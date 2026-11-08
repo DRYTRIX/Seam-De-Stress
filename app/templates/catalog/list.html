@@ -73,7 +73,18 @@
     <div class="empty-state">
         <img src="{{ url_for('static', filename='images/empty-state.svg') }}" alt="" width="140" height="105">
         <h2 class="h5">{{ _('No catalog items') }}{{ (' ' + _('in this category')) if selected_category else '' }}</h2>
-        <p class="mb-0">{{ _('Run `flask seed` to load the example alteration catalog.') if not selected_category else _('Try a different category.') }}</p>
+        <p class="mb-3">
+            {% if selected_category %}
+            {{ _('Try a different category.') }}
+            {% elif current_user.is_admin %}
+            {{ _('Add your first service to get started.') }}
+            {% else %}
+            {{ _('Ask an admin to add catalog items.') }}
+            {% endif %}
+        </p>
+        {% if current_user.is_admin and not selected_category %}
+        <a href="{{ url_for('catalog.create') }}" class="btn btn-primary btn-sm">{{ _('New item') }}</a>
+        {% endif %}
     </div>
 </div>
 {% endif %}

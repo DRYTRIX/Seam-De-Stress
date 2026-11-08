@@ -1,0 +1,83 @@
+{% extends "saas/base_public.html" %}
+{% block title %}{{ _('Setting up your store') }} — Seam(De)Stress{% endblock %}
+{% block robots %}noindex{% endblock %}
+{% block content %}
+<section class="mkt-section">
+    <div class="container text-center" style="max-width:28rem;">
+        <div class="spinner-border text-primary mb-3" id="spinner" role="status"></div>
+        <h1 class="h4 fw-bold">{{ _('Setting up your store…') }}</h1>
+        <p class="text-muted" id="status-text">{{ _('This usually takes a few seconds.') }}</p>
+        <p class="text-danger d-none" id="error-text"></p>
+        <a class="btn btn-outline-secondary d-none mt-3" id="login-fallback" href="">{{ _('Go to login') }}</a>
+        <a class="btn btn-link d-none mt-2" id="home-fallback" href="{{ url_for('marketing.landing') }}">{{ _('Back to home') }}</a>
+    </div>
+</section>
+<script>
+(function () {
+  const sessionId = {{ session_id|tojson }};
+  const token = {{ status_token|tojson }};
+  const labels = {
+    pending: {{ _('Waiting for payment…')|tojson }},
+    provisioning: {{ _('Creating your store…')|tojson }},
+    trialing: {{ _('Ready — redirecting…')|tojson }},
+    active: {{ _('Ready — redirecting…')|tojson }}
+  };
+  let attempts = 0;
+  const maxAttempts = 40;
+  function showTimeoutUi() {
+    document.getElementById("spinner").classList.add("d-none");
+    document.getElementById("error-text").textContent =
+      {{ _('Still setting up — refresh this page, or try signing in shortly.')|tojson }};
+    document.getElementById("error-text").classList.remove("d-none");
+    const link = document.getElementById("login-fallback");
+    if (link.getAttribute("href")) {
+      link.classList.remove("d-none");
+    } else {
+      document.getElementById("home-fallback").classList.remove("d-none");
+    }
+  }
+  async function poll() {
+    attempts += 1;
+    try {
+      const qs = "session_id=" + encodeURIComponent(sessionId) + "&token=" + encodeURIComponent(token || "");
+      const resp = await fetch("/signup/status?" + qs);
+      const data = await resp.json();
+      if (resp.status === 403) {
+        document.getElementById("spinner").classList.add("d-none");
+        document.getElementById("error-text").textContent =
+          {{ _('This setup link is invalid or expired. Return from Stripe Checkout or contact support.')|tojson }};
+        document.getElementById("error-text").classList.remove("d-none");
+        document.getElementById("home-fallback").classList.remove("d-none");
+        return;
+      }
+      if (data.ready && data.login_url) {
+        window.location = data.login_url;
+        return;
+      }
+      if (data.status === "error") {
+        document.getElementById("spinner").classList.add("d-none");
+        document.getElementById("error-text").textContent =
+          {{ _('Something went wrong while creating your store. Please contact support.')|tojson }};
+        document.getElementById("error-text").classList.remove("d-none");
+        document.getElementById("home-fallback").classList.remove("d-none");
+        return;
+      }
+      document.getElementById("status-text").textContent =
+        data.status_label || labels[data.status] || {{ _('Working…')|tojson }};
+      if (data.login_url) {
+        const link = document.getElementById("login-fallback");
+        link.href = data.login_url;
+      }
+    } catch (e) {
+      document.getElementById("status-text").textContent = {{ _('Working…')|tojson }};
+    }
+    if (attempts >= maxAttempts) {
+      showTimeoutUi();
+      return;
+    }
+    setTimeout(poll, 1500);
+  }
+  poll();
+})();
+</script>
+{% endblock %}

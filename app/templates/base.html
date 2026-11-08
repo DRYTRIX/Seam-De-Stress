@@ -33,6 +33,15 @@
             {% include "partials/topbar.html" %}
 
             <main class="main-content">
+                {% if session.get('impersonating') %}
+                <div class="alert alert-warning py-2 mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <span>{{ _('Operator impersonation is active.') }}</span>
+                    <form method="post" action="{{ url_for('auth.stop_impersonating') }}" class="mb-0">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-outline-dark">{{ _('Stop impersonating') }}</button>
+                    </form>
+                </div>
+                {% endif %}
                 {% include "partials/flashes.html" %}
                 {% block content %}{% endblock %}
             </main>

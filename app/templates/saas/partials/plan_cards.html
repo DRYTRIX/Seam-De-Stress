@@ -1,0 +1,26 @@
+<div class="row g-4">
+    {% for plan in plans %}
+    <div class="col-md-4 mkt-fade">
+        <div class="mkt-plan-card {% if plan == 'team' %}is-featured{% endif %}">
+            {% if plan == 'team' %}
+            <span class="badge text-bg-primary align-self-start mb-2">{{ _('Most popular') }}</span>
+            {% endif %}
+            <div class="eyebrow text-uppercase mb-1">{{ labels[plan] }}</div>
+            <div class="price mb-1">€{{ monthly[plan] }}<span>/{{ _('mo') }}</span></div>
+            <p class="small text-muted mb-3">
+                {{ _('or €%(y)s/year', y=yearly[plan]) }} · {{ _('VAT included') }}
+            </p>
+            <ul class="list-unstyled small mb-4 flex-grow-1">
+                <li class="mb-2"><i class="bi bi-person check text-primary me-1"></i>{{ _('%(n)s user(s)', n=users[plan]) }}</li>
+                <li class="mb-2"><i class="bi bi-hdd text-primary me-1"></i>{{ (storage[plan] / (1024**3))|int }} GB {{ _('storage') }}</li>
+                <li class="mb-2"><i class="bi bi-check2 text-primary me-1"></i>{{ _('14-day trial · card required') }}</li>
+                <li class="mb-2"><i class="bi bi-check2 text-primary me-1"></i>{{ _('Clients, orders, planning, invoices') }}</li>
+                <li class="mb-2"><i class="bi bi-check2 text-primary me-1"></i>{{ _('Client portal & notifications') }}</li>
+            </ul>
+            <a href="{{ url_for('marketing.signup', plan=plan) }}" class="btn {% if plan == 'team' %}btn-primary{% else %}btn-outline-primary{% endif %} w-100">
+                {{ _('Choose %(plan)s', plan=labels[plan]) }}
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+</div>

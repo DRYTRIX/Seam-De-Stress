@@ -698,3 +698,25 @@ decisions and conventions.
       remains as fallback. Does not auto-change order status.
     - **Observability**: `LOG_FORMAT=json|text`, optional `SENTRY_DSN`.
     - Multi-shop stays documented single-shop only (`docs/MULTI_SHOP.md`).
+11. ✅ SaaS mode on Render while keeping self-hosted free/unlimited
+    (`DEPLOYMENT_MODE=selfhosted|saas`). Notable decisions:
+    - **Schema-per-tenant** on one Postgres: `platform` schema for control
+      plane (`Tenant`, `PlatformOperator`, `StripeEvent`,
+      `OperatorAuditLog`); each store gets `t_<slug>` with the same tables
+      as a self-hosted install. Path routing `/s/<slug>/…` via WSGI
+      middleware + `SET LOCAL search_path` per transaction. Session cookies
+      scoped to `/s/<slug>` and stamped with `tenant_slug` so user id
+      collisions cannot cross tenants.
+    - **Uploads in Postgres** (`StoredFile`) for both modes — garment
+      photos + logo; `/files/<id>` replaces `/uploads/…`. Migration
+      `j0e1f2a3b4c5` backfills from `UPLOAD_FOLDER`.
+    - **Resend** optional email backend (`EMAIL_BACKEND=smtp|resend`);
+      SaaS forces Resend. SMS/WhatsApp/Mollie disabled in SaaS.
+    - **Stripe** Checkout (14-day card-required trial), Customer Portal,
+      plan change via `/billing` with user/storage limit checks. Plans:
+      Solo €5/1u/1GB, Team €12/3u/3GB, Studio €20/5u/5GB (VAT incl.;
+      yearly = 10×). Grace 7 days then lock; never auto-delete.
+    - Worker daily marker is `Settings.last_daily_jobs_date` (no shared
+      disk). `flask export-data` / Settings export zip for GDPR/portability.
+    - Operator panel at `/operator`, marketing at `/`. See `docs/SAAS.md`
+      and `render.yaml`.

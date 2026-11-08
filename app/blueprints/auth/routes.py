@@ -7,6 +7,7 @@ from flask import (
     Blueprint,
     current_app,
     flash,
+    g,
     redirect,
     render_template,
     request,
@@ -37,6 +38,25 @@ class TotpForm(FlaskForm):
     token = StringField(_l("Authentication code"), validators=[DataRequired(), Length(min=6, max=8)])
 
 
+def _shop_branding():
+    tenant = getattr(g, "tenant", None)
+    shop_name = None
+    shop_logo_url = None
+    tenant_slug = tenant.slug if tenant else None
+    if tenant is not None:
+        try:
+            from app.models.settings import Settings
+
+            settings = Settings.get_solo()
+            shop_name = settings.company_name or tenant.name
+            if settings.logo_file_id:
+                shop_logo_url = url_for("main.stored_file", file_id=settings.logo_file_id)
+        except Exception:
+            db.session.rollback()
+            shop_name = tenant.name
+    return dict(shop_name=shop_name, shop_logo_url=shop_logo_url, tenant_slug=tenant_slug)
+
+
 @bp.route("/login", methods=["GET", "POST"])
 @limiter.limit(lambda: current_app.config["LOGIN_RATE_LIMIT"], methods=["POST"])
 def login():
@@ -44,11 +64,12 @@ def login():
         return redirect(url_for("main.dashboard"))
 
     form = LoginForm()
+    branding = _shop_branding()
     if form.validate_on_submit():
         user = User.query.filter_by(username=form.username.data.strip()).first()
         if user is None or not user.is_active or not user.check_password(form.password.data):
             flash(_("Invalid username or password."), "danger")
-            return render_template("auth/login.html", form=form)
+            return render_template("auth/login.html", form=form, **branding)
 
         if user.totp_enabled:
             session["pending_2fa_user_id"] = user.id
@@ -57,15 +78,28 @@ def login():
 
         login_user(user, remember=form.remember_me.data)
         session["2fa_verified"] = True
+        tenant = getattr(g, "tenant", None)
+        if tenant is not None:
+            session["tenant_slug"] = tenant.slug
         user.last_login_at = utcnow()
         db.session.commit()
 
         next_page = request.args.get("next")
-        if not next_page or urlsplit(next_page).netloc != "":
+        # Same-origin relative paths only; reject cross-tenant /s/<other>/… bounce.
+        if (
+            not next_page
+            or urlsplit(next_page).netloc != ""
+            or not next_page.startswith("/")
+            or next_page.startswith("//")
+        ):
             next_page = url_for("main.dashboard")
+        elif tenant is not None and next_page.startswith("/s/"):
+            allowed = f"/s/{tenant.slug}"
+            if next_page != allowed and not next_page.startswith(allowed + "/"):
+                next_page = url_for("main.dashboard")
         return redirect(next_page)
 
-    return render_template("auth/login.html", form=form)
+    return render_template("auth/login.html", form=form, **branding)
 
 
 @bp.route("/2fa/verify", methods=["GET", "POST"])
@@ -87,11 +121,25 @@ def verify_2fa():
             session.pop("pending_2fa_user_id", None)
             login_user(user, remember=remember)
             session["2fa_verified"] = True
+            tenant = getattr(g, "tenant", None)
+            if tenant is not None:
+                session["tenant_slug"] = tenant.slug
             user.last_login_at = utcnow()
             db.session.commit()
             return redirect(url_for("main.dashboard"))
         flash(_("Invalid authentication code."), "danger")
-    return render_template("auth/verify_2fa.html", form=form)
+    return render_template("auth/verify_2fa.html", form=form, **_shop_branding())
+
+
+@bp.route("/stop-impersonating", methods=["POST"])
+@login_required
+def stop_impersonating():
+    """End operator impersonation (tenant-scoped session cookie)."""
+    if not session.get("impersonating"):
+        return redirect(url_for("main.dashboard"))
+    logout_user()
+    session.clear()
+    return redirect("/operator/login")
 
 
 @bp.route("/2fa/setup", methods=["GET", "POST"])
@@ -182,7 +230,7 @@ def forgot_password():
         flash(_("If that email address has an account, a reset link has been sent."), "info")
         return redirect(url_for("auth.login"))
 
-    return render_template("auth/forgot_password.html", form=form)
+    return render_template("auth/forgot_password.html", form=form, **_shop_branding())
 
 
 @bp.route("/reset-password/<token>", methods=["GET", "POST"])
@@ -211,7 +259,7 @@ def reset_password(token):
         flash(_("Your password has been reset. You can now sign in."), "success")
         return redirect(url_for("auth.login"))
 
-    return render_template("auth/reset_password.html", form=form)
+    return render_template("auth/reset_password.html", form=form, **_shop_branding())
 
 
 @bp.route("/account", methods=["GET", "POST"])

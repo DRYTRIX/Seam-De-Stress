@@ -1,20 +1,7 @@
-{% extends "base.html" %}
-{% block title %}{{ order.code }} - {{ settings.company_name or app_name }}{% endblock %}
+{% extends "portal/base_portal.html" %}
+{% block title %}{{ order.code }} - {{ shop_name or app_name }}{% endblock %}
 
-{% block body %}
-<div class="auth-shell" style="align-items: flex-start; padding-top: 2rem; padding-bottom: 2rem;">
-    <div style="width: 100%; max-width: 560px;">
-        <div class="d-flex align-items-center gap-2 justify-content-center mb-4">
-            {% if settings.logo_filename %}
-            <img src="{{ url_for('main.uploaded_file', filename=settings.logo_filename) }}" alt="" width="36" height="36" style="object-fit: contain;">
-            {% else %}
-            <img src="{{ url_for('static', filename='images/logo-icon.svg') }}" alt="" width="36" height="36">
-            {% endif %}
-            <span class="h5 fw-bold mb-0">{{ settings.company_name or app_name }}</span>
-        </div>
-
-        {% include "partials/flashes.html" %}
-
+{% block content %}
         {% if order.status == 'ready' %}
         <div class="card-sds p-3 mb-3 text-center" style="background: rgba(16,185,129,0.08); border-color: rgba(16,185,129,0.3);">
             <div class="fw-bold text-success"><i class="bi bi-check-circle me-1"></i> {{ _('Ready for pickup!') }}</div>
@@ -87,6 +74,8 @@
                     {% endfor %}
                 </ul>
             </div>
+            {% else %}
+            <p class="text-secondary-custom mb-0">{{ _('Garments are being prepared — check back soon.') }}</p>
             {% endfor %}
 
             {% if settings.portal_show_prices %}
@@ -157,6 +146,4 @@
             {% if settings.opening_hours %}<div>{{ settings.opening_hours }}</div>{% endif %}
         </div>
         {% endif %}
-    </div>
-</div>
 {% endblock %}

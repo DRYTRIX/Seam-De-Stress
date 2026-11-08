@@ -4,7 +4,6 @@ from datetime import datetime, timezone
 from flask import (
     Blueprint,
     Response,
-    current_app,
     flash,
     redirect,
     render_template,
@@ -206,8 +205,7 @@ def anonymize(client_id):
                 log.error_message = "[Anonymized]"
         for garment in order.garments:
             for photo in list(garment.photos):
-                delete_garment_photo_files(photo, current_app.config["UPLOAD_FOLDER"])
-                db.session.delete(photo)
+                delete_garment_photo_files(photo)
 
     for appt in Appointment.query.filter_by(client_id=client.id).all():
         appt.notes = None

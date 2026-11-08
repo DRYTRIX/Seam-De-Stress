@@ -1,14 +1,32 @@
 {% extends "base.html" %}
-{% block title %}{{ _('Two-factor authentication') }} - {{ app_name }}{% endblock %}
+{% block title %}{{ _('Two-factor authentication') }} - {{ shop_name or app_name }}{% endblock %}
 {% block body %}
 <div class="auth-shell">
-    <div class="card-sds p-4" style="width:100%;max-width:400px;">
-        <h1 class="h4 fw-bold mb-3">{{ _('Enter authentication code') }}</h1>
-        <form method="post">
-            {{ form.hidden_tag() }}
-            {{ form.token(class_="form-control mb-3", autofocus=true, autocomplete="one-time-code") }}
-            <button type="submit" class="btn btn-primary w-100">{{ _('Verify') }}</button>
-        </form>
+    <div class="auth-card" style="max-width:28rem;">
+        <div class="auth-brand-panel py-4">
+            <div class="brand-mark">
+                {% if shop_logo_url %}
+                <img src="{{ shop_logo_url }}" alt="" width="32" height="32" style="object-fit:contain;">
+                {% else %}
+                <img src="{{ url_for('static', filename='marketing/logo/seamdestress-logo.svg') }}" alt="" width="32" height="32">
+                {% endif %}
+            </div>
+            <div>
+                <h1 class="h5 fw-bold mb-0">{{ shop_name or app_name }}</h1>
+                {% if tenant_slug %}
+                <p class="small mb-0 mt-1" style="opacity:.85;">/s/{{ tenant_slug }}</p>
+                {% endif %}
+            </div>
+        </div>
+        <div class="auth-form-panel">
+            <h2 class="h4 fw-bold mb-3">{{ _('Enter authentication code') }}</h2>
+            {% include "partials/flashes.html" %}
+            <form method="post">
+                {{ form.hidden_tag() }}
+                {{ form.token(class_="form-control mb-3", autofocus=true, autocomplete="one-time-code") }}
+                <button type="submit" class="btn btn-primary w-100">{{ _('Verify') }}</button>
+            </form>
+        </div>
     </div>
 </div>
 {% endblock %}

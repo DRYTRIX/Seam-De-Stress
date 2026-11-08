@@ -7,7 +7,6 @@ from flask import (
     Blueprint,
     Response,
     abort,
-    current_app,
     flash,
     g,
     redirect,
@@ -380,7 +379,7 @@ def void_invoice(invoice_id):
 def pdf(invoice_id):
     invoice = db.get_or_404(Invoice, invoice_id)
     settings = Settings.get_solo()
-    logo_data_uri = file_data_uri(current_app.config["UPLOAD_FOLDER"], settings.logo_filename)
+    logo_data_uri = file_data_uri(settings.logo_file)
     # The client receives this document, so render it in their language.
     g.portal_locale = invoice.client.preferred_language
     pdf_bytes = render_pdf("invoices/pdf.html", invoice=invoice, settings=settings, logo_data_uri=logo_data_uri)

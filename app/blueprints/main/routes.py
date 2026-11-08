@@ -9,13 +9,15 @@ from flask import (
     request,
     send_from_directory,
 )
-from flask_login import login_required
+from flask_login import current_user, login_required
 from sqlalchemy.orm import selectinload
 
 from app.constants import ACTIVE_ORDER_STATUSES, next_order_status
 from app.extensions import db
 from app.models.client import Client
 from app.models.order import Garment, Order, OrderStatusLog
+from app.models.settings import Settings
+from app.models.stored_file import StoredFile
 
 bp = Blueprint("main", __name__)
 
@@ -143,10 +145,29 @@ def scan():
     return render_template("main/scan.html")
 
 
+@bp.route("/files/<int:file_id>")
+def stored_file(file_id):
+    """Serve a StoredFile. Login required unless the file is the shop logo
+    (needed by the unauthenticated client portal)."""
+    stored = db.get_or_404(StoredFile, file_id)
+    settings = Settings.get_solo()
+    is_logo = settings.logo_file_id == stored.id
+    if not is_logo and not current_user.is_authenticated:
+        return current_app.login_manager.unauthorized()
+
+    response = Response(bytes(stored.data), mimetype=stored.content_type or "application/octet-stream")
+    response.headers["Cache-Control"] = "private, max-age=86400"
+    response.set_etag(stored.sha256)
+    response.make_conditional(request)
+    return response
+
+
+# Kept for any bookmarks / old templates; redirects to the new id-based route
+# are not possible without a filename→id map, so this returns 410.
 @bp.route("/uploads/<path:filename>")
 @login_required
 def uploaded_file(filename):
-    return send_from_directory(current_app.config["UPLOAD_FOLDER"], filename)
+    return Response("Uploads are now served from /files/<id>.", status=410)
 
 
 @bp.route("/healthz")

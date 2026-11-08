@@ -1,0 +1,74 @@
+{% extends "saas/base_public.html" %}
+{% block title %}{{ _('Pricing') }} — Seam(De)Stress{% endblock %}
+{% block meta_description %}{{ _('Solo, Team, and Studio plans for Seam(De)Stress. VAT included. 14-day trial with card required.') }}{% endblock %}
+
+{% block content %}
+<section class="mkt-section">
+    <div class="container">
+        <div class="text-center mb-5" style="max-width:36rem;margin-inline:auto;">
+            <h1 class="display-6 fw-bold mb-3">{{ _('Simple pricing') }}</h1>
+            <p class="mkt-lead">{{ _('14-day trial with card required. Cancel anytime. All prices include Belgian VAT.') }}</p>
+        </div>
+        {% include "saas/partials/plan_cards.html" %}
+
+        <div class="table-responsive mt-5 mkt-fade">
+            <table class="table align-middle">
+                <thead>
+                    <tr>
+                        <th>{{ _('Compare') }}</th>
+                        {% for plan in plans %}
+                        <th class="text-center">{{ labels[plan] }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody class="small">
+                    <tr>
+                        <td>{{ _('Monthly') }}</td>
+                        {% for plan in plans %}<td class="text-center">€{{ monthly[plan] }}</td>{% endfor %}
+                    </tr>
+                    <tr>
+                        <td>{{ _('Yearly (10× monthly)') }}</td>
+                        {% for plan in plans %}<td class="text-center">€{{ yearly[plan] }}</td>{% endfor %}
+                    </tr>
+                    <tr>
+                        <td>{{ _('Users') }}</td>
+                        {% for plan in plans %}<td class="text-center">{{ users[plan] }}</td>{% endfor %}
+                    </tr>
+                    <tr>
+                        <td>{{ _('Storage') }}</td>
+                        {% for plan in plans %}<td class="text-center">{{ (storage[plan] / (1024**3))|int }} GB</td>{% endfor %}
+                    </tr>
+                    <tr>
+                        <td>{{ _('Email notifications') }}</td>
+                        {% for plan in plans %}<td class="text-center"><i class="bi bi-check2 text-success"></i></td>{% endfor %}
+                    </tr>
+                    <tr>
+                        <td>{{ _('Client portal') }}</td>
+                        {% for plan in plans %}<td class="text-center"><i class="bi bi-check2 text-success"></i></td>{% endfor %}
+                    </tr>
+                    <tr>
+                        <td>{{ _('Invoices & PDF') }}</td>
+                        {% for plan in plans %}<td class="text-center"><i class="bi bi-check2 text-success"></i></td>{% endfor %}
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="mkt-faq mt-5" style="max-width:40rem;margin-inline:auto;">
+            <h2 class="h4 fw-bold text-center mb-3">{{ _('Billing FAQ') }}</h2>
+            <details class="mkt-fade">
+                <summary>{{ _('Is VAT included?') }}</summary>
+                <div class="faq-body">{{ _('Yes. Listed prices include Belgian VAT.') }}</div>
+            </details>
+            <details class="mkt-fade">
+                <summary>{{ _('What happens after the trial?') }}</summary>
+                <div class="faq-body">{{ _('Your card is charged for the selected plan. You can change plan or cancel from Billing. After failed payment there is a grace period before the store locks.') }}</div>
+            </details>
+            <details class="mkt-fade">
+                <summary>{{ _('Can I switch plans later?') }}</summary>
+                <div class="faq-body">{{ _('Yes, from Billing inside your store. Downgrades that would exceed user or storage limits are blocked until you are within the new plan.') }}</div>
+            </details>
+        </div>
+    </div>
+</section>
+{% endblock %}

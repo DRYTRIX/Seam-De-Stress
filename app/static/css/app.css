@@ -142,16 +142,6 @@ a {
     font-weight: 600;
 }
 
-.nav-link-sds.disabled {
-    color: var(--sds-text-muted);
-    pointer-events: none;
-}
-
-.nav-link-sds .badge-soon {
-    margin-left: auto;
-    font-size: 0.625rem;
-}
-
 .topbar {
     height: var(--sds-topbar-height);
     display: flex;

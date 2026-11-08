@@ -288,11 +288,22 @@ class GarmentPhoto(TimestampMixin, db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     garment_id = db.Column(db.Integer, db.ForeignKey("garments.id"), nullable=False, index=True)
-    filename = db.Column(db.String(255), nullable=False)
-    thumbnail_filename = db.Column(db.String(255), nullable=False)
+    file_id = db.Column(
+        db.Integer,
+        db.ForeignKey("stored_files.id", name="fk_garment_photos_file_id"),
+        nullable=False,
+    )
+    thumbnail_file_id = db.Column(
+        db.Integer,
+        db.ForeignKey("stored_files.id", name="fk_garment_photos_thumbnail_file_id"),
+        nullable=False,
+    )
+
+    file = db.relationship("StoredFile", foreign_keys=[file_id])
+    thumbnail_file = db.relationship("StoredFile", foreign_keys=[thumbnail_file_id])
 
     def __repr__(self):
-        return f"<GarmentPhoto {self.filename}>"
+        return f"<GarmentPhoto {self.id} file={self.file_id}>"
 
 
 class OrderStatusLog(TimestampMixin, db.Model):

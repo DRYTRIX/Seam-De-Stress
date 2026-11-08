@@ -74,10 +74,11 @@
             <div class="d-flex flex-wrap gap-2">
                 {% for photo in garment.photos %}
                 <div class="text-center">
-                    <a href="{{ url_for('main.uploaded_file', filename=photo.filename) }}" target="_blank">
-                        <img src="{{ url_for('main.uploaded_file', filename=photo.thumbnail_filename) }}" alt="" width="96" height="96" style="object-fit: cover; border-radius: 0.5rem; border: 1px solid var(--sds-border);">
+                    <a href="{{ url_for('main.stored_file', file_id=photo.file_id) }}" target="_blank">
+                        <img src="{{ url_for('main.stored_file', file_id=photo.thumbnail_file_id) }}" alt="" width="96" height="96" style="object-fit: cover; border-radius: 0.5rem; border: 1px solid var(--sds-border);">
                     </a>
-                    <form method="post" action="{{ url_for('orders.delete_photo', order_id=order.id, garment_id=garment.id, photo_id=photo.id) }}" class="mt-1">
+                    <form method="post" action="{{ url_for('orders.delete_photo', order_id=order.id, garment_id=garment.id, photo_id=photo.id) }}" class="mt-1"
+                          onsubmit="return confirm({{ _('Remove this photo?')|tojson }});">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">{{ _('Remove') }}</button>
                     </form>

@@ -1,0 +1,83 @@
+{% extends "saas/base_public.html" %}
+{% block title %}{% if page == 'terms' %}{{ _('Terms of service') }}{% else %}{{ _('Privacy policy') }}{% endif %} — Seam(De)Stress{% endblock %}
+{% block robots %}index, follow{% endblock %}
+
+{% block content %}
+<section class="mkt-section">
+    <div class="container" style="max-width:44rem;">
+        <div class="mkt-legal-banner" role="note">
+            <strong>{{ _('Draft for legal review') }}.</strong>
+            {{ _('This text is a minimal Belgian/EU-oriented skeleton. Have counsel review and complete company identity details before public launch.') }}
+        </div>
+
+        {% if page == 'terms' %}
+        <article>
+            <h1 class="h3 fw-bold mb-1">{{ _('Terms of service') }}</h1>
+            <p class="small text-muted mb-4">{{ _('Last updated: 8 November 2026') }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">1. {{ _('Provider') }}</h2>
+            <p>{{ _('These Terms govern use of the hosted Seam(De)Stress service (“Service”) operated by DryTrix (“we”, “us”). Company legal name, registered address, enterprise number (BCE/KBO), and VAT number: [TO BE COMPLETED]. Contact: info@drytrix.com.') }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">2. {{ _('The Service') }}</h2>
+            <p>{{ _('Seam(De)Stress is hosted order-management software for alterations and tailoring shops (clients, orders, planning, inventory, invoicing, client portal). Each customer receives an isolated store workspace under a URL path /s/&lt;slug&gt;.') }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">3. {{ _('Accounts and eligibility') }}</h2>
+            <p>{{ _('You must provide accurate shop and contact details, keep credentials confidential, and ensure staff users act under your authority. You are responsible for activity in your store.') }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">4. {{ _('Subscriptions, trial, and VAT') }}</h2>
+            <p>{{ _('Plans (Solo, Team, Studio) are billed monthly or yearly as selected at signup. Listed prices include Belgian VAT unless stated otherwise. A 14-day trial requires a payment method; if you do not cancel before the trial ends, billing continues under your plan. Failed payments may lead to a grace period and then suspension of access. Fees already charged for a started billing period are generally non-refundable except where required by mandatory consumer law.') }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">5. {{ _('Acceptable use') }}</h2>
+            <p>{{ _('You may not misuse the Service (including unauthorized access, disruption, unlawful content, or infringing others’ rights). We may suspend or terminate for material breach or legal risk.') }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">6. {{ _('Customer data roles') }}</h2>
+            <p>{{ _('You (the shop) are the controller of your client and order data. DryTrix processes that data as a processor to provide the Service. A Data Processing Agreement can be provided on request. See also the Privacy Policy.') }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">7. {{ _('Availability and changes') }}</h2>
+            <p>{{ _('We aim for reasonable availability but do not guarantee uninterrupted Service. We may update features and these Terms; material changes will be notified where practicable. Continued use after notice constitutes acceptance where permitted by law.') }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">8. {{ _('Liability') }}</h2>
+            <p>{{ _('To the extent permitted by Belgian mandatory law, our aggregate liability arising from the Service in a twelve-month period is limited to the fees you paid us for the Service in that period. We are not liable for indirect or consequential damages. Nothing excludes liability that cannot be limited by law.') }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">9. {{ _('Governing law') }}</h2>
+            <p>{{ _('These Terms are governed by Belgian law. Courts of [TO BE COMPLETED — e.g. Brussels] have jurisdiction, without prejudice to mandatory consumer venue rules.') }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">10. {{ _('Contact') }}</h2>
+            <p>{{ _('Questions: info@drytrix.com') }}</p>
+        </article>
+        {% else %}
+        <article>
+            <h1 class="h3 fw-bold mb-1">{{ _('Privacy policy') }}</h1>
+            <p class="small text-muted mb-4">{{ _('Last updated: 8 November 2026') }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">1. {{ _('Controller') }}</h2>
+            <p>{{ _('DryTrix is the controller for account, billing, and platform-administration data. Company identity details: [TO BE COMPLETED]. Contact: info@drytrix.com. For personal data you enter about your end-clients (names, contact details, garments, messages), you are the controller and DryTrix is the processor.') }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">2. {{ _('What we process') }}</h2>
+            <p>{{ _('Account data (name, email, shop name, store slug), authentication credentials (hashed), billing identifiers via Stripe, usage/plan limits, support communications, operator audit logs, and technical logs needed to run and secure the Service. In your store workspace we process the business data you and your staff enter.') }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">3. {{ _('Purposes and legal bases') }}</h2>
+            <p>{{ _('Provide and secure the Service (contract); billing and tax (legal obligation / contract); improve reliability and prevent abuse (legitimate interests); communications about the Service (contract / legitimate interests). Where consent is required, we will ask for it.') }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">4. {{ _('Subprocessors') }}</h2>
+            <p>{{ _('We use infrastructure and service providers such as Render (hosting), Stripe (payments), and Resend (transactional email). They process data only as needed to provide their services under appropriate agreements.') }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">5. {{ _('Retention') }}</h2>
+            <p>{{ _('Account and billing records are kept for the life of the subscription and as required for tax/accounting. Store business data is retained while the store is active; after closure or export we delete or anonymize within a reasonable period unless law requires longer retention. Configurable in-app retention may purge certain portal messages and logs.') }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">6. {{ _('International transfers') }}</h2>
+            <p>{{ _('Where providers process data outside the EEA, we rely on appropriate safeguards (such as Standard Contractual Clauses) as applicable.') }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">7. {{ _('Your rights') }}</h2>
+            <p>{{ _('Under the GDPR you may request access, rectification, erasure, restriction, portability, and objection, and lodge a complaint with the Belgian Data Protection Authority (Autorité de protection des données / Gegevensbeschermingsautoriteit). Shop owners can export store data from Settings. Contact info@drytrix.com for privacy requests.') }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">8. {{ _('Security') }}</h2>
+            <p>{{ _('We apply technical and organisational measures appropriate to the risk, including encrypted transport, hashed passwords, tenant data isolation, and access controls for platform operators.') }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">9. {{ _('Changes') }}</h2>
+            <p>{{ _('We may update this policy; the “Last updated” date will change. Material changes will be communicated where practicable.') }}</p>
+        </article>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

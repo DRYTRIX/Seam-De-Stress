@@ -38,9 +38,9 @@
         {% endif %}
     </div>
 
+    {% if current_user.is_authenticated and current_user.is_admin %}
     <div class="sidebar-section">
         <div class="sidebar-section-label eyebrow">{{ _('Business') }}</div>
-        {% if current_user.is_authenticated and current_user.is_admin %}
         <a class="nav-link-sds {{ 'active' if request.blueprint == 'invoices' }}" href="{{ url_for('invoices.list_invoices') }}">
             <i class="bi bi-receipt"></i> {{ _('Invoices') }}
         </a>
@@ -53,6 +53,11 @@
         <a class="nav-link-sds {{ 'active' if request.blueprint == 'users' }}" href="{{ url_for('users.list_users') }}">
             <i class="bi bi-person-badge"></i> {{ _('Users') }}
         </a>
+        {% if saas_billing_enabled %}
+        <a class="nav-link-sds {{ 'active' if request.blueprint == 'billing' }}" href="{{ url_for('billing.index') }}">
+            <i class="bi bi-credit-card"></i> {{ _('Billing') }}
+        </a>
         {% endif %}
     </div>
+    {% endif %}
 </nav>

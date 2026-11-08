@@ -1,0 +1,31 @@
+<a class="mkt-skip" href="#main">{{ _('Skip to content') }}</a>
+<nav class="navbar navbar-expand-lg mkt-nav">
+    <div class="container">
+        <a class="navbar-brand" href="{{ url_for('marketing.landing') }}">
+            <img src="{{ url_for('static', filename='marketing/logo/seamdestress-logo.svg') }}" alt="" width="36" height="36">
+            <span>Seam<span class="brand-de">(De)</span>Stress</span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mktNav" aria-controls="mktNav" aria-expanded="false" aria-label="{{ _('Toggle navigation') }}">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mktNav">
+            <ul class="navbar-nav ms-lg-4 me-auto gap-lg-1">
+                <li class="nav-item"><a class="nav-link {% if request.endpoint == 'marketing.features' %}active{% endif %}" href="{{ url_for('marketing.features') }}">{{ _('Features') }}</a></li>
+                <li class="nav-item"><a class="nav-link {% if request.endpoint == 'marketing.use_cases' %}active{% endif %}" href="{{ url_for('marketing.use_cases') }}">{{ _('Use cases') }}</a></li>
+                <li class="nav-item"><a class="nav-link {% if request.endpoint == 'marketing.screenshots' %}active{% endif %}" href="{{ url_for('marketing.screenshots') }}">{{ _('Screenshots') }}</a></li>
+                <li class="nav-item"><a class="nav-link {% if request.endpoint == 'marketing.pricing' %}active{% endif %}" href="{{ url_for('marketing.pricing') }}">{{ _('Pricing') }}</a></li>
+                <li class="nav-item"><a class="nav-link {% if request.endpoint == 'marketing.faq' %}active{% endif %}" href="{{ url_for('marketing.faq') }}">{{ _('FAQ') }}</a></li>
+            </ul>
+            <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-2 gap-lg-3 mt-3 mt-lg-0">
+                <div class="mkt-lang" aria-label="{{ _('Language') }}">
+                    {% set loc = get_locale()|string %}
+                    <a href="{{ url_for(request.endpoint or 'marketing.landing', lang='en', **(request.view_args or {})) }}" class="{% if loc.startswith('en') %}active{% endif %}">EN</a>
+                    <a href="{{ url_for(request.endpoint or 'marketing.landing', lang='nl', **(request.view_args or {})) }}" class="{% if loc.startswith('nl') %}active{% endif %}">NL</a>
+                    <a href="{{ url_for(request.endpoint or 'marketing.landing', lang='fr', **(request.view_args or {})) }}" class="{% if loc.startswith('fr') %}active{% endif %}">FR</a>
+                </div>
+                <a class="nav-link px-0 {% if request.endpoint == 'marketing.sign_in' %}active{% endif %}" href="{{ url_for('marketing.sign_in') }}">{{ _('Sign in') }}</a>
+                <a class="btn btn-sm btn-primary px-3" href="{{ url_for('marketing.signup') }}">{{ _('Start trial') }}</a>
+            </div>
+        </div>
+    </div>
+</nav>

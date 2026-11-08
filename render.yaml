@@ -1,0 +1,88 @@
+# Render Blueprint for SaaS mode. Set secrets in the Render dashboard.
+# See docs/SAAS.md for Stripe / Resend / domain setup.
+
+services:
+  - type: web
+    name: seamdestress-web
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    envVars:
+      - key: DEPLOYMENT_MODE
+        value: saas
+      - key: FLASK_ENV
+        value: production
+      - key: EMAIL_BACKEND
+        value: resend
+      - key: PREFERRED_URL_SCHEME
+        value: https
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: seamdestress-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SAAS_BASE_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_ADDRESS
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_PUBLISHABLE_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_PRICE_SOLO_MONTHLY
+        sync: false
+      - key: STRIPE_PRICE_SOLO_YEARLY
+        sync: false
+      - key: STRIPE_PRICE_TEAM_MONTHLY
+        sync: false
+      - key: STRIPE_PRICE_TEAM_YEARLY
+        sync: false
+      - key: STRIPE_PRICE_STUDIO_MONTHLY
+        sync: false
+      - key: STRIPE_PRICE_STUDIO_YEARLY
+        sync: false
+
+  - type: worker
+    name: seamdestress-worker
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: ./scripts/worker.sh
+    envVars:
+      - key: DEPLOYMENT_MODE
+        value: saas
+      - key: SKIP_MIGRATIONS
+        value: "1"
+      - key: FLASK_ENV
+        value: production
+      - key: EMAIL_BACKEND
+        value: resend
+      - key: DATABASE_URL
+        fromDatabase:
+          name: seamdestress-db
+          property: connectionString
+      - key: SECRET_KEY
+        fromService:
+          name: seamdestress-web
+          type: web
+          envVarKey: SECRET_KEY
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_ADDRESS
+        sync: false
+      - key: SAAS_BASE_URL
+        sync: false
+
+databases:
+  - name: seamdestress-db
+    plan: basic-256mb
+    databaseName: seamdestress
+    user: seamdestress

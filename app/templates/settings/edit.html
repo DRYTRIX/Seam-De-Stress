@@ -4,7 +4,7 @@
 {% block content %}
 <div class="mb-4">
     <h1 class="h3 fw-bold mb-1">{{ _('Settings') }}</h1>
-    <p class="text-secondary-custom mb-0">{{ _('Invoice numbers are generated automatically from the format below.') }}</p>
+    <p class="text-secondary-custom mb-0">{{ _('Shop configuration: planning, branding, portal, invoicing, and notifications.') }}</p>
 </div>
 
 <form method="post" enctype="multipart/form-data" novalidate>
@@ -53,22 +53,13 @@
                     {{ form.data_retention_days(class_="form-control") }}
                     <div class="form-text">{{ _('Days after anonymize before messages, notification logs, and appointments may be purged. Blank = keep indefinitely.') }}</div>
                 </div>
-                {% if settings.data_retention_days %}
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                    <form method="post" action="{{ url_for('settings.run_purge_retention') }}"
-                          onsubmit="return confirm('{{ _('Purge expired operational data now?') }}');">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('Run purge now') }}</button>
-                    </form>
-                    {% if purge_preview %}
-                    <span class="small text-secondary-custom">
-                        {{ _('%(clients)s client(s) eligible · %(messages)s msg · %(notifications)s notify · %(appointments)s appt',
-                             clients=purge_preview.clients,
-                             messages=purge_preview.messages,
-                             notifications=purge_preview.notifications,
-                             appointments=purge_preview.appointments) }}
-                    </span>
-                    {% endif %}
+                {% if settings.data_retention_days and purge_preview %}
+                <div class="small text-secondary-custom mb-2">
+                    {{ _('%(clients)s client(s) eligible · %(messages)s msg · %(notifications)s notify · %(appointments)s appt',
+                         clients=purge_preview.clients,
+                         messages=purge_preview.messages,
+                         notifications=purge_preview.notifications,
+                         appointments=purge_preview.appointments) }}
                 </div>
                 {% endif %}
             </div>
@@ -84,7 +75,7 @@
                     {{ form.payment_link_template.label(class_="form-label") }}
                     {{ form.payment_link_template(class_="form-control") }}
                     <div class="form-text">
-                        {{ _('Shown as a "Pay online" button when the order has a balance due. Placeholders:') }}
+                        {{ _('Used for portal Pay online when card checkout is not configured. Placeholders:') }}
                         <code>{amount}</code>, <code>{reference}</code> ({{ _('order code') }}).
                     </div>
                 </div>
@@ -125,14 +116,21 @@
                 <div class="eyebrow mb-3">{{ _('Shop & invoice branding') }}</div>
 
                 <div class="d-flex align-items-center gap-3 mb-3">
-                    {% if settings and settings.logo_filename %}
-                    <img src="{{ url_for('main.uploaded_file', filename=settings.logo_filename) }}" alt="{{ _('Shop logo') }}" style="max-width: 72px; max-height: 72px; border-radius: 0.5rem; border: 1px solid var(--sds-border);">
+                    {% if settings and settings.logo_file_id %}
+                    <img src="{{ url_for('main.stored_file', file_id=settings.logo_file_id) }}" alt="{{ _('Shop logo') }}" style="max-width: 72px; max-height: 72px; border-radius: 0.5rem; border: 1px solid var(--sds-border);">
                     {% endif %}
                     <div class="flex-grow-1">
                         {{ form.logo.label(class_="form-label") }}
                         {{ form.logo(class_="form-control form-control-sm" + (" is-invalid" if form.logo.errors else "")) }}
                         {% for error in form.logo.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
                         <div class="form-text">{{ _('Shown on the client portal and invoice/receipt PDFs.') }}</div>
+                        {% if settings and settings.logo_file_id %}
+                        <form method="post" action="{{ url_for('settings.remove_logo') }}" class="mt-2"
+                              onsubmit="return confirm({{ _('Remove the shop logo?')|tojson }});">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('Remove logo') }}</button>
+                        </form>
+                        {% endif %}
                     </div>
                 </div>
 
@@ -150,9 +148,13 @@
                         {{ form.company_phone(class_="form-control") }}
                     </div>
                     <div class="col-md-6 mb-3">
-                        {{ form.opening_hours.label(class_="form-label") }}
-                        {{ form.opening_hours(class_="form-control", rows=1) }}
+                        {{ form.company_email.label(class_="form-label") }}
+                        {{ form.company_email(class_="form-control") }}
                     </div>
+                </div>
+                <div class="mb-3">
+                    {{ form.opening_hours.label(class_="form-label") }}
+                    {{ form.opening_hours(class_="form-control", rows=1) }}
                 </div>
                 <div class="row">
                     <div class="col-md-6 mb-3">
@@ -184,67 +186,91 @@
             ('overdue_chase', _('Overdue chase'), 'notify_overdue_chase'),
         ] %}
 
-        <ul class="nav nav-tabs" role="tablist">
-            {% for key, label, prefix in notify_sections %}
-            <li class="nav-item" role="presentation">
-                <button class="nav-link {{ 'active' if loop.first }}" id="notify-section-{{ key }}" data-bs-toggle="tab"
-                        data-bs-target="#notify-section-pane-{{ key }}" type="button" role="tab">{{ label }}</button>
-            </li>
-            {% endfor %}
-        </ul>
-        <div class="tab-content pt-3">
-            {% for key, label, prefix in notify_sections %}
-            <div class="tab-pane fade {{ 'show active' if loop.first }}" id="notify-section-pane-{{ key }}" role="tabpanel">
-                <ul class="nav nav-pills mb-3" role="tablist">
-                    {% for code, lang_label in [('nl', 'Nederlands'), ('fr', 'Français'), ('en', 'English')] %}
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link {{ 'active' if loop.first }}" id="notify-tab-{{ key }}-{{ code }}" data-bs-toggle="tab"
-                                data-bs-target="#notify-pane-{{ key }}-{{ code }}" type="button" role="tab">{{ lang_label }}</button>
-                    </li>
-                    {% endfor %}
-                </ul>
-                <div class="tab-content">
-                    {% for code, lang_label in [('nl', 'Nederlands'), ('fr', 'Français'), ('en', 'English')] %}
-                    <div class="tab-pane fade {{ 'show active' if loop.first }}" id="notify-pane-{{ key }}-{{ code }}" role="tabpanel">
-                        {% if key == 'order_ready' %}
-                        {% set subject_field = form['notify_email_subject_' + code] %}
-                        {% set body_field = form['notify_email_body_' + code] %}
-                        {% set sms_field = form['notify_sms_body_' + code] %}
-                        {% else %}
-                        {% set subject_field = form[prefix + '_email_subject_' + code] %}
-                        {% set body_field = form[prefix + '_email_body_' + code] %}
-                        {% set sms_field = form[prefix + '_sms_body_' + code] %}
-                        {% endif %}
-                        <div class="mb-3">
-                            {{ subject_field.label(class_="form-label") }}
-                            {{ subject_field(class_="form-control") }}
-                        </div>
-                        <div class="mb-3">
-                            {{ body_field.label(class_="form-label") }}
-                            {{ body_field(class_="form-control", rows=5) }}
-                        </div>
-                        <div class="mb-0">
-                            {{ sms_field.label(class_="form-label") }}
-                            {{ sms_field(class_="form-control", rows=2) }}
-                            <div class="form-text">{{ _('Keep it short — this is sent as a text / WhatsApp message.') }}</div>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
-            {% endfor %}
+        {# Section select + language pills — avoids nested Bootstrap tab footguns. #}
+        <div class="mb-3" style="max-width: 280px;">
+            <label class="form-label" for="notify-section-select">{{ _('Template') }}</label>
+            <select id="notify-section-select" class="form-select" data-role="notify-section-select">
+                {% for key, label, prefix in notify_sections %}
+                <option value="{{ key }}">{{ label }}</option>
+                {% endfor %}
+            </select>
         </div>
+        {% for key, label, prefix in notify_sections %}
+        <div class="notify-section {{ '' if loop.first else 'd-none' }}" data-notify-section="{{ key }}">
+            <ul class="nav nav-pills mb-3" role="tablist">
+                {% for code, lang_label in [('nl', 'Nederlands'), ('fr', 'Français'), ('en', 'English')] %}
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link {{ 'active' if loop.first }}" id="notify-tab-{{ key }}-{{ code }}" data-bs-toggle="tab"
+                            data-bs-target="#notify-pane-{{ key }}-{{ code }}" type="button" role="tab">{{ lang_label }}</button>
+                </li>
+                {% endfor %}
+            </ul>
+            <div class="tab-content">
+                {% for code, lang_label in [('nl', 'Nederlands'), ('fr', 'Français'), ('en', 'English')] %}
+                <div class="tab-pane fade {{ 'show active' if loop.first }}" id="notify-pane-{{ key }}-{{ code }}" role="tabpanel">
+                    {% if key == 'order_ready' %}
+                    {% set subject_field = form['notify_email_subject_' + code] %}
+                    {% set body_field = form['notify_email_body_' + code] %}
+                    {% set sms_field = form['notify_sms_body_' + code] %}
+                    {% else %}
+                    {% set subject_field = form[prefix + '_email_subject_' + code] %}
+                    {% set body_field = form[prefix + '_email_body_' + code] %}
+                    {% set sms_field = form[prefix + '_sms_body_' + code] %}
+                    {% endif %}
+                    <div class="mb-3">
+                        {{ subject_field.label(class_="form-label") }}
+                        {{ subject_field(class_="form-control") }}
+                    </div>
+                    <div class="mb-3">
+                        {{ body_field.label(class_="form-label") }}
+                        {{ body_field(class_="form-control", rows=5) }}
+                    </div>
+                    {% if sms_configured or whatsapp_configured %}
+                    <div class="mb-0">
+                        {{ sms_field.label(class_="form-label") }}
+                        {{ sms_field(class_="form-control", rows=2) }}
+                        <div class="form-text">{{ _('Keep it short — this is sent as a text / WhatsApp message.') }}</div>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
     </div>
 
     <button type="submit" class="btn btn-primary mt-3">{{ _('Save') }}</button>
 </form>
 
+{% if settings.data_retention_days %}
+<div class="card-sds p-4 mt-3" id="retention-purge">
+    <div class="eyebrow mb-2">{{ _('Data retention purge') }}</div>
+    <p class="small text-secondary-custom mb-2">{{ _('Purge expired portal messages, notification logs, and appointments for anonymized clients past the retention period.') }}</p>
+    <form method="post" action="{{ url_for('settings.run_purge_retention') }}"
+          onsubmit="return confirm({{ _('Purge expired operational data now?')|tojson }});">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('Run purge now') }}</button>
+    </form>
+</div>
+{% endif %}
+
 <div class="card-sds p-4 mt-3">
     <div class="eyebrow mb-3">{{ _('Integrations & backup') }}</div>
+    {% if storage_usage %}
+    <p class="small text-secondary-custom mb-2">
+        {{ _('Storage: %(used).1f MB of %(quota)s GB', used=storage_usage.used_mb, quota=storage_usage.quota_gb) }}
+        {% if saas_billing_enabled %}
+        · <a href="{{ url_for('billing.index') }}">{{ _('Billing') }}</a>
+        {% endif %}
+    </p>
+    {% endif %}
     <div class="d-flex flex-wrap gap-2">
         <a href="{{ url_for('settings.webhooks') }}" class="btn btn-outline-secondary btn-sm">{{ _('Webhooks') }}</a>
         <a href="{{ url_for('settings.api_keys') }}" class="btn btn-outline-secondary btn-sm">{{ _('API keys') }}</a>
+        <a href="{{ url_for('settings.export_zip') }}" class="btn btn-outline-secondary btn-sm">{{ _('Export shop data') }}</a>
+        {% if postgres_backup_allowed %}
         <a href="{{ url_for('settings.backup') }}" class="btn btn-outline-secondary btn-sm">{{ _('Download Postgres backup') }}</a>
+        {% endif %}
         <a href="{{ url_for('settings.closed_dates') }}" class="btn btn-outline-secondary btn-sm">{{ _('Closed dates') }}</a>
     </div>
 </div>

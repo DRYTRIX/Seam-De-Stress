@@ -18,6 +18,7 @@ from app.models.platform import ApiKey, Webhook, WebhookDelivery
 from app.models.portal_message import PortalMessage
 from app.models.settings import Settings
 from app.models.shop import Shop
+from app.models.stored_file import StoredFile
 from app.models.supplier import PurchaseOrder, PurchaseOrderLine, StockReservation, Supplier
 from app.models.user import User
 
@@ -49,4 +50,5 @@ __all__ = [
     "PurchaseOrderLine",
     "StockReservation",
     "OnlinePayment",
+    "StoredFile",
 ]

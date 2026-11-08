@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="{{ get_locale() }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ app_name }}{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}{{ _('Hosted order management for alterations shops: intake, planning, QR tickets, client portal, and invoicing.') }}{% endblock %}">
+    <meta name="theme-color" content="#4F46E5">
+    <meta name="robots" content="{% block robots %}index, follow{% endblock %}">
+    {% block canonical %}
+    <link rel="canonical" href="{{ request.base_url }}">
+    {% endblock %}
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="{% block og_title %}{% block og_title_inner %}{{ self.title() }}{% endblock %}{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}{{ self.meta_description() }}{% endblock %}">
+    <meta property="og:image" content="{% block og_image %}{{ url_for('static', filename='marketing/og/index.jpg', _external=True) }}{% endblock %}">
+    <meta property="og:site_name" content="Seam(De)Stress">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="{{ url_for('static', filename='marketing/logo/seamdestress-logo.svg') }}" type="image/svg+xml">
+    <link rel="alternate icon" href="{{ url_for('static', filename='marketing/favicon/favicon.ico') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='marketing/favicon/favicon-32x32.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='marketing/favicon/apple-touch-icon.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/marketing.css') }}">
+    {% block head_extra %}{% endblock %}
+</head>
+<body class="mkt-body">
+{% include "saas/partials/nav.html" %}
+<main id="main" class="mkt-main">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="container pt-3">
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+</main>
+{% include "saas/partials/footer.html" %}
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/marketing.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

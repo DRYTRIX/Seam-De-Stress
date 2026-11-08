@@ -1,4 +1,15 @@
-from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
+from flask import (
+    Blueprint,
+    Response,
+    abort,
+    current_app,
+    flash,
+    g,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
 from flask_babel import gettext as _
 from sqlalchemy.exc import IntegrityError
 
@@ -7,8 +18,9 @@ from app.constants import ROLE_ADMIN
 from app.extensions import db
 from app.models.closed_date import ClosedDate
 from app.models.settings import Settings
+from app.utils.capabilities import postgres_backup_allowed
 from app.utils.decorators import roles_required
-from app.utils.uploads import allowed_file, save_logo
+from app.utils.uploads import allowed_file, save_logo, upload_size_hint
 
 bp = Blueprint("settings", __name__, url_prefix="/settings")
 
@@ -52,6 +64,7 @@ def edit():
         settings.company_name = form.company_name.data
         settings.company_address = form.company_address.data
         settings.company_phone = form.company_phone.data
+        settings.company_email = form.company_email.data
         settings.opening_hours = form.opening_hours.data
         settings.portal_show_prices = form.portal_show_prices.data
         settings.payment_link_template = form.payment_link_template.data or None
@@ -68,7 +81,35 @@ def edit():
 
         logo_file = form.logo.data
         if logo_file and getattr(logo_file, "filename", None) and allowed_file(logo_file.filename):
-            settings.logo_filename = save_logo(logo_file, current_app.config["UPLOAD_FOLDER"])
+            from app.saas.limits import (
+                LimitExceeded,
+                adjust_tenant_storage,
+                assert_storage_available,
+                flash_limit_error,
+            )
+
+            # Credit the old logo size so a replace does not double-count quota.
+            old_logo = settings.logo_file
+            old_size = old_logo.size_bytes if old_logo is not None else 0
+            needed = max(0, upload_size_hint(logo_file) - old_size)
+            try:
+                assert_storage_available(extra_bytes=needed)
+            except LimitExceeded as exc:
+                flash_limit_error(exc)
+            else:
+                stored = save_logo(logo_file)
+                settings.logo_file_id = stored.id
+                if old_logo is not None:
+                    adjust_tenant_storage(-old_size)
+                    db.session.delete(old_logo)
+
+        # If SMS/WhatsApp are not configured, never persist those channel choices.
+        from app.utils.capabilities import sms_configured, whatsapp_configured
+
+        if settings.auto_notify_channel == "sms" and not sms_configured():
+            settings.auto_notify_channel = "email"
+        if settings.auto_notify_channel == "whatsapp" and not whatsapp_configured():
+            settings.auto_notify_channel = "email"
 
         db.session.commit()
         flash(_("Settings updated."), "success")
@@ -76,11 +117,23 @@ def edit():
     from app.services.retention import preview_purge
 
     purge_preview = preview_purge(settings)
+    storage_usage = None
+    if current_app.config.get("DEPLOYMENT_MODE") == "saas" and getattr(g, "tenant", None):
+        from app.saas.plans import PLAN_STORAGE_BYTES
+
+        tenant = g.tenant
+        quota = PLAN_STORAGE_BYTES.get(tenant.plan) or 0
+        used = tenant.storage_bytes or 0
+        storage_usage = {
+            "used_mb": used / (1024**2),
+            "quota_gb": int(quota / (1024**3)) if quota else 0,
+        }
     return render_template(
         "settings/edit.html",
         form=form,
         settings=settings,
         purge_preview=purge_preview,
+        storage_usage=storage_usage,
     )
 
 
@@ -150,15 +203,29 @@ def webhooks():
 
     from app.models.platform import Webhook
 
+    raw_secret = None
     if request.method == "POST":
         url = request.form.get("url", "").strip()
         events = request.form.getlist("events") or ["order.status_changed"]
         if url:
+            raw_secret = secrets.token_urlsafe(24)
             db.session.add(
-                Webhook(url=url, secret=secrets.token_urlsafe(24), events=json.dumps(events))
+                Webhook(url=url, secret=raw_secret, events=json.dumps(events))
             )
             db.session.commit()
-            flash(_("Webhook added."), "success")
+            flash(_("Webhook added. Copy the signing secret now — it will not be shown again."), "success")
+            from app.models.platform import WebhookDelivery
+
+            hooks = Webhook.query.order_by(Webhook.id.desc()).all()
+            deliveries = (
+                WebhookDelivery.query.order_by(WebhookDelivery.created_at.desc()).limit(50).all()
+            )
+            return render_template(
+                "settings/webhooks.html",
+                hooks=hooks,
+                deliveries=deliveries,
+                raw_secret=raw_secret,
+            )
         return redirect(url_for("settings.webhooks"))
     from app.models.platform import WebhookDelivery
 
@@ -166,7 +233,29 @@ def webhooks():
     deliveries = (
         WebhookDelivery.query.order_by(WebhookDelivery.created_at.desc()).limit(50).all()
     )
-    return render_template("settings/webhooks.html", hooks=hooks, deliveries=deliveries)
+    return render_template(
+        "settings/webhooks.html", hooks=hooks, deliveries=deliveries, raw_secret=None
+    )
+
+
+@bp.route("/logo/remove", methods=["POST"])
+@roles_required(ROLE_ADMIN)
+def remove_logo():
+    from app.saas.limits import adjust_tenant_storage
+
+    settings = Settings.get_solo()
+    old_logo = settings.logo_file
+    if old_logo is None:
+        flash(_("No logo to remove."), "info")
+        return redirect(url_for("settings.edit"))
+    size = old_logo.size_bytes or 0
+    settings.logo_file_id = None
+    db.session.flush()
+    adjust_tenant_storage(-size)
+    db.session.delete(old_logo)
+    db.session.commit()
+    flash(_("Logo removed."), "info")
+    return redirect(url_for("settings.edit"))
 
 
 @bp.route("/webhooks/<int:webhook_id>/delete", methods=["POST"])
@@ -203,6 +292,31 @@ def api_keys():
     return render_template("settings/api_keys.html", keys=keys, raw_key=raw_key)
 
 
+@bp.route("/api-keys/<int:key_id>/revoke", methods=["POST"])
+@roles_required(ROLE_ADMIN)
+def revoke_api_key(key_id):
+    from app.models.platform import ApiKey
+
+    key = db.get_or_404(ApiKey, key_id)
+    key.is_active = False
+    db.session.commit()
+    flash(_("API key revoked."), "info")
+    return redirect(url_for("settings.api_keys"))
+
+
+@bp.route("/export.zip")
+@roles_required(ROLE_ADMIN)
+def export_zip():
+    from app.services.export import build_export_zip
+
+    payload, filename = build_export_zip()
+    return Response(
+        payload,
+        mimetype="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
 @bp.route("/backup")
 @roles_required(ROLE_ADMIN)
 def backup():
@@ -211,7 +325,8 @@ def backup():
     import subprocess
     from urllib.parse import urlparse
 
-    from flask import Response
+    if not postgres_backup_allowed():
+        abort(404)
 
     uri = current_app.config["SQLALCHEMY_DATABASE_URI"]
     if uri.startswith("sqlite"):

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="{{ get_locale() }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{{ _('Operator') }} — Seam(De)Stress</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/marketing.css') }}">
+</head>
+<body class="op-shell">
+    <div class="container py-4">
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <div>
+                <div class="small text-uppercase" style="letter-spacing:.08em;opacity:.7;">{{ _('Platform') }}</div>
+                <h1 class="h3 mb-0">{{ _('Tenants') }}</h1>
+            </div>
+            <form method="post" action="{{ url_for('operator.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-sm btn-outline-light" type="submit">{{ _('Sign out') }} ({{ operator.email }})</button>
+            </form>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+        {% endwith %}
+
+        <div class="op-card">
+            <div class="table-responsive">
+                <table class="table table-sm mb-0 align-middle" style="color:inherit;">
+                    <thead>
+                        <tr>
+                            <th>{{ _('Store') }}</th>
+                            <th>{{ _('Plan') }}</th>
+                            <th>{{ _('Status') }}</th>
+                            <th>{{ _('Storage') }}</th>
+                            <th>{{ _('Activity') }}</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in tenants %}
+                        <tr>
+                            <td>
+                                <strong>{{ t.name }}</strong><br>
+                                <span class="small" style="opacity:.7;">/s/{{ t.slug }} · {{ t.owner_email }}</span>
+                            </td>
+                            <td>{{ t.plan }} / {{ t.billing_interval }}</td>
+                            <td><span class="badge text-bg-secondary">{{ t.status }}</span></td>
+                            <td>{{ '%.1f'|format((t.storage_bytes or 0) / (1024**2)) }} MB</td>
+                            <td class="small" style="opacity:.7;">{{ t.last_activity_at.strftime('%d/%m/%Y %H:%M') if t.last_activity_at else '—' }}</td>
+                            <td class="text-end text-nowrap">
+                                <form class="d-inline" method="post" action="{{ url_for('operator.export_tenant', tenant_id=t.id) }}"
+                                      onsubmit="return confirm({{ _('Export all data for this store?')|tojson }});">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="btn btn-sm btn-outline-light" type="submit">{{ _('Export') }}</button>
+                                </form>
+                                <form class="d-inline" method="post" action="{{ url_for('operator.impersonate', tenant_id=t.id) }}"
+                                      onsubmit="return confirm({{ _('Impersonate the store admin?')|tojson }});">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="btn btn-sm btn-outline-primary" type="submit">{{ _('Impersonate') }}</button>
+                                </form>
+                                {% if t.status == 'suspended' %}
+                                <form class="d-inline" method="post" action="{{ url_for('operator.unsuspend', tenant_id=t.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="btn btn-sm btn-success" type="submit">{{ _('Unsuspend') }}</button>
+                                </form>
+                                {% else %}
+                                <form class="d-inline" method="post" action="{{ url_for('operator.suspend', tenant_id=t.id) }}"
+                                      onsubmit="return confirm({{ _('Suspend this store?')|tojson }});">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="btn btn-sm btn-warning" type="submit">{{ _('Suspend') }}</button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6" class="text-center py-4" style="opacity:.7;">{{ _('No tenants yet.') }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

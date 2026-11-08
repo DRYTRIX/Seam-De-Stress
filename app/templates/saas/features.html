@@ -1,0 +1,64 @@
+{% extends "saas/base_public.html" %}
+{% block title %}{{ _('Features') }} — Seam(De)Stress{% endblock %}
+{% block meta_description %}{{ _('Fast intake, workload planning, QR tickets, client portal, inventory, invoicing, and notifications for alterations shops.') }}{% endblock %}
+{% block og_image %}{{ url_for('static', filename='marketing/og/features.jpg', _external=True) }}{% endblock %}
+
+{% block content %}
+<section class="mkt-section pb-0">
+    <div class="container text-center" style="max-width:40rem;">
+        <h1 class="display-6 fw-bold mb-3">{{ _('Everything between drop-off and pickup') }}</h1>
+        <p class="mkt-lead">{{ _('One hosted workspace for the counter, the workroom, and the books.') }}</p>
+    </div>
+</section>
+
+{% macro feature_block(anchor, title, body, shot, reverse=false) %}
+<section class="mkt-section {% if reverse %}mkt-section-alt{% endif %}" id="{{ anchor }}">
+    <div class="container">
+        <div class="row align-items-center g-5 {% if reverse %}flex-lg-row-reverse{% endif %}">
+            <div class="col-lg-6 mkt-fade">
+                <h2 class="h2 fw-bold mb-3">{{ title }}</h2>
+                <p class="mkt-lead mb-4">{{ body }}</p>
+                <a href="{{ url_for('marketing.signup') }}" class="mkt-cta-primary">{{ _('Start trial') }}</a>
+            </div>
+            <div class="col-lg-6 mkt-fade">
+                <div class="mkt-shot-frame">
+                    <img src="{{ url_for('static', filename='marketing/screenshots/' + shot) }}" alt="{{ title }}" loading="lazy" width="900" height="500">
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endmacro %}
+
+{{ feature_block('intake', _('Fast intake'), _('Search or create a client, add garments, tap alterations from a most-used-first catalog, snap a photo, and print a ticket — without leaving the order screen.'), 'orders.webp') }}
+{{ feature_block('catalog', _('Service catalog & inventory'), _('A priced catalog with VAT rates, plus materials tracking. Stock is consumed from order lines with a full movement audit log.'), 'catalog.webp', true) }}
+{{ feature_block('planning', _('Workload planning'), _('A weekly calendar charges each order\'s estimated minutes against your daily capacity, with an overdue panel, express lane, and drag-and-drop rescheduling.'), 'planning.webp') }}
+{{ feature_block('portal', _('Garment tickets & client portal'), _('Printable per-garment tickets with a QR code, plus a tokenized client tracking page — no login required, and links are revocable anytime.'), 'tracking.webp', true) }}
+{{ feature_block('invoicing', _('Invoicing'), _('Combine one or more orders into a sequentially-numbered invoice, download a branded PDF with a VAT breakdown, and track draft/sent/paid/overdue.'), 'invoices.webp') }}
+
+<section class="mkt-section mkt-section-alt">
+    <div class="container">
+        <h2 class="h3 fw-bold text-center mb-4">{{ _('And the rest of the toolkit') }}</h2>
+        <div class="row g-3">
+            {% for icon, title, body in [
+                ('bi-speedometer2', _('Dashboard'), _('Today\'s pickups, overdue work, and quick status actions.')),
+                ('bi-bell', _('Notifications'), _('Email (and SMS on self-host) when an order is ready.')),
+                ('bi-palette', _('Settings & branding'), _('Logo, hours, capacity, invoice numbering, notification templates.')),
+                ('bi-people', _('User management'), _('Admin and staff accounts with role-based access.')),
+                ('bi-search', _('Search'), _('Global search across clients, order codes, and garments.')),
+                ('bi-translate', _('Multilingual'), _('Dutch, French, and English for staff and clients.')),
+            ] %}
+            <div class="col-md-4 mkt-fade">
+                <div class="mkt-card">
+                    <div class="mkt-icon-sq"><i class="bi {{ icon }}"></i></div>
+                    <h3 class="h6 fw-semibold">{{ title }}</h3>
+                    <p class="small text-muted mb-0">{{ body }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+{% include "saas/partials/closing_cta.html" %}
+{% endblock %}

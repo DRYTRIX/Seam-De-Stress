@@ -6,6 +6,28 @@ from app.models.platform import Webhook, WebhookDelivery
 from app.services.webhooks import dispatch_webhook
 
 
+def test_webhook_create_shows_secret_once(client, admin_user, login):
+    login(admin_user)
+    resp = client.post(
+        "/settings/webhooks",
+        data={
+            "url": "https://example.test/hooks/seam",
+            "events": ["order.status_changed"],
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    html = resp.get_data(as_text=True)
+    assert "Signing secret" in html or "signing secret" in html.lower()
+    assert "<code>" in html
+
+    hook = Webhook.query.one()
+    assert hook.secret
+    # Reload list without creating — secret must not be re-shown.
+    again = client.get("/settings/webhooks").get_data(as_text=True)
+    assert hook.secret not in again
+
+
 def test_dispatch_enqueues_and_marks_delivered(app):
     with app.app_context():
         hook = Webhook(

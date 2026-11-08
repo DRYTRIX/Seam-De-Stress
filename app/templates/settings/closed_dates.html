@@ -34,7 +34,8 @@
                             {% endif %}
                         </td>
                         <td class="text-end">
-                            <form method="post" action="{{ url_for('settings.delete_closed_date', closed_date_id=closed_date.id) }}" class="d-inline">
+                            <form method="post" action="{{ url_for('settings.delete_closed_date', closed_date_id=closed_date.id) }}" class="d-inline"
+                                  onsubmit="return confirm({{ _('Remove this closed date?')|tojson }});">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('Remove') }}</button>
                             </form>

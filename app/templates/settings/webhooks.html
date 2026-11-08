@@ -7,6 +7,12 @@
     <h1 class="h3 fw-bold mt-1 mb-0">{{ _('Webhooks') }}</h1>
 </div>
 
+{% if raw_secret %}
+<div class="alert alert-warning">
+    {{ _('Signing secret (copy now):') }} <code>{{ raw_secret }}</code>
+</div>
+{% endif %}
+
 <div class="card-sds p-4 mb-3" style="max-width:640px;">
     <form method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -32,7 +38,8 @@
                 <td class="small">{{ hook.events_list()|join(', ') }}</td>
                 <td>{{ hook.last_status_code or '—' }}</td>
                 <td>
-                    <form method="post" action="{{ url_for('settings.delete_webhook', webhook_id=hook.id) }}">
+                    <form method="post" action="{{ url_for('settings.delete_webhook', webhook_id=hook.id) }}"
+                          onsubmit="return confirm({{ _('Delete this webhook?')|tojson }});">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button class="btn btn-sm btn-outline-danger">{{ _('Delete') }}</button>
                     </form>
@@ -62,7 +69,7 @@
             <tbody>
                 {% for d in deliveries %}
                 <tr>
-                    <td class="small">{{ d.created_at }}</td>
+                    <td class="small">{{ d.created_at.strftime('%d/%m/%Y %H:%M') if d.created_at else '—' }}</td>
                     <td class="small">{{ d.event }}</td>
                     <td>{{ d.status }}</td>
                     <td>{{ d.attempt_count }}</td>

@@ -21,13 +21,33 @@ def create_app(config_name=None):
         )
 
     os.makedirs(app.instance_path, exist_ok=True)
-    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+    try:
+        os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+    except OSError:
+        # SaaS / read-only filesystems: uploads live in Postgres now.
+        pass
+
+    if app.config.get("DEPLOYMENT_MODE") == "saas":
+        uri = app.config.get("SQLALCHEMY_DATABASE_URI", "")
+        # Production SaaS must be Postgres; TESTING may use SQLite for marketing
+        # route unit tests (no multi-schema isolation coverage there).
+        if uri.startswith("sqlite") and not app.config.get("TESTING"):
+            raise RuntimeError("DEPLOYMENT_MODE=saas requires Postgres (SQLite is not supported).")
+        # SMS / Mollie stay self-hosted-only for now.
+        app.config["TWILIO_ACCOUNT_SID"] = ""
+        app.config["MOLLIE_API_KEY"] = ""
+        if not app.config.get("EMAIL_BACKEND") or app.config["EMAIL_BACKEND"] == "smtp":
+            app.config["EMAIL_BACKEND"] = "resend"
 
     from app.logging_setup import configure_logging
 
     configure_logging(app)
 
     _register_extensions(app)
+    if app.config.get("DEPLOYMENT_MODE") == "saas":
+        # Marketing `/` must register before main.dashboard so the dispatcher
+        # in marketing.landing can hand tenant requests to the shop UI.
+        _register_saas(app)
     _register_blueprints(app)
     _register_error_handlers(app)
     _register_context(app)
@@ -35,8 +55,46 @@ def create_app(config_name=None):
     from app.cli import register_cli
 
     register_cli(app)
+    if app.config.get("DEPLOYMENT_MODE") == "saas":
+        from app.saas.cli import register_saas_cli
+
+        register_saas_cli(app)
 
     return app
+
+
+def _register_saas(app):
+    from app.saas.blueprints.billing import bp as billing_bp
+    from app.saas.blueprints.marketing import bp as marketing_bp
+    from app.saas.blueprints.operator import bp as operator_bp
+    from app.saas.middleware import TenantPathMiddleware, register_tenant_hooks
+    from app.saas.session import TenantSessionInterface
+
+    app.wsgi_app = TenantPathMiddleware(app.wsgi_app)
+    app.session_interface = TenantSessionInterface()
+    register_tenant_hooks(app)
+    app.register_blueprint(marketing_bp)
+    app.register_blueprint(operator_bp)
+    app.register_blueprint(billing_bp)
+
+    @app.after_request
+    def _persist_marketing_lang(response):
+        # Public marketing locale switcher (?lang=) → cookie for subsequent pages.
+        from flask import g, request
+
+        if getattr(g, "tenant", None) is not None:
+            return response
+        lang = (request.args.get("lang") or "").strip().lower()
+        if lang in app.config["LANGUAGES"]:
+            response.set_cookie(
+                "sds_lang",
+                lang,
+                max_age=60 * 60 * 24 * 365,
+                samesite="Lax",
+                secure=app.config.get("SESSION_COOKIE_SECURE", True),
+                httponly=False,
+            )
+        return response
 
 
 def _register_extensions(app):
@@ -54,9 +112,26 @@ def _register_extensions(app):
 
     @login_manager.user_loader
     def load_user(user_id):
+        from flask import session
+
         from app.models.user import User
 
-        return db.session.get(User, int(user_id))
+        tenant = getattr(g, "tenant", None)
+        # In SaaS mode shop tables live in t_<slug>, not public. Root-domain
+        # requests (marketing/operator) have no tenant — never query User there.
+        if app.config.get("DEPLOYMENT_MODE") == "saas" and tenant is None:
+            return None
+        if tenant is not None:
+            # Require an explicit tenant stamp — never allow a bare remember
+            # cookie (path /) to authenticate as user N in whichever schema
+            # search_path happens to point at.
+            if session.get("tenant_slug") != tenant.slug:
+                return None
+        try:
+            return db.session.get(User, int(user_id))
+        except Exception:
+            db.session.rollback()
+            return None
 
     def select_locale():
         # Portal views set this to the order's client's language, since a portal
@@ -65,6 +140,11 @@ def _register_extensions(app):
         portal_locale = getattr(g, "portal_locale", None)
         if portal_locale in app.config["LANGUAGES"]:
             return portal_locale
+        # Marketing / public root: ?lang= + cookie (staff preference does not apply).
+        if getattr(g, "tenant", None) is None and app.config.get("DEPLOYMENT_MODE") == "saas":
+            lang = (request.args.get("lang") or request.cookies.get("sds_lang") or "").strip().lower()
+            if lang in app.config["LANGUAGES"]:
+                return lang
         if current_user.is_authenticated and getattr(current_user, "preferred_language", None):
             return current_user.preferred_language
         return request.accept_languages.best_match(app.config["LANGUAGES"])
@@ -248,11 +328,23 @@ def _register_context(app):
 
         from app.models.settings import Settings
 
-        try:
-            shop_settings = Settings.get_solo()
-            currency_symbol = shop_settings.currency_symbol
-        except Exception:
-            currency_symbol = "€"
+        currency_symbol = "€"
+        # SaaS root-domain pages have no tenant schema — skip Settings entirely.
+        if not (
+            app.config.get("DEPLOYMENT_MODE") == "saas" and getattr(g, "tenant", None) is None
+        ):
+            try:
+                shop_settings = Settings.get_solo()
+                currency_symbol = shop_settings.currency_symbol
+            except Exception:
+                db.session.rollback()
+                currency_symbol = "€"
+
+        from app.utils.capabilities import (
+            postgres_backup_allowed,
+            sms_configured,
+            whatsapp_configured,
+        )
 
         return {
             "app_name": app.config["APP_NAME"],
@@ -273,4 +365,10 @@ def _register_context(app):
             "po_status_label": po_status_label,
             "po_status_badge": po_status_badge,
             "currency_symbol": currency_symbol,
+            "sms_configured": sms_configured(),
+            "whatsapp_configured": whatsapp_configured(),
+            "postgres_backup_allowed": postgres_backup_allowed(),
+            "saas_billing_enabled": (
+                app.config.get("DEPLOYMENT_MODE") == "saas" and "billing" in app.blueprints
+            ),
         }

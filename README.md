@@ -71,11 +71,10 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up
 - **Service catalog** — admin-managed price list by category, with default
   price, VAT rate, and estimated work minutes per alteration; seeded with
   ~30 realistic Belgian alteration prices out of the box.
-- **Inventory** — track materials (thread, zippers, buttons, fabric, ...)
-  with quantity on hand, a low-stock indicator, and a full stock-movement
-  audit log (received / consumed / adjusted). Pick a material on an order
-  line just like a catalog service — stock is consumed automatically and
-  the line flows through to invoicing with no extra steps.
+- **Inventory & suppliers** — track materials with quantity on hand,
+  reservations at intake that consume on pickup, low-stock indicators,
+  purchase orders with partial receive, and weighted average cost.
+  Materials can be picked on an order line just like catalog services.
 - **Garments & photos** — each order holds one or more garments (type,
   color, brand, measurements) with EXIF-corrected, thumbnailed photos
   stored on a mounted volume.
@@ -85,25 +84,25 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up
 - **Workload planning** — a weekly calendar that charges each order's
   estimated minutes against a configurable daily capacity, with an overdue
   panel, an express lane, a workload preview right on the intake form so
-  you never promise a day that's already full, and drag-and-drop to
-  reschedule an order to a different day directly on the calendar.
+  you never promise a day that's already full, and drag-and-drop (including
+  touch/Pointer Events) or a per-card date control to reschedule an order
+  to a different day directly on the calendar.
 - **Dashboard** — today's pickups, due-soon and overdue counts, one-click
   status advances, and a recent-activity feed.
+- **Appointments** — fitting / pickup slots on a week calendar with
+  closed-day and overlap checks, optional staff assignment and capacity.
 - **Client portal** — a tokenized, no-login tracking page per order: shop
-  branding, a status timeline, a "ready for pickup" banner, itemized
-  alterations (prices optional), and shop address/hours. Links are
-  revocable and regenerable at any time.
-- **Notifications** — a one-click "notify client" action reaches the
-  client by email or SMS (Twilio) when their order is ready, in their own
-  language, with consent respected and every attempt logged — the app
-  keeps working even if SMTP/Twilio aren't configured yet. Both channels'
-  message templates are editable per language from Settings.
-- **Invoicing** — combine one or more orders into a sequentially-numbered
-  invoice (format configurable from Settings, e.g. `2026-0001`), download
-  a branded WeasyPrint PDF with a VAT breakdown, track draft/sent/paid/
-  overdue status, see a monthly revenue overview, and export the invoice
-  list to CSV. Invoicing is admin-only, matching a typical shop's
-  separation between counter staff and the books.
+  branding, a status timeline, portal messaging, optional Mollie "Pay
+  now" (or a custom payment-link template), itemized alterations (prices
+  optional), and shop address/hours. Links are revocable and regenerable.
+- **Notifications** — email, SMS, and WhatsApp (Twilio) for ready /
+  reminder / overdue chase, with consent, editable templates, auto-notify
+  on ready, resend from the order history, and a background worker that
+  runs reminders and webhook retries. The app keeps working without SMTP
+  or Twilio configured.
+- **Invoicing** — multi-order invoices, credit notes, deposits/payments,
+  branded WeasyPrint PDF, UBL-BIS 3.0 XML download for B2B clients
+  (Peppol Phase A), CSV export, and locked yearly sequences. Admin-only.
 - **Settings & branding** — shop name, address, phone, opening hours, logo,
   VAT number and IBAN, daily planning capacity, invoice numbering format,
   notification templates, and whether the client portal shows prices — all
@@ -114,15 +113,23 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up
 - **Search** — the topbar search box looks across client name/phone/email,
   order codes (and the client name on an order), and garment description/
   brand/color in one go.
-- **Multilingual** — the client portal, printed documents, the core staff
-  shell, and the back-office screens (clients, orders, catalog, planning,
-  settings, invoices, inventory) are available in Dutch (default), French,
-  and English, with documents rendered in the *client's* language
-  regardless of which staff member is logged in.
+- **Staff PWA / tablet** — installable as a Progressive Web App (Add to
+  Home Screen on iOS/Android — no App Store). Larger floor controls,
+  live QR scan with photo fallback, and touch-friendly planning. Needs
+  HTTPS in production; offline only caches static assets, not order data.
+- **Reports & API** — admin reports (turnaround, catalog usage, unpaid
+  aging, staff productivity) with CSV export; read/write JSON API under
+  `/api/v1` keyed by scoped API keys; HMAC-signed webhooks with an outbox
+  and retries.
+- **2FA & GDPR** — optional TOTP for staff, client merge/anonymize/export,
+  and a retention purge for aged operational PII.
+- **Multilingual** — Dutch (default), French, and English across the
+  portal, documents, shell, and back-office screens; documents use the
+  *client's* language regardless of which staff member is logged in.
 
-*(Feature list tracks the original build spec; see [CLAUDE.md](CLAUDE.md)
-for the milestone-by-milestone log of what shipped and the reasoning
-behind each scope decision.)*
+See [CLAUDE.md](CLAUDE.md) for architecture decisions, [docs/BACKUP_RESTORE.md](docs/BACKUP_RESTORE.md)
+for backups, [docs/PEPPOL_DESIGN.md](docs/PEPPOL_DESIGN.md) for e-invoicing,
+and [docs/MULTI_SHOP.md](docs/MULTI_SHOP.md) for the single-shop stance.
 
 ## 📸 Screenshots
 
@@ -153,7 +160,10 @@ and adjust. Key variables:
 | `LOGIN_RATE_LIMIT` | `10 per minute` | Login attempts allowed per IP. |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` / `ADMIN_EMAIL` / `ADMIN_FULL_NAME` | `admin` / `changeme123` / ... | Initial admin user created by `flask seed` (with or without `--demo`). |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USERNAME` / `SMTP_PASSWORD` / `SMTP_USE_TLS` / `SMTP_FROM_ADDRESS` | _(empty)_ | Outgoing mail for "your garment is ready" notifications and password resets. Leave `SMTP_HOST` empty to run without email — notify attempts are logged as failed instead of erroring. |
-| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_FROM_NUMBER` | _(empty)_ | Outgoing SMS for "your garment is ready" notifications, via Twilio's REST API. Leave `TWILIO_ACCOUNT_SID` empty to run without SMS. |
+| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_FROM_NUMBER` / `TWILIO_WHATSAPP_FROM` | _(empty)_ | SMS / WhatsApp via Twilio. Leave `TWILIO_ACCOUNT_SID` empty to disable both. |
+| `MOLLIE_API_KEY` | _(empty)_ | Mollie payments for the portal "Pay now" button. Empty disables Mollie; Settings `payment_link_template` remains as a fallback. |
+| `WORKER_WEBHOOK_INTERVAL_SECONDS` / `WORKER_REMINDER_HOUR` | `60` / `9` | Compose `worker` sidecar: webhook retry interval and daily reminder/purge hour (`Europe/Brussels`). |
+| `LOG_FORMAT` / `SENTRY_DSN` | `text` / _(empty)_ | `json` for structured logs; optional Sentry/GlitchTip DSN. |
 
 Shop branding (name, address, phone, opening hours, logo, VAT number, IBAN),
 the daily planning capacity, invoice numbering format, notification
@@ -193,6 +203,20 @@ ruff check .
 ```
 
 See [CLAUDE.md](CLAUDE.md) for architecture decisions and conventions.
+
+### Install on a phone or tablet (staff PWA)
+
+The staff UI is a Progressive Web App. After deploying over **HTTPS**:
+
+1. Open the site in Safari (iOS) or Chrome (Android).
+2. Sign in as staff/admin.
+3. **iOS:** Share → **Add to Home Screen**.
+4. **Android/Chrome:** use the browser install prompt, or the in-app
+   “Install Seam(De)Stress” banner when it appears.
+
+The home-screen icon opens in standalone mode. A service worker caches
+CSS/JS/fonts for a faster shell; creating and editing orders still needs
+a network connection to the server.
 
 ## 🌍 Translations
 

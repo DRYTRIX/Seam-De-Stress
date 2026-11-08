@@ -669,3 +669,32 @@ decisions and conventions.
      own migration-testing convention Postgres (where both migrations
      round-trip cleanly with real data) is the backend that actually
      matters.
+10. ✅ Close remaining gaps (worker, GDPR purge, notification resend,
+    intake/N+1/observability, Peppol Phase A UBL, write API, Mollie,
+    docs). Notable decisions:
+    - **Status transitions** live in `app/services/orders.py:
+      change_order_status` so the staff UI, write API, and future callers
+      share restock/consume/webhook/auto-notify side effects.
+    - **Compose `worker` sidecar** runs `scripts/worker.sh` (same image,
+      `SKIP_MIGRATIONS=1`): webhook retries on an interval; daily
+      `notify-reminders` + `purge-retention` after `WORKER_REMINDER_HOUR`,
+      with a file marker under the uploads volume so restarts don't
+      double-send. Promised-date reminders now de-dupe like overdue chase.
+    - **Retention purge** deletes PortalMessage / NotificationLog /
+      Appointment rows for anonymized clients past
+      `Settings.data_retention_days`; never touches orders/invoices.
+      Admin "Run purge now" + `flask purge-retention`.
+    - **Notification resend** adds `provider_message_id` /
+      `resent_from_id` on `NotificationLog`; order view shows history with
+      Resend. Channels return provider ids (Message-ID / Twilio SID).
+    - **Peppol Phase A**: `Client.is_business` / `vat_number` / `peppol_id`;
+      `GET /invoices/<id>/ubl.xml` via `app/services/ubl.py`. Phase B
+      (access point) stays deferred — see `docs/PEPPOL_DESIGN.md`.
+    - **Write API** (`write` scope): POST clients, orders (with garments/
+      lines + inventory reserve), status (`change_order_status`), payments.
+    - **Mollie**: `OnlinePayment` model; portal Pay now; webhook re-fetches
+      from Mollie (body not trusted) and records payment idempotently.
+      Empty `MOLLIE_API_KEY` disables; Settings payment-link template
+      remains as fallback. Does not auto-change order status.
+    - **Observability**: `LOG_FORMAT=json|text`, optional `SENTRY_DSN`.
+    - Multi-shop stays documented single-shop only (`docs/MULTI_SHOP.md`).

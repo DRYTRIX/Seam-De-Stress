@@ -279,13 +279,16 @@ Effort: **S** ≤ ~0.5 day, **M** ~1–2 days, **L** multi-day / multi-PR.
 - **Test plan:** create order with empty promised/scheduled gets suggestion when capacity allows; duplicate warning still flashes.
 - **Effort:** **S–M**
 
-#### P1-7. Workshop / tablet UX
-- **Problem:** Scan exists; touch targets and post-scan flow can be tighter.
-- **Proposed change:** Larger controls on order view status actions; ensure scan → order view is one step on tablet; optional large “next status” on order card.
-- **Files:** CSS (`app.css`), `orders/view.html`, `main/scan.html`, `_order_row.html`.
+#### P1-7. Workshop / tablet UX — ✅ done (staff PWA pass)
+- **Shipped:** Installable staff PWA (`/manifest.webmanifest`, `/sw.js`,
+  Add-to-Home-Screen hint); larger next-status / payment tap targets on
+  order view + dashboard rows; live camera QR scan with photo fallback;
+  planning Pointer Events drag + per-card date move control; narrower
+  order-line form stacking; viewport meta on ticket/receipt print pages.
+- **Files:** `base.html`, `main/routes.py`, `app.css`, `app.js`,
+  `planning.js`, `orders/view.html`, `main/scan.html`, `_order_row.html`,
+  `tests/test_pwa.py`.
 - **Migration:** **N**
-- **Test plan:** manual tablet/narrow viewport checklist.
-- **Effort:** **S**
 
 #### P1-8. Portal rate limit + upload hardening tests
 - **Problem:** Portal relies on default limiter; upload abuse untested; logo EXIF.
@@ -355,7 +358,7 @@ Effort: **S** ≤ ~0.5 day, **M** ~1–2 days, **L** multi-day / multi-PR.
 1. **P0-4 tests** (failing) → **P0-1 discounts** → **P0-2 inventory** → **P0-3 appointments**  
 2. **P1-5 GDPR** and **P1-8** hardening (compliance/safety adjacent)  
 3. **P1-1 / P1-2** delivery reliability (share outbox design if both approved)  
-4. **P1-3 / P1-4 / P1-6 / P1-7** maturity + counter feel  
+4. **P1-3 / P1-4 / P1-6** maturity + counter feel (P1-7 shipped with staff PWA)  
 5. **P1-9** Peppol design review → implement only with explicit go-ahead  
 6. **P2-*** as capacity allows; **P2-1** only after §4.5 decision  
 

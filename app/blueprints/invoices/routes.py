@@ -159,8 +159,37 @@ def create():
 @bp.route("/<int:invoice_id>")
 @roles_required(ROLE_ADMIN)
 def view(invoice_id):
+    from app.services.ubl import can_export_ubl
+
     invoice = db.get_or_404(Invoice, invoice_id)
-    return render_template("invoices/view.html", invoice=invoice, line_form=InvoiceLineForm())
+    return render_template(
+        "invoices/view.html",
+        invoice=invoice,
+        line_form=InvoiceLineForm(),
+        can_export_ubl=can_export_ubl(invoice),
+    )
+
+
+@bp.route("/<int:invoice_id>/ubl.xml")
+@roles_required(ROLE_ADMIN)
+def ubl_xml(invoice_id):
+    from app.services.ubl import build_invoice_xml, can_export_ubl
+
+    invoice = db.get_or_404(Invoice, invoice_id)
+    if not can_export_ubl(invoice):
+        flash(
+            _("UBL export needs a non-draft invoice for a business client with a VAT number."),
+            "warning",
+        )
+        return redirect(url_for("invoices.view", invoice_id=invoice.id))
+    settings = Settings.get_solo()
+    xml_bytes = build_invoice_xml(invoice, settings)
+    filename = f"{invoice.invoice_number}.xml".replace("/", "-")
+    return Response(
+        xml_bytes,
+        mimetype="application/xml",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @bp.route("/<int:invoice_id>/lines", methods=["POST"])

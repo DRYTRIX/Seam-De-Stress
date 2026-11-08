@@ -23,6 +23,10 @@ def create_app(config_name=None):
     os.makedirs(app.instance_path, exist_ok=True)
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
+    from app.logging_setup import configure_logging
+
+    configure_logging(app)
+
     _register_extensions(app)
     _register_blueprints(app)
     _register_error_handlers(app)
@@ -98,9 +102,11 @@ def _register_blueprints(app):
     app.register_blueprint(users_bp)
 
     from app.blueprints.api.v1 import bp as api_v1_bp
+    from app.blueprints.payments import bp as payments_bp
     from app.blueprints.reports import bp as reports_bp
 
     app.register_blueprint(reports_bp)
+    app.register_blueprint(payments_bp)
     app.register_blueprint(api_v1_bp)
     csrf.exempt(api_v1_bp)
 

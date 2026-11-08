@@ -12,9 +12,16 @@
             {% if invoice.due_date %}&middot; {{ _('Due %(date)s', date=invoice.due_date.strftime('%d/%m/%Y')) }}{% endif %}
         </p>
     </div>
-    <a href="{{ url_for('invoices.pdf', invoice_id=invoice.id) }}" class="btn btn-outline-secondary" target="_blank">
-        <i class="bi bi-file-earmark-pdf me-1"></i> {{ _('Download PDF') }}
-    </a>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('invoices.pdf', invoice_id=invoice.id) }}" class="btn btn-outline-secondary" target="_blank">
+            <i class="bi bi-file-earmark-pdf me-1"></i> {{ _('Download PDF') }}
+        </a>
+        {% if can_export_ubl %}
+        <a href="{{ url_for('invoices.ubl_xml', invoice_id=invoice.id) }}" class="btn btn-outline-secondary">
+            <i class="bi bi-filetype-xml me-1"></i> {{ _('Download UBL') }}
+        </a>
+        {% endif %}
+    </div>
 </div>
 
 <div class="row g-3 mb-4">

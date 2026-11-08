@@ -103,7 +103,19 @@
             {% endif %}
         </div>
 
-        {% if payment_url %}
+        {% if request.args.get('payment') == 'processing' %}
+        <div class="alert alert-info small mb-3">{{ _('Payment is processing — this page will update once Mollie confirms.') }}</div>
+        {% endif %}
+        {% if mollie_enabled and order.balance_due > 0 %}
+        <div class="mb-3 text-center">
+            <form method="post" action="{{ url_for('portal.pay', token=order.portal_token) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-credit-card me-1"></i> {{ _('Pay now') }}
+                </button>
+            </form>
+        </div>
+        {% elif payment_url %}
         <div class="mb-3 text-center">
             <a href="{{ payment_url }}" class="btn btn-primary" target="_blank" rel="noopener">
                 <i class="bi bi-credit-card me-1"></i> {{ _('Pay online') }}

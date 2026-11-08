@@ -8,8 +8,10 @@ from app.blueprints.portal.forms import PortalMessageForm
 from app.extensions import db, limiter
 from app.models.appointment import Appointment
 from app.models.order import Order
+from app.models.payment import OnlinePayment
 from app.models.portal_message import PORTAL_MSG_CLIENT_TO_SHOP, PortalMessage
 from app.models.settings import Settings
+from app.services import mollie
 
 bp = Blueprint("portal", __name__, url_prefix="/portal")
 
@@ -24,11 +26,18 @@ def _payment_url(settings, order):
         return None
 
 
+def _load_portal_order(token):
+    order = Order.query.filter_by(portal_token=token, portal_revoked=False).first()
+    if order is None or order.deleted_at is not None:
+        return None
+    return order
+
+
 @bp.route("/<token>", methods=["GET"])
 @limiter.limit("60 per hour")
 def view(token):
-    order = Order.query.filter_by(portal_token=token, portal_revoked=False).first()
-    if order is None or order.deleted_at is not None:
+    order = _load_portal_order(token)
+    if order is None:
         return render_template("portal/invalid.html"), 404
     g.portal_locale = order.client.preferred_language
     settings = Settings.get_solo()
@@ -53,16 +62,61 @@ def view(token):
         settings=settings,
         next_appointment=next_appointment,
         payment_url=_payment_url(settings, order),
+        mollie_enabled=mollie.is_configured(),
         messages=messages,
         form=form,
     )
 
 
+@bp.route("/<token>/pay", methods=["POST"])
+@limiter.limit("20 per hour")
+def pay(token):
+    order = _load_portal_order(token)
+    if order is None:
+        return render_template("portal/invalid.html"), 404
+    g.portal_locale = order.client.preferred_language
+    if order.balance_due <= Decimal("0.00"):
+        flash(_("This order is already paid."), "info")
+        return redirect(url_for("portal.view", token=token))
+    if not mollie.is_configured():
+        flash(_("Online payment is not available right now."), "warning")
+        return redirect(url_for("portal.view", token=token))
+    try:
+        payment = mollie.create_payment(order, order.balance_due)
+    except Exception as exc:
+        flash(_("Could not start payment: %(error)s", error=str(exc)), "danger")
+        return redirect(url_for("portal.view", token=token))
+
+    checkout_url = getattr(payment, "checkout_url", None) or (
+        payment.get("checkout_url") if isinstance(payment, dict) else None
+    )
+    if hasattr(payment, "_links"):
+        links = payment._links
+        checkout_url = checkout_url or getattr(getattr(links, "checkout", None), "href", None)
+    provider_id = getattr(payment, "id", None) or payment.get("id")
+    amount = order.balance_due
+    db.session.add(
+        OnlinePayment(
+            order_id=order.id,
+            provider="mollie",
+            provider_payment_id=provider_id,
+            amount=amount,
+            status=getattr(payment, "status", None) or payment.get("status") or "open",
+            checkout_url=checkout_url,
+        )
+    )
+    db.session.commit()
+    if not checkout_url:
+        flash(_("Payment created but no checkout URL was returned."), "danger")
+        return redirect(url_for("portal.view", token=token))
+    return redirect(checkout_url)
+
+
 @bp.route("/<token>/messages", methods=["POST"])
 @limiter.limit("30 per hour")
 def post_message(token):
-    order = Order.query.filter_by(portal_token=token, portal_revoked=False).first()
-    if order is None or order.deleted_at is not None:
+    order = _load_portal_order(token)
+    if order is None:
         return render_template("portal/invalid.html"), 404
     g.portal_locale = order.client.preferred_language
     form = PortalMessageForm()

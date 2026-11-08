@@ -87,10 +87,24 @@
             {% if day.orders %}
             <ul class="list-unstyled mb-0 small" data-role="planning-day-list">
                 {% for order in day.orders %}
-                <li class="mb-1" {% if order.status not in ('cancelled', 'picked_up') %}draggable="true" data-order-id="{{ order.id }}"{% endif %}>
+                <li class="mb-2 planning-order-card"
+                    {% if order.status not in ('cancelled', 'picked_up') %}
+                    data-draggable="true" data-order-id="{{ order.id }}"
+                    {% endif %}>
                     <a href="{{ url_for('orders.view', order_id=order.id) }}">{{ order.code }}</a>
                     {% if order.express %}<i class="bi bi-lightning-charge text-warning" title="{{ _('Express') }}"></i>{% endif %}
                     <div class="text-secondary-custom">{{ order.client.name }}</div>
+                    {% if order.status not in ('cancelled', 'picked_up') %}
+                    <label class="visually-hidden" for="move-{{ order.id }}-{{ day.date.isoformat() }}">{{ _('Move %(code)s', code=order.code) }}</label>
+                    <input type="date"
+                           id="move-{{ order.id }}-{{ day.date.isoformat() }}"
+                           class="form-control form-control-sm planning-move-form"
+                           data-role="planning-move"
+                           data-order-id="{{ order.id }}"
+                           data-current-date="{{ day.date.isoformat() }}"
+                           value="{{ day.date.isoformat() }}"
+                           title="{{ _('Move to another day') }}">
+                    {% endif %}
                 </li>
                 {% endfor %}
             </ul>

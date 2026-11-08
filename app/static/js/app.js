@@ -1,3 +1,36 @@
+(() => {
+    const secure =
+        window.location.protocol === "https:" ||
+        window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1";
+    if (!secure || !("serviceWorker" in navigator)) return;
+
+    navigator.serviceWorker.register("/sw.js").then((registration) => {
+        registration.addEventListener("updatefound", () => {
+            const worker = registration.installing;
+            if (!worker) return;
+            worker.addEventListener("statechange", () => {
+                if (worker.state === "installed" && navigator.serviceWorker.controller) {
+                    const existing = document.querySelector("[data-role='sw-update']");
+                    if (existing) return;
+                    const alert = document.createElement("div");
+                    alert.className = "alert alert-info sw-update-banner";
+                    alert.setAttribute("data-role", "sw-update");
+                    alert.innerHTML =
+                        'Update available. <button type="button" class="btn btn-sm btn-outline-primary ms-2">Reload</button>';
+                    alert.querySelector("button")?.addEventListener("click", () => {
+                        worker.postMessage?.({ type: "skipWaiting" });
+                        window.location.reload();
+                    });
+                    document.querySelector("main.main-content")?.prepend(alert);
+                }
+            });
+        });
+    }).catch(() => {
+        /* Registration can fail on private network HTTP; ignore. */
+    });
+})();
+
 document.addEventListener("DOMContentLoaded", () => {
     const sidebar = document.querySelector(".sidebar");
     const toggle = document.querySelector("[data-sidebar-toggle]");

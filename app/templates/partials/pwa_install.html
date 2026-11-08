@@ -1,0 +1,23 @@
+{% if current_user.is_authenticated %}
+<div class="pwa-install-banner d-none" data-pwa-install role="status">
+    <div class="pwa-install-banner__body">
+        <div class="d-none" data-pwa-android>
+            <strong class="d-block mb-1">{{ _('Install Seam(De)Stress') }}</strong>
+            <span class="small text-secondary-custom">{{ _('Add it to your home screen for quicker access on the shop floor.') }}</span>
+            <div class="mt-2 d-flex gap-2 flex-wrap">
+                <button type="button" class="btn btn-primary btn-sm" data-pwa-install-btn>{{ _('Install') }}</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-pwa-dismiss>{{ _('Not now') }}</button>
+            </div>
+        </div>
+        <div class="d-none" data-pwa-ios>
+            <strong class="d-block mb-1">{{ _('Install on this device') }}</strong>
+            <span class="small text-secondary-custom">
+                {{ _('In Safari, tap Share, then Add to Home Screen.') }}
+            </span>
+            <div class="mt-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-pwa-dismiss>{{ _('Got it') }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}

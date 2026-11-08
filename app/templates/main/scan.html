@@ -8,16 +8,29 @@
 </div>
 
 <div class="card-sds p-4" style="max-width: 480px;">
+    <div id="scan-live" class="mb-3 d-none">
+        <div class="scan-live-wrap mb-2">
+            <video id="scan-video" playsinline muted autoplay></video>
+            <div class="scan-live-frame" aria-hidden="true"></div>
+        </div>
+        <button type="button" class="btn btn-outline-secondary btn-sm btn-touch" id="scan-stop">{{ _('Stop camera') }}</button>
+    </div>
+    <div class="mb-3" id="scan-start-wrap">
+        <button type="button" class="btn btn-primary btn-touch w-100 mb-2" id="scan-start">
+            <i class="bi bi-camera-video me-1"></i> {{ _('Start live scan') }}
+        </button>
+        <p class="small text-secondary-custom mb-0">{{ _('Uses the rear camera when available. You can also pick a photo below.') }}</p>
+    </div>
     <div class="mb-3">
         <label class="form-label" for="scan-file">{{ _('Camera / photo') }}</label>
-        <input type="file" id="scan-file" class="form-control" accept="image/*" capture="environment">
+        <input type="file" id="scan-file" class="form-control photo-capture-input" accept="image/*" capture="environment">
     </div>
     <canvas id="scan-canvas" class="d-none"></canvas>
     <p id="scan-status" class="small text-secondary-custom"></p>
     <hr>
     <form action="{{ url_for('main.search') }}" method="get" class="d-flex gap-2">
         <input type="search" name="q" class="form-control" placeholder="SDS-00001" required>
-        <button type="submit" class="btn btn-primary">{{ _('Open') }}</button>
+        <button type="submit" class="btn btn-primary btn-touch">{{ _('Open') }}</button>
     </form>
 </div>
 {% endblock %}
@@ -29,7 +42,105 @@
   const input = document.getElementById('scan-file');
   const canvas = document.getElementById('scan-canvas');
   const status = document.getElementById('scan-status');
-  const ctx = canvas.getContext('2d');
+  const video = document.getElementById('scan-video');
+  const liveWrap = document.getElementById('scan-live');
+  const startWrap = document.getElementById('scan-start-wrap');
+  const startBtn = document.getElementById('scan-start');
+  const stopBtn = document.getElementById('scan-stop');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const noQrMsg = {{ _('No QR code found in that image.')|tojson }};
+  const scanningMsg = {{ _('Scanning… hold steady on the ticket QR.')|tojson }};
+  const cameraDeniedMsg = {{ _('Camera access was denied. Use a photo instead.')|tojson }};
+  let stream = null;
+  let rafId = null;
+  let navigating = false;
+
+  function navigateFromPayload(data) {
+    if (navigating || !data) return;
+    navigating = true;
+    status.textContent = data;
+    let target = data;
+    try {
+      const url = new URL(data, window.location.origin);
+      target = url.pathname + url.search;
+    } catch (e) {}
+    stopCamera();
+    if (target.includes('/orders/')) {
+      window.location.href = target;
+    } else {
+      window.location.href = '/search?q=' + encodeURIComponent(data);
+    }
+  }
+
+  function stopCamera() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    if (stream) {
+      stream.getTracks().forEach((t) => t.stop());
+      stream = null;
+    }
+    if (video) video.srcObject = null;
+    liveWrap?.classList.add('d-none');
+    startWrap?.classList.remove('d-none');
+  }
+
+  function tick() {
+    if (!stream || navigating) return;
+    if (video.readyState >= video.HAVE_CURRENT_DATA) {
+      const w = video.videoWidth;
+      const h = video.videoHeight;
+      if (w && h) {
+        canvas.width = w;
+        canvas.height = h;
+        ctx.drawImage(video, 0, 0, w, h);
+        const imageData = ctx.getImageData(0, 0, w, h);
+        const code = jsQR(imageData.data, imageData.width, imageData.height, {
+          inversionAttempts: 'dontInvert',
+        });
+        if (code && code.data) {
+          navigateFromPayload(code.data);
+          return;
+        }
+      }
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  async function startCamera() {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      status.textContent = cameraDeniedMsg;
+      return;
+    }
+    status.textContent = scanningMsg;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+      });
+      video.srcObject = stream;
+      await video.play();
+      liveWrap.classList.remove('d-none');
+      startWrap.classList.add('d-none');
+      rafId = requestAnimationFrame(tick);
+    } catch (e) {
+      status.textContent = cameraDeniedMsg;
+      stopCamera();
+    }
+  }
+
+  startBtn?.addEventListener('click', startCamera);
+  stopBtn?.addEventListener('click', () => {
+    stopCamera();
+    status.textContent = '';
+  });
+  window.addEventListener('pagehide', stopCamera);
+
   input.addEventListener('change', function () {
     const file = input.files && input.files[0];
     if (!file) return;
@@ -41,19 +152,9 @@
       const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
       const code = jsQR(imageData.data, imageData.width, imageData.height);
       if (code && code.data) {
-        status.textContent = code.data;
-        let target = code.data;
-        try {
-          const url = new URL(code.data, window.location.origin);
-          target = url.pathname;
-        } catch (e) {}
-        if (target.includes('/orders/')) {
-          window.location.href = target;
-        } else {
-          window.location.href = '/search?q=' + encodeURIComponent(code.data);
-        }
+        navigateFromPayload(code.data);
       } else {
-        status.textContent = {{ _('No QR code found in that image.')|tojson }};
+        status.textContent = noQrMsg;
       }
     };
     img.src = URL.createObjectURL(file);

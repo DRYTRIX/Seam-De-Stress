@@ -53,7 +53,7 @@
 
                 <div class="mb-4">
                     {{ form.photo.label(class_="form-label") }}
-                    {{ form.photo(class_="form-control" + (" is-invalid" if form.photo.errors else ""), accept="image/*", capture="environment") }}
+                    {{ form.photo(class_="form-control photo-capture-input" + (" is-invalid" if form.photo.errors else ""), accept="image/*", capture="environment") }}
                     {% for error in form.photo.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
                     <div class="form-text">{{ _('Adds a new photo without replacing existing ones.') }}</div>
                 </div>

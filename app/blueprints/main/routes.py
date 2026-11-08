@@ -1,6 +1,14 @@
 from datetime import date, timedelta
 
-from flask import Blueprint, current_app, render_template, request, send_from_directory
+from flask import (
+    Blueprint,
+    Response,
+    current_app,
+    json,
+    render_template,
+    request,
+    send_from_directory,
+)
 from flask_login import login_required
 from sqlalchemy.orm import selectinload
 
@@ -150,3 +158,53 @@ def healthz():
         db_ok = False
     status = 200 if db_ok else 503
     return {"status": "ok" if db_ok else "degraded", "database": db_ok}, status
+
+
+@bp.route("/manifest.webmanifest")
+def web_manifest():
+    name = current_app.config["APP_NAME"]
+    payload = {
+        "name": name,
+        "short_name": "Seam(De)Stress",
+        "description": "Order management for alterations and repairs",
+        "start_url": "/",
+        "scope": "/",
+        "display": "standalone",
+        "orientation": "any",
+        "background_color": "#f8fafc",
+        "theme_color": "#4f46e5",
+        "icons": [
+            {
+                "src": "/static/images/pwa/icon-192.png",
+                "sizes": "192x192",
+                "type": "image/png",
+                "purpose": "any",
+            },
+            {
+                "src": "/static/images/pwa/icon-512.png",
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "any",
+            },
+            {
+                "src": "/static/images/pwa/icon-512.png",
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "maskable",
+            },
+        ],
+    }
+    return Response(
+        json.dumps(payload),
+        mimetype="application/manifest+json",
+    )
+
+
+@bp.route("/sw.js")
+def service_worker():
+    response = send_from_directory(
+        current_app.static_folder, "sw.js", mimetype="application/javascript"
+    )
+    response.headers["Service-Worker-Allowed"] = "/"
+    response.headers["Cache-Control"] = "no-cache"
+    return response

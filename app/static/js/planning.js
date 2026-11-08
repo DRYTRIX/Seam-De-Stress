@@ -14,47 +14,107 @@ document.addEventListener("DOMContentLoaded", () => {
         grid.parentElement.insertBefore(alert, grid);
     };
 
-    let draggedId = null;
+    const reschedule = async (orderId, scheduledDate) => {
+        const response = await fetch(`/orders/${orderId}/reschedule`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": csrfToken || "",
+            },
+            body: JSON.stringify({ scheduled_date: scheduledDate }),
+        });
+        if (!response.ok) {
+            const data = await response.json().catch(() => ({}));
+            throw new Error(data.error || "Could not reschedule this order.");
+        }
+        window.location.reload();
+    };
 
-    grid.querySelectorAll("[data-order-id]").forEach((item) => {
-        item.addEventListener("dragstart", () => {
-            draggedId = item.dataset.orderId;
+    grid.querySelectorAll("[data-role='planning-move']").forEach((input) => {
+        input.addEventListener("change", async () => {
+            const orderId = input.dataset.orderId;
+            const scheduledDate = input.value;
+            if (!orderId || !scheduledDate) return;
+            try {
+                await reschedule(orderId, scheduledDate);
+            } catch (err) {
+                showError(err.message || "Could not reschedule this order.");
+                input.value = input.dataset.currentDate || "";
+            }
         });
     });
 
-    grid.querySelectorAll("[data-role='planning-day']").forEach((day) => {
-        day.addEventListener("dragover", (event) => {
-            event.preventDefault();
-            day.classList.add("border-primary");
-        });
-        day.addEventListener("dragleave", () => {
-            day.classList.remove("border-primary");
-        });
-        day.addEventListener("drop", async (event) => {
-            event.preventDefault();
-            day.classList.remove("border-primary");
-            if (!draggedId) return;
+    let activeCard = null;
+    let pointerId = null;
+    let originDay = null;
 
+    const clearDragOver = () => {
+        grid.querySelectorAll("[data-role='planning-day'].drag-over").forEach((day) => {
+            day.classList.remove("drag-over");
+        });
+    };
+
+    const dayFromPoint = (x, y) => {
+        const el = document.elementFromPoint(x, y);
+        return el?.closest?.("[data-role='planning-day']") || null;
+    };
+
+    grid.querySelectorAll("[data-order-id][data-draggable='true']").forEach((card) => {
+        card.addEventListener("pointerdown", (event) => {
+            if (event.button !== undefined && event.button !== 0) return;
+            if (event.target.closest("a, input, button, label, select")) return;
+
+            activeCard = card;
+            pointerId = event.pointerId;
+            originDay = card.closest("[data-role='planning-day']");
+            card.classList.add("is-dragging");
             try {
-                const response = await fetch(`/orders/${draggedId}/reschedule`, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "X-CSRFToken": csrfToken || "",
-                    },
-                    body: JSON.stringify({ scheduled_date: day.dataset.date }),
-                });
-                if (!response.ok) {
-                    const data = await response.json().catch(() => ({}));
-                    showError(data.error || "Could not reschedule this order.");
-                    return;
-                }
-                window.location.reload();
+                card.setPointerCapture(pointerId);
             } catch {
-                showError("Could not reach the server — please try again.");
-            } finally {
-                draggedId = null;
+                /* older browsers */
             }
+            event.preventDefault();
+        });
+
+        card.addEventListener("pointermove", (event) => {
+            if (!activeCard || event.pointerId !== pointerId) return;
+            clearDragOver();
+            const day = dayFromPoint(event.clientX, event.clientY);
+            if (day) day.classList.add("drag-over");
+        });
+
+        const endDrag = async (event) => {
+            if (!activeCard || event.pointerId !== pointerId) return;
+            const card = activeCard;
+            const orderId = card.dataset.orderId;
+            const day = dayFromPoint(event.clientX, event.clientY);
+            card.classList.remove("is-dragging");
+            clearDragOver();
+            try {
+                card.releasePointerCapture(pointerId);
+            } catch {
+                /* ignore */
+            }
+            activeCard = null;
+            pointerId = null;
+
+            if (!day || !orderId || day === originDay) return;
+            const scheduledDate = day.dataset.date;
+            if (!scheduledDate) return;
+            try {
+                await reschedule(orderId, scheduledDate);
+            } catch (err) {
+                showError(err.message || "Could not reschedule this order.");
+            }
+        };
+
+        card.addEventListener("pointerup", endDrag);
+        card.addEventListener("pointercancel", (event) => {
+            if (!activeCard || event.pointerId !== pointerId) return;
+            activeCard.classList.remove("is-dragging");
+            clearDragOver();
+            activeCard = null;
+            pointerId = null;
         });
     });
 });

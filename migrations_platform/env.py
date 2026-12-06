@@ -6,7 +6,9 @@ from flask import current_app
 from sqlalchemy import text
 
 config = context.config
-fileConfig(config.config_file_name)
+# Keep the app's logging setup (JSON/Sentry) when it is already configured.
+if not logging.getLogger().handlers:
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 logger = logging.getLogger("alembic.env")
 
 
@@ -57,8 +59,13 @@ def run_migrations_online():
                 )
             ),
         )
-        with context.begin_transaction():
-            context.run_migrations()
+        try:
+            with context.begin_transaction():
+                context.run_migrations()
+        finally:
+            connection.rollback()
+            connection.execute(text("RESET search_path"))
+            connection.commit()
 
 
 run_migrations_online()

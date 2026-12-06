@@ -60,4 +60,12 @@
         {% endif %}
     </div>
     {% endif %}
+
+    {% if current_user.is_authenticated and provider is defined and provider.email %}
+    <div class="sidebar-section">
+        <a class="nav-link-sds" href="mailto:{{ provider.email }}?subject={{ ('Seam(De)Stress support: ' ~ (g.tenant.slug if g.tenant else ''))|urlencode }}">
+            <i class="bi bi-life-preserver"></i> {{ _('Help & support') }}
+        </a>
+    </div>
+    {% endif %}
 </nav>

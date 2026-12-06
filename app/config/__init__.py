@@ -56,6 +56,15 @@ class Config:
     UPLOAD_FOLDER = os.environ.get("UPLOAD_FOLDER", "/data/uploads")
     MAX_CONTENT_LENGTH = int(os.environ.get("MAX_CONTENT_LENGTH_MB", "15")) * 1024 * 1024
 
+    # S3-compatible object storage (Cloudflare R2 in SaaS) for photo/logo
+    # bytes. Empty bucket = keep bytes in Postgres (stored_files.data), the
+    # self-hosted default.
+    OBJECT_STORAGE_BUCKET = os.environ.get("OBJECT_STORAGE_BUCKET", "")
+    OBJECT_STORAGE_ENDPOINT_URL = os.environ.get("OBJECT_STORAGE_ENDPOINT_URL", "")
+    OBJECT_STORAGE_ACCESS_KEY_ID = os.environ.get("OBJECT_STORAGE_ACCESS_KEY_ID", "")
+    OBJECT_STORAGE_SECRET_ACCESS_KEY = os.environ.get("OBJECT_STORAGE_SECRET_ACCESS_KEY", "")
+    OBJECT_STORAGE_REGION = os.environ.get("OBJECT_STORAGE_REGION", "auto")
+
     # i18n
     LANGUAGES = ["nl", "fr", "en"]
     BABEL_DEFAULT_LOCALE = os.environ.get("DEFAULT_LOCALE", "nl")
@@ -69,7 +78,12 @@ class Config:
 
     # Rate limiting
     RATELIMIT_STORAGE_URI = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
-    RATELIMIT_DEFAULT = "200 per hour"
+    # Keyed per signed-in user (per IP when anonymous), see
+    # app/extensions.py:rate_limit_key — a busy counter behind one shop IP
+    # must not share a single budget.
+    RATELIMIT_DEFAULT = os.environ.get("RATELIMIT_DEFAULT", "1000 per hour")
+    # A Redis outage should degrade to "no rate limiting", not 500 every page.
+    RATELIMIT_SWALLOW_ERRORS = True
     LOGIN_RATE_LIMIT = os.environ.get("LOGIN_RATE_LIMIT", "10 per minute")
 
     # Trusted reverse-proxy hops for X-Forwarded-* (0 = ignore forwarded headers).
@@ -116,6 +130,12 @@ class Config:
     MOLLIE_API_KEY = os.environ.get("MOLLIE_API_KEY", "")
     LOG_FORMAT = os.environ.get("LOG_FORMAT", "text")  # text | json
     SENTRY_DSN = os.environ.get("SENTRY_DSN", "")
+    # Baked into official images via CI; APP_VERSION is also a Docker build-arg.
+    APP_VERSION = os.environ.get("APP_VERSION", "dev")
+    # Ops override for census opt-in: when set, wins over Settings.telemetry_enabled.
+    # Leave unset so the Settings checkbox controls sharing.
+    ENABLE_TELEMETRY = os.environ.get("ENABLE_TELEMETRY")
+    CENSUS_DEBUG_LOGGING = _bool(os.environ.get("CENSUS_DEBUG_LOGGING"), default=False)
 
     # SaaS / Stripe (ignored when DEPLOYMENT_MODE=selfhosted)
     SAAS_BASE_URL = os.environ.get("SAAS_BASE_URL", "").rstrip("/")
@@ -128,6 +148,23 @@ class Config:
     STRIPE_PRICE_TEAM_YEARLY = os.environ.get("STRIPE_PRICE_TEAM_YEARLY", "")
     STRIPE_PRICE_STUDIO_MONTHLY = os.environ.get("STRIPE_PRICE_STUDIO_MONTHLY", "")
     STRIPE_PRICE_STUDIO_YEARLY = os.environ.get("STRIPE_PRICE_STUDIO_YEARLY", "")
+    # exempt = no VAT on subscriptions (not VAT-registered / small-business
+    # exemption), prices shown as final amounts; standard = Stripe Tax adds VAT.
+    BILLING_VAT_MODE = os.environ.get("BILLING_VAT_MODE", "exempt").strip().lower()
+
+    # Provider identity shown on Terms/Privacy/DPA and in the footer (EU
+    # e-commerce rules require name, geographic address and email). SaaS
+    # signup stays closed until name, address and email are all set.
+    PROVIDER_NAME = os.environ.get("PROVIDER_NAME", "")
+    PROVIDER_TRADE_NAME = os.environ.get("PROVIDER_TRADE_NAME", "DryTrix")
+    PROVIDER_ADDRESS = os.environ.get("PROVIDER_ADDRESS", "")
+    PROVIDER_EMAIL = os.environ.get("PROVIDER_EMAIL", "")
+    PROVIDER_ENTERPRISE_NUMBER = os.environ.get("PROVIDER_ENTERPRISE_NUMBER", "")
+    PROVIDER_VAT_NUMBER = os.environ.get("PROVIDER_VAT_NUMBER", "")
+
+    # Google sign-in (SaaS only). Empty CLIENT_ID means "not configured".
+    GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
+    GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "")
 
 
 class DevelopmentConfig(Config):

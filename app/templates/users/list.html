@@ -77,4 +77,66 @@
         </tbody>
     </table>
 </div>
+
+{% set invites_full = seat_usage and seat_usage.limit is not none and (seat_usage.active + seat_usage.pending) >= seat_usage.limit %}
+<div class="card-sds p-4 mt-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+        <div>
+            <div class="eyebrow mb-1">{{ _('Invite a colleague') }}</div>
+            <p class="text-secondary-custom small mb-0">
+                {{ _('They get an email with a link to choose their own username and password (valid for 7 days).') }}
+                {% if google_invites %}{{ _('They can also sign in with Google using the invited address.') }}{% endif %}
+                {% if invites_full %}{{ _('Open invites count towards your seats.') }}{% endif %}
+            </p>
+        </div>
+    </div>
+    <form method="post" action="{{ url_for('users.create_invite') }}" class="row g-2 align-items-end mb-3" style="max-width:28rem;">
+        {{ invite_form.hidden_tag() }}
+        <div class="col">
+            {{ invite_form.email.label(class_="form-label") }}
+            {{ invite_form.email(class_="form-control", placeholder="colleague@example.com") }}
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-primary" {% if invites_full %}disabled{% endif %}>
+                {{ _('Invite') }}
+            </button>
+        </div>
+    </form>
+    {% if pending_invites %}
+    <div class="table-responsive">
+        <table class="table table-sds mb-0">
+            <thead>
+                <tr>
+                    <th>{{ _('Email') }}</th>
+                    <th>{{ _('Invited') }}</th>
+                    <th class="text-end">{{ _('Actions') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for invite in pending_invites %}
+                <tr>
+                    <td>{{ invite.email }}</td>
+                    <td class="small text-secondary-custom">
+                        {{ invite.created_at.strftime('%d/%m/%Y %H:%M') if invite.created_at else '—' }}
+                        {% if invite.is_expired %}<span class="badge-soft badge-soft-warning ms-1">{{ _('Link expired') }}</span>{% endif %}
+                    </td>
+                    <td class="text-end">
+                        <form method="post" action="{{ url_for('users.resend_invite', invite_id=invite.id) }}" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-primary">{{ _('Resend') }}</button>
+                        </form>
+                        <form method="post" action="{{ url_for('users.revoke_invite', invite_id=invite.id) }}" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">{{ _('Revoke') }}</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-secondary-custom small mb-0">{{ _('No pending invites.') }}</p>
+    {% endif %}
+</div>
 {% endblock %}

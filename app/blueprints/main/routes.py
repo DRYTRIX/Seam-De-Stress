@@ -14,7 +14,7 @@ from flask_login import current_user, login_required
 from sqlalchemy.orm import selectinload
 
 from app.constants import ACTIVE_ORDER_STATUSES, next_order_status
-from app.extensions import db
+from app.extensions import db, limiter
 from app.models.client import Client
 from app.models.order import Garment, Order, OrderStatusLog
 from app.models.settings import Settings
@@ -213,6 +213,8 @@ def scan():
 
 
 @bp.route("/files/<int:file_id>")
+# A photo-heavy page fetches dozens of thumbnails; login-gated anyway.
+@limiter.exempt
 def stored_file(file_id):
     """Serve a StoredFile. Login required unless the file is the shop logo
     (needed by the unauthenticated client portal)."""
@@ -230,7 +232,14 @@ def stored_file(file_id):
 
         return render_template("saas/billing_wall.html", tenant=tenant), 402
 
-    response = Response(bytes(stored.data), mimetype=stored.content_type or "application/octet-stream")
+    if stored.sha256 and request.if_none_match.contains(stored.sha256):
+        # Answer revalidations from the DB row alone: no object-storage read.
+        not_modified = Response(status=304)
+        not_modified.set_etag(stored.sha256)
+        not_modified.headers["Cache-Control"] = "private, max-age=86400"
+        return not_modified
+
+    response = Response(stored.read_bytes(), mimetype=stored.content_type or "application/octet-stream")
     response.headers["Cache-Control"] = "private, max-age=86400"
     response.headers["X-Content-Type-Options"] = "nosniff"
     safe_name = (stored.original_name or "file").replace('"', "").replace("\r", "").replace("\n", "")
@@ -249,6 +258,8 @@ def uploaded_file(filename):
 
 
 @bp.route("/healthz")
+# Polled by the platform health check from a fixed set of IPs.
+@limiter.exempt
 def healthz():
     try:
         db.session.execute(db.text("SELECT 1"))
@@ -260,33 +271,37 @@ def healthz():
 
 
 @bp.route("/manifest.webmanifest")
+@limiter.exempt
 def web_manifest():
     name = current_app.config["APP_NAME"]
+    root = (request.script_root or "").rstrip("/")
+    scope = f"{root}/" if root else "/"
+    static_prefix = f"{root}/static" if root else "/static"
     payload = {
         "name": name,
         "short_name": "Seam(De)Stress",
         "description": "Order management for alterations and repairs",
-        "start_url": "/",
-        "scope": "/",
+        "start_url": scope,
+        "scope": scope,
         "display": "standalone",
         "orientation": "any",
         "background_color": "#f8fafc",
         "theme_color": "#4f46e5",
         "icons": [
             {
-                "src": "/static/images/pwa/icon-192.png",
+                "src": f"{static_prefix}/images/pwa/icon-192.png",
                 "sizes": "192x192",
                 "type": "image/png",
                 "purpose": "any",
             },
             {
-                "src": "/static/images/pwa/icon-512.png",
+                "src": f"{static_prefix}/images/pwa/icon-512.png",
                 "sizes": "512x512",
                 "type": "image/png",
                 "purpose": "any",
             },
             {
-                "src": "/static/images/pwa/icon-512.png",
+                "src": f"{static_prefix}/images/pwa/icon-512.png",
                 "sizes": "512x512",
                 "type": "image/png",
                 "purpose": "maskable",
@@ -300,10 +315,12 @@ def web_manifest():
 
 
 @bp.route("/sw.js")
+@limiter.exempt
 def service_worker():
     response = send_from_directory(
         current_app.static_folder, "sw.js", mimetype="application/javascript"
     )
-    response.headers["Service-Worker-Allowed"] = "/"
+    root = (request.script_root or "").rstrip("/")
+    response.headers["Service-Worker-Allowed"] = f"{root}/" if root else "/"
     response.headers["Cache-Control"] = "no-cache"
     return response

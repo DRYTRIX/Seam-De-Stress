@@ -9,7 +9,11 @@ from alembic import context
 
 config = context.config
 
-fileConfig(config.config_file_name)
+# The app already configured logging (JSON/Sentry) when Alembic runs inside
+# it — tenant provisioning during a signup request, or `flask db upgrade`.
+# fileConfig would replace the root handler and disable existing loggers.
+if not logging.getLogger().handlers:
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 logger = logging.getLogger("alembic.env")
 
 
@@ -84,8 +88,16 @@ def run_migrations_online():
             **conf_args,
         )
 
-        with context.begin_transaction():
-            context.run_migrations()
+        try:
+            with context.begin_transaction():
+                context.run_migrations()
+        finally:
+            if schema:
+                # Session-level SET would otherwise stick to this pooled
+                # connection and leak the tenant schema into later checkouts.
+                connection.rollback()
+                connection.execute(text("RESET search_path"))
+                connection.commit()
 
 
 if context.is_offline_mode():

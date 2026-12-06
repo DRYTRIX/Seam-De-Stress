@@ -12,6 +12,13 @@
                     <p class="text-muted">
                         {% if tenant.status == 'pending' %}
                         {{ _('“%(name)s” is waiting for payment to finish. Complete checkout, then sign in.', name=tenant.name) }}
+                        {% elif tenant.status == 'canceled' %}
+                        {{ _('The subscription for “%(name)s” has ended.', name=tenant.name) }}
+                        {% if tenant.data_delete_after %}
+                        {{ _('An admin can sign in to export the data or reactivate until %(date)s; after that it is permanently deleted.', date=tenant.data_delete_after.strftime('%d/%m/%Y')) }}
+                        {% endif %}
+                        {% elif tenant.status == 'suspended' %}
+                        {% if provider.email %}{{ _('“%(name)s” has been suspended. Please contact %(email)s.', name=tenant.name, email=provider.email) }}{% else %}{{ _('“%(name)s” has been suspended.', name=tenant.name) }}{% endif %}
                         {% elif current_user.is_authenticated and current_user.is_admin %}
                         {{ _('Billing for “%(name)s” needs attention. Update the payment method to restore access.', name=tenant.name) }}
                         {% elif current_user.is_authenticated %}

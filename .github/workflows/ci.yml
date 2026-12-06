@@ -160,6 +160,30 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
 
+      - name: Inject census URL from GitHub Secrets
+        env:
+          CENSUS_URL: ${{ secrets.CENSUS_URL }}
+        run: |
+          echo "Injecting CENSUS_URL into app/config/analytics_defaults.py"
+          if [ -z "$CENSUS_URL" ]; then
+            echo "CENSUS_URL secret not set (install census disabled in this build)"
+            echo "→ Add CENSUS_URL (e.g. https://analytics.timetracker.drytrix.com) in Settings → Secrets"
+          else
+            echo "CENSUS_URL secret found"
+          fi
+          sed -i "s|%%CENSUS_URL_PLACEHOLDER%%|${CENSUS_URL:-}|g" app/config/analytics_defaults.py
+          if grep -q "%%CENSUS_URL_PLACEHOLDER%%" app/config/analytics_defaults.py; then
+            echo "ERROR: Census URL placeholder was NOT replaced!"
+            exit 1
+          fi
+          echo "Census URL placeholder replaced"
+
+      - name: Resolve APP_VERSION
+        id: appver
+        run: |
+          ver="${GITHUB_REF_NAME#v}"
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+
       - name: Build and push
         uses: docker/build-push-action@v5
         with:
@@ -168,6 +192,8 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            APP_VERSION=${{ steps.appver.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

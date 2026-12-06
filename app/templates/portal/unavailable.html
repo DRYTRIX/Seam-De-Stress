@@ -1,0 +1,9 @@
+{% extends "portal/base_portal.html" %}
+{% block title %}{{ _('Temporarily unavailable') }} - {{ shop_name or app_name }}{% endblock %}
+{% block content %}
+<div class="card-sds empty-state text-center p-4">
+    <img src="{{ url_for('static', filename='images/empty-state.svg') }}" alt="" width="140" height="105">
+    <h1 class="h4 mt-3">{{ _('Order tracking is temporarily unavailable') }}</h1>
+    <p class="mb-0 text-muted">{{ _('Please try again later, or contact the shop directly about your order.') }}</p>
+</div>
+{% endblock %}

@@ -1,13 +1,13 @@
 {% extends "saas/base_public.html" %}
 {% block title %}{{ _('Pricing') }} — Seam(De)Stress{% endblock %}
-{% block meta_description %}{{ _('Solo, Team, and Studio plans for Seam(De)Stress. VAT included. 14-day trial with card required.') }}{% endblock %}
+{% block meta_description %}{{ _('Solo, Team, and Studio plans for Seam(De)Stress. 14-day trial with card required.') }}{% endblock %}
 
 {% block content %}
 <section class="mkt-section">
     <div class="container">
         <div class="text-center mb-5" style="max-width:36rem;margin-inline:auto;">
             <h1 class="display-6 fw-bold mb-3">{{ _('Simple pricing') }}</h1>
-            <p class="mkt-lead">{{ _('14-day trial with card required. Cancel anytime. All prices include Belgian VAT.') }}</p>
+            <p class="mkt-lead">{{ _('14-day trial with card required. Cancel anytime.') }} {% if prices_include_vat %}{{ _('All prices include VAT.') }}{% else %}{{ _('No VAT is added: the listed price is the full price.') }}{% endif %}</p>
         </div>
         {% include "saas/partials/plan_cards.html" %}
 
@@ -58,7 +58,7 @@
             <h2 class="h4 fw-bold text-center mb-3">{{ _('Billing FAQ') }}</h2>
             <details class="mkt-fade">
                 <summary>{{ _('Is VAT included?') }}</summary>
-                <div class="faq-body">{{ _('Yes. Listed prices include Belgian VAT.') }}</div>
+                <div class="faq-body">{% if prices_include_vat %}{{ _('Yes. Listed prices include VAT.') }}{% else %}{{ _('No VAT is charged on Seam(De)Stress subscriptions, so the listed price is the full price.') }}{% endif %}</div>
             </details>
             <details class="mkt-fade">
                 <summary>{{ _('What happens after the trial?') }}</summary>

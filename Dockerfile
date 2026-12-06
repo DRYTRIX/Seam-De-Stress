@@ -29,6 +29,9 @@ RUN pip install --user -r requirements.txt
 
 FROM base AS final
 
+ARG APP_VERSION=dev
+ENV APP_VERSION=${APP_VERSION}
+
 RUN groupadd -r seamdestress && useradd -r -m -g seamdestress -d /home/seamdestress seamdestress
 
 COPY --from=builder /root/.local /home/seamdestress/.local

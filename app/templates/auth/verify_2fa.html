@@ -20,12 +20,35 @@
         </div>
         <div class="auth-form-panel">
             <h2 class="h4 fw-bold mb-3">{{ _('Enter authentication code') }}</h2>
+            {% if totp_enabled and email_otp_enabled %}
+            <p class="text-secondary-custom small mb-3">{{ _('Enter a code from your authenticator app, or an emailed code.') }}</p>
+            {% elif email_otp_enabled and not totp_enabled %}
+            <p class="text-secondary-custom small mb-3">{{ _('Enter the code we sent to your email.') }}</p>
+            {% else %}
+            <p class="text-secondary-custom small mb-3">{{ _('Enter a code from your authenticator app.') }}</p>
+            {% endif %}
             {% include "partials/flashes.html" %}
             <form method="post">
                 {{ form.hidden_tag() }}
-                {{ form.token(class_="form-control mb-3", autofocus=true, autocomplete="one-time-code") }}
+                {{ form.token(class_="form-control mb-3", autofocus=true, autocomplete="one-time-code", placeholder=_('Authentication code')) }}
+                <div class="form-check mb-3">
+                    {{ form.trust_device(class_="form-check-input") }}
+                    {{ form.trust_device.label(class_="form-check-label") }}
+                </div>
                 <button type="submit" class="btn btn-primary w-100">{{ _('Verify') }}</button>
             </form>
+            {% if can_email %}
+            <form method="post" action="{{ url_for('auth.send_2fa_email') }}" class="mt-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-link btn-sm p-0">
+                    {% if email_sent %}
+                    {{ _('Resend code by email') }}
+                    {% else %}
+                    {{ _('Send code by email instead') }}
+                    {% endif %}
+                </button>
+            </form>
+            {% endif %}
         </div>
     </div>
 </div>

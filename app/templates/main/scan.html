@@ -65,10 +65,11 @@
       target = url.pathname + url.search;
     } catch (e) {}
     stopCamera();
+    const scriptRoot = document.querySelector('meta[name="sds-script-root"]')?.content || '';
     if (target.includes('/orders/')) {
-      window.location.href = target;
+      window.location.href = target.startsWith('/s/') || !scriptRoot ? target : (scriptRoot + target);
     } else {
-      window.location.href = '/search?q=' + encodeURIComponent(data);
+      window.location.href = scriptRoot + '/search?q=' + encodeURIComponent(data);
     }
   }
 

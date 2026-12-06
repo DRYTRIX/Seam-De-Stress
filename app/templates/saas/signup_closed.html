@@ -1,0 +1,18 @@
+{% extends "saas/base_public.html" %}
+{% block title %}{{ _('Sign-ups open soon') }} — Seam(De)Stress{% endblock %}
+{% block robots %}noindex{% endblock %}
+{% block content %}
+<section class="mkt-section">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-6">
+                <div class="mkt-card text-center">
+                    <div class="mkt-icon-sq mx-auto"><i class="bi bi-hourglass-split"></i></div>
+                    <h1 class="h4 fw-bold">{{ _('Sign-ups open soon') }}</h1>
+                    <p class="text-muted mb-0">{{ _('We are putting the finishing touches on Seam(De)Stress. Please check back shortly.') }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

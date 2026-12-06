@@ -5,12 +5,22 @@ services:
   - type: web
     name: seamdestress-web
     runtime: docker
+    # EU data residency: region cannot be changed after a service is created.
+    region: frankfurt
+    plan: starter
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /healthz
+    # Migrate once per release, before traffic switches. Boot-time migrations
+    # would scale with tenant count and a single failing tenant would keep
+    # the new web instance from ever becoming healthy. Requires a paid
+    # instance type (pre-deploy is not available on Render's free tier).
+    preDeployCommand: /app/scripts/migrate-saas.sh
     envVars:
       - key: DEPLOYMENT_MODE
         value: saas
+      - key: SKIP_MIGRATIONS
+        value: "1"
       - key: FLASK_ENV
         value: production
       - key: EMAIL_BACKEND
@@ -56,10 +66,37 @@ services:
         sync: false
       - key: STRIPE_PRICE_STUDIO_YEARLY
         sync: false
+      - key: BILLING_VAT_MODE
+        value: exempt
+      # Signup stays closed until NAME, ADDRESS and EMAIL are set.
+      - key: PROVIDER_NAME
+        sync: false
+      - key: PROVIDER_ADDRESS
+        sync: false
+      - key: PROVIDER_EMAIL
+        sync: false
+      - key: PROVIDER_ENTERPRISE_NUMBER
+        sync: false
+      - key: PROVIDER_VAT_NUMBER
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: OBJECT_STORAGE_BUCKET
+        sync: false
+      - key: OBJECT_STORAGE_ENDPOINT_URL
+        sync: false
+      - key: OBJECT_STORAGE_ACCESS_KEY_ID
+        sync: false
+      - key: OBJECT_STORAGE_SECRET_ACCESS_KEY
+        sync: false
 
   - type: worker
     name: seamdestress-worker
     runtime: docker
+    region: frankfurt
+    plan: starter
     dockerfilePath: ./Dockerfile
     dockerContext: .
     dockerCommand: ./scripts/worker.sh
@@ -92,15 +129,27 @@ services:
         sync: false
       - key: SAAS_BASE_URL
         sync: false
+      - key: OBJECT_STORAGE_BUCKET
+        sync: false
+      - key: OBJECT_STORAGE_ENDPOINT_URL
+        sync: false
+      - key: OBJECT_STORAGE_ACCESS_KEY_ID
+        sync: false
+      - key: OBJECT_STORAGE_SECRET_ACCESS_KEY
+        sync: false
 
   - type: keyvalue
     name: seamdestress-redis
+    region: frankfurt
     plan: starter
     maxmemoryPolicy: allkeys-lru
     ipAllowList: []
 
 databases:
   - name: seamdestress-db
+    region: frankfurt
     plan: basic-256mb
+    # Internal connections only (web/worker/pre-deploy); no public access.
+    ipAllowList: []
     databaseName: seamdestress
     user: seamdestress

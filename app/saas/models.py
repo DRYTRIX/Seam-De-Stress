@@ -19,6 +19,7 @@ TENANT_STATUSES = (
     "locked",
     "canceled",
     "suspended",  # operator-forced
+    "closed",  # schema + files purged; row kept so the slug stays reserved
 )
 
 
@@ -56,6 +57,12 @@ class Tenant(TimestampMixin, db.Model):
     trial_reminder_sent_at = db.Column(db.DateTime(timezone=True), nullable=True)
     payment_failed_email_sent_at = db.Column(db.DateTime(timezone=True), nullable=True)
     locked_email_sent_at = db.Column(db.DateTime(timezone=True), nullable=True)
+
+    # Set when the subscription ends (canceled); cleared on reactivation.
+    # The daily job purges the store's schema and files once it passes.
+    data_delete_after = db.Column(db.DateTime(timezone=True), nullable=True, index=True)
+    data_deletion_reminder_sent_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    closed_at = db.Column(db.DateTime(timezone=True), nullable=True)
 
     def set_owner_password(self, raw):
         self.owner_password_hash = _hasher.hash(raw)

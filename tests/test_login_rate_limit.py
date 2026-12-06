@@ -15,13 +15,20 @@ class RateLimitedTestingConfig(TestingConfig):
 def rate_limited_client():
     application = create_app(RateLimitedTestingConfig)
     with application.app_context():
-        _db.create_all()
+        # Skip platform.* tables (registered when any SaaS test imported
+        # app.saas.models) — SQLite has no schemas.
+        tables = [
+            table
+            for table in _db.metadata.sorted_tables
+            if table.schema in (None, "public")
+        ]
+        _db.metadata.create_all(bind=_db.engine, tables=tables)
         user = User(username="admin", full_name="Shop Owner", role="admin")
         user.set_password("supersecret123")
         _db.session.add(user)
         _db.session.commit()
         yield application.test_client()
-        _db.drop_all()
+        _db.metadata.drop_all(bind=_db.engine, tables=tables)
 
 
 def test_login_is_rate_limited_after_repeated_attempts(rate_limited_client):

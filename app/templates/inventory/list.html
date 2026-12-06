@@ -32,6 +32,7 @@
                 <th>{{ _('Name') }}</th>
                 <th>{{ _('Category') }}</th>
                 <th>{{ _('Unit price') }}</th>
+                <th>{{ _('Average cost') }}</th>
                 <th>{{ _('VAT') }}</th>
                 <th>{{ _('On hand') }}</th>
                 <th>{{ _('Status') }}</th>
@@ -47,6 +48,7 @@
                 </td>
                 <td><span class="badge-soft badge-soft-info">{{ inventory_category_label(item.category) }}</span></td>
                 <td>{{ currency_symbol }}{{ "%.2f"|format(item.default_price) }}</td>
+                <td>{% if item.average_cost is not none %}{{ currency_symbol }}{{ "%.2f"|format(item.average_cost) }}{% else %}—{% endif %}</td>
                 <td>{{ "%.0f"|format(item.default_vat_rate) }}%</td>
                 <td>
                     {{ item.quantity_on_hand }} {{ inventory_unit_label(item.unit) }}

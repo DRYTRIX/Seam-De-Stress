@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Accept invite') }} - {{ app_name }}{% endblock %}
+
+{% block body %}
+<div class="auth-shell">
+    <div class="auth-card">
+        <div class="auth-brand-panel">
+            <div class="brand-mark">
+                {% if shop_logo_url %}
+                <img src="{{ shop_logo_url }}" alt="" width="32" height="32" style="object-fit:contain;">
+                {% else %}
+                <img src="{{ url_for('static', filename='marketing/logo/seamdestress-logo.svg') }}" alt="" width="32" height="32">
+                {% endif %}
+            </div>
+            <div>
+                <h1 class="h3 fw-bold mb-1">{{ shop_name or 'Seam(De)Stress' }}</h1>
+                <p class="mb-0" style="opacity:.9;">{{ _('Order management & destressing for your alterations shop.') }}</p>
+            </div>
+        </div>
+
+        <div class="auth-form-panel">
+            <h2 class="h4 fw-bold mb-1">{{ _('Create your account') }}</h2>
+            <p class="text-secondary-custom small mb-3">{{ _('You were invited as %(email)s.', email=invite.email) }}</p>
+
+            {% include "partials/flashes.html" %}
+
+            <form method="post" novalidate>
+                {{ form.hidden_tag() }}
+                {% for field, ac in ((form.full_name, 'name'), (form.username, 'username'), (form.password, 'new-password'), (form.confirm_password, 'new-password')) %}
+                <div class="mb-3">
+                    {{ field.label(class_="form-label") }}
+                    {{ field(class_="form-control" + (" is-invalid" if field.errors else ""), autocomplete=ac, autofocus=loop.first) }}
+                    {% for error in field.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+                </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary w-100 py-2">{{ _('Create account') }}</button>
+            </form>
+
+            {% if google_login_available %}
+            <div class="text-center text-secondary-custom small my-3">{{ _('or') }}</div>
+            <a href="{{ url_for('google_auth.start') }}" class="btn btn-outline-secondary w-100 py-2">
+                <i class="bi bi-google me-1"></i> {{ _('Sign in with Google') }}
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

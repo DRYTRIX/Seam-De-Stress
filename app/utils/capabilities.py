@@ -18,3 +18,13 @@ def whatsapp_configured() -> bool:
 def postgres_backup_allowed() -> bool:
     """Full pg_dump is only safe on a single-tenant (self-hosted) database."""
     return current_app.config.get("DEPLOYMENT_MODE") != "saas"
+
+
+def google_login_configured() -> bool:
+    """Platform Google OAuth credentials are present (SaaS feature)."""
+    cfg = current_app.config
+    return bool(
+        cfg.get("DEPLOYMENT_MODE") == "saas"
+        and cfg.get("GOOGLE_CLIENT_ID")
+        and cfg.get("GOOGLE_CLIENT_SECRET")
+    )

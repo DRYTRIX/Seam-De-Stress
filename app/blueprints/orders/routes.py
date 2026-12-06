@@ -237,9 +237,11 @@ def create():
                 is_deposit=True,
                 note=_("Deposit at intake"),
             )
+        order_id = order.id
+        order_code = order.code
         db.session.commit()
-        flash(_("Order %(code)s created — add garments below.", code=order.code), "success")
-        return redirect(url_for("orders.view", order_id=order.id))
+        flash(_("Order %(code)s created — add garments below.", code=order_code), "success")
+        return redirect(url_for("orders.view", order_id=order_id))
 
     if not form.promised_date.data:
         stub = Order(client_id=form.client_id.data or 0)
@@ -706,13 +708,22 @@ def create_line(order_id, garment_id):
                     "danger",
                 )
                 return redirect(url_for("orders.view", order_id=order.id))
+        # Capture before commit — expire_on_commit + SaaS SET LOCAL would
+        # otherwise make order.id / refresh(garment) hit the wrong schema.
+        order_id = order.id
+        garment_id = garment.id
         db.session.commit()
         flash(_("Alteration added."), "success")
         if request.headers.get("HX-Request"):
+            # Rebind tenant search_path after COMMIT (SET LOCAL is txn-scoped).
+            from app.saas.middleware import ensure_tenant_search_path
+
+            ensure_tenant_search_path()
+            order = db.session.get(Order, order_id)
+            garment = db.session.get(Garment, garment_id)
             line_form = OrderLineForm()
             catalog_items = _populate_catalog_choices(line_form)
             inventory_items = _populate_inventory_choices(line_form)
-            db.session.refresh(garment)
             card = render_template(
                 "orders/_garment_card.html",
                 order=order,
@@ -727,6 +738,7 @@ def create_line(order_id, garment_id):
                 + f'<div id="order-totals" hx-swap-oob="true">{totals}</div>',
                 200,
             )
+        return redirect(url_for("orders.view", order_id=order_id))
     else:
         for field_name, errors in form.errors.items():
             label = getattr(form, field_name).label.text

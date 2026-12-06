@@ -155,16 +155,48 @@ def register_cli(app):
             "{notifications} notification(s), {appointments} appointment(s).".format(**result)
         )
 
+    @app.cli.command("storage-offload")
+    @click.option("--batch-size", default=50, show_default=True)
+    def storage_offload(batch_size):
+        """Move inline stored_files bytes into object storage (R2)."""
+        from app.models.stored_file import StoredFile
+        from app.services import object_storage
+
+        if not object_storage.is_enabled():
+            raise click.ClickException("OBJECT_STORAGE_BUCKET is not configured.")
+        moved = 0
+        while True:
+            rows = (
+                StoredFile.query.filter(
+                    StoredFile.storage_key.is_(None), StoredFile.data.isnot(None)
+                )
+                .order_by(StoredFile.id)
+                .limit(batch_size)
+                .all()
+            )
+            if not rows:
+                break
+            for row in rows:
+                key = object_storage.new_key()
+                object_storage.put(key, bytes(row.data), row.content_type)
+                row.storage_key = key
+                row.data = None
+            # Commit per batch so a crash mid-run keeps finished rows offloaded.
+            db.session.commit()
+            moved += len(rows)
+        click.echo(f"Offloaded {moved} file(s).")
+
     @app.cli.command("export-data")
     @click.option("--output", "-o", default="seamdestress-export.zip", help="Output zip path.")
     def export_data(output):
         """Export all shop data (JSON + stored files) to a zip archive."""
-        from app.services.export import build_export_zip
+        import os
 
-        payload, _name = build_export_zip()
+        from app.services.export import write_export_zip
+
         with open(output, "wb") as handle:
-            handle.write(payload)
-        click.echo(f"Wrote {output} ({len(payload)} bytes).")
+            write_export_zip(handle)
+        click.echo(f"Wrote {output} ({os.path.getsize(output)} bytes).")
 
     @app.cli.command("mark-daily-jobs")
     def mark_daily_jobs():
@@ -195,6 +227,20 @@ def register_cli(app):
         if settings.last_daily_jobs_date == today:
             sys.exit(0)
         sys.exit(1)
+
+    @app.cli.command("send-census")
+    def send_census_cmd():
+        """Send anonymous install census heartbeat (self-hosted, opt-in only)."""
+        from app.services.census import run_scheduled_census
+
+        result = run_scheduled_census()
+        if result.get("skipped"):
+            click.echo("Census skipped (disabled, SaaS, or no census URL).")
+            return
+        click.echo(
+            "Census: first_seen=%(first_seen)s upgraded=%(upgraded)s heartbeat=%(heartbeat)s"
+            % result
+        )
 
 
 def _ensure_admin_user():

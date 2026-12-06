@@ -10,6 +10,7 @@
     'provisioning': _('Provisioning'),
     'canceled': _('Canceled'),
     'cancelled': _('Canceled'),
+    'locked': _('Locked'),
 } %}
 <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
     <div>
@@ -63,6 +64,21 @@
     </div>
 </div>
 
+{% if tenant.status == 'canceled' %}
+<div class="card-sds p-4 mt-4 border border-warning">
+    <h2 class="h5 fw-bold mb-2">{{ _('Your subscription has ended') }}</h2>
+    {% if tenant.data_delete_after %}
+    <p class="mb-3">{{ _('The store is locked. Its data and photos will be permanently deleted on %(date)s unless you reactivate before then.', date=tenant.data_delete_after.strftime('%d/%m/%Y')) }}</p>
+    {% endif %}
+    <div class="d-flex flex-wrap gap-2">
+        <form method="post" action="{{ url_for('billing.reactivate') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-primary">{{ _('Reactivate subscription') }}</button>
+        </form>
+        <a class="btn btn-outline-secondary" href="{{ url_for('settings.export_zip') }}"><i class="bi bi-download me-1"></i>{{ _('Export all data') }}</a>
+    </div>
+</div>
+{% else %}
 <div class="card-sds p-4 mt-4">
     <h2 class="h5 fw-bold mb-3">{{ _('Change plan') }}</h2>
     <form method="post" action="{{ url_for('billing.change_plan_route') }}" class="row g-2 align-items-end">
@@ -90,4 +106,21 @@
     </form>
     <p class="small text-secondary-custom mt-2 mb-0">{{ _('Downgrades are blocked while you have more active users or storage than the target plan allows.') }}</p>
 </div>
+{% if tenant.status != 'suspended' %}
+<div class="card-sds p-4 mt-4">
+    <h2 class="h5 fw-bold mb-2 text-danger">{{ _('Close store') }}</h2>
+    <p class="small mb-3">{{ _('Cancels your subscription immediately and locks the store. Your data is kept for %(days)s days so you can export it or change your mind; after that it is permanently deleted.', days=data_retention_after_end_days) }}</p>
+    <form method="post" action="{{ url_for('billing.close_store') }}" class="row g-2 align-items-end">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="col-md-6">
+            <label class="form-label small" for="confirm_slug">{{ _('Type your store URL (%(slug)s) to confirm', slug=tenant.slug) }}</label>
+            <input type="text" class="form-control" id="confirm_slug" name="confirm_slug" autocomplete="off" required>
+        </div>
+        <div class="col-md-6">
+            <button type="submit" class="btn btn-outline-danger">{{ _('Close store') }}</button>
+        </div>
+    </form>
+</div>
+{% endif %}
+{% endif %}
 {% endblock %}

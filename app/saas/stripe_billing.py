@@ -49,6 +49,21 @@ def price_id_for(plan, interval):
     return current_app.config.get(key) or ""
 
 
+def _checkout_tax_kwargs(existing_customer=False):
+    """Address + business VAT-number collection always (B2B customers want
+    their details on the invoice); Stripe Tax only when we charge VAT."""
+    kwargs = {
+        "billing_address_collection": "required",
+        "tax_id_collection": {"enabled": True},
+    }
+    if existing_customer:
+        # Required by Stripe when collecting tax ids for an existing customer.
+        kwargs["customer_update"] = {"name": "auto", "address": "auto"}
+    if current_app.config.get("BILLING_VAT_MODE") == "standard":
+        kwargs["automatic_tax"] = {"enabled": True}
+    return kwargs
+
+
 def create_checkout_session(tenant):
     s = _stripe()
     price = price_id_for(tenant.plan, tenant.billing_interval)
@@ -65,10 +80,46 @@ def create_checkout_session(tenant):
         cancel_url=f"{base}/signup?canceled=1",
         metadata={"tenant_id": str(tenant.id), "tenant_slug": tenant.slug},
         allow_promotion_codes=True,
+        **_checkout_tax_kwargs(),
     )
     tenant.stripe_checkout_session_id = session.id
     db.session.commit()
     return session
+
+
+def create_reactivation_checkout(tenant):
+    """New subscription (no trial) for a store whose subscription ended."""
+    s = _stripe()
+    price = price_id_for(tenant.plan, tenant.billing_interval)
+    if not price:
+        raise RuntimeError(f"Missing Stripe price id for {tenant.plan}/{tenant.billing_interval}")
+    base = current_app.config.get("SAAS_BASE_URL") or ""
+    kwargs = {
+        "mode": "subscription",
+        "line_items": [{"price": price, "quantity": 1}],
+        "success_url": f"{base}/s/{tenant.slug}/billing/?session_id={{CHECKOUT_SESSION_ID}}",
+        "cancel_url": f"{base}/s/{tenant.slug}/billing/",
+        "metadata": {"tenant_id": str(tenant.id), "tenant_slug": tenant.slug, "reactivation": "1"},
+    }
+    if tenant.stripe_customer_id:
+        kwargs["customer"] = tenant.stripe_customer_id
+        kwargs.update(_checkout_tax_kwargs(existing_customer=True))
+    else:
+        kwargs["customer_email"] = tenant.owner_email
+        kwargs.update(_checkout_tax_kwargs())
+    return s.checkout.Session.create(**kwargs)
+
+
+def cancel_subscription_now(tenant):
+    """Cancel immediately (owner closes the store), not at period end."""
+    if not tenant.stripe_subscription_id:
+        return
+    s = _stripe()
+    try:
+        s.Subscription.cancel(tenant.stripe_subscription_id)
+    except s.InvalidRequestError as exc:
+        # Already canceled/deleted on Stripe's side: closing proceeds anyway.
+        current_app.logger.info("Subscription %s not cancelable: %s", tenant.stripe_subscription_id, exc)
 
 
 def create_portal_session(tenant):
@@ -163,7 +214,7 @@ def _apply_trial_end(tenant, sub):
         tenant.trial_ends_at = datetime.fromtimestamp(int(trial_end), tz=timezone.utc)
 
 
-def _on_checkout_completed(session):
+def _on_checkout_completed(session, wait=True):
     tenant_id = (session.get("metadata") or {}).get("tenant_id")
     tenant = db.session.get(Tenant, int(tenant_id)) if tenant_id else None
     if tenant is None:
@@ -177,17 +228,54 @@ def _on_checkout_completed(session):
     tenant.schema_name = tenant.schema_name or schema_name_for_slug(tenant.slug)
 
     sub_id = session.get("subscription")
+    sub_status = None
     if sub_id:
         try:
             sub = _stripe().Subscription.retrieve(sub_id)
             _apply_trial_end(tenant, sub)
+            sub_status = sub.get("status")
         except Exception as exc:
             current_app.logger.warning("Could not load subscription %s: %s", sub_id, exc)
 
+    if tenant.status not in ("pending", "provisioning"):
+        # Store already exists: this checkout is a reactivation (or a replay
+        # of the original signup after provisioning finished).
+        _reactivate(tenant, sub_status)
+        db.session.commit()
+        return
+
     db.session.commit()
 
-    provision_tenant(tenant)
-    send_welcome_email(tenant)
+    if provision_tenant(tenant, wait=wait):
+        send_welcome_email(tenant)
+
+
+def _reactivate(tenant, sub_status):
+    from app.saas.lifecycle import cancel_data_deletion
+
+    if tenant.status in ("suspended", "closed"):
+        return
+    tenant.status = _map_status(sub_status) if sub_status else "active"
+    tenant.grace_until = None
+    tenant.payment_failed_email_sent_at = None
+    tenant.locked_email_sent_at = None
+    cancel_data_deletion(tenant)
+
+
+def reconcile_reactivation(tenant, session_id):
+    """Apply a completed reactivation Checkout from the billing return page
+    (the webhook may lag behind the redirect)."""
+    if not session_id or tenant.status != "canceled":
+        return
+    try:
+        session = _stripe().checkout.Session.retrieve(session_id)
+    except Exception as exc:
+        current_app.logger.warning("Could not retrieve Checkout Session %s: %s", session_id, exc)
+        return
+    meta = session.get("metadata") or {}
+    if meta.get("tenant_id") != str(tenant.id) or session.get("status") != "complete":
+        return
+    _on_checkout_completed(session, wait=False)
 
 
 def reconcile_checkout_session(session_id):
@@ -200,9 +288,7 @@ def reconcile_checkout_session(session_id):
     tenant = Tenant.query.filter_by(stripe_checkout_session_id=session_id).first()
     if tenant is None:
         return None
-    if tenant.status in ("trialing", "active"):
-        return tenant
-    if tenant.status == "provisioning":
+    if tenant.status not in ("pending", "provisioning"):
         return tenant
 
     s = _stripe()
@@ -217,7 +303,10 @@ def reconcile_checkout_session(session_id):
     if status != "complete":
         return tenant
 
-    _on_checkout_completed(session)
+    # Non-blocking: if the webhook is provisioning right now, just report
+    # progress. A "provisioning" row whose lock is free means a previous
+    # attempt crashed, so this retries it.
+    _on_checkout_completed(session, wait=False)
     return db.session.get(Tenant, tenant.id)
 
 
@@ -234,16 +323,24 @@ def _map_status(stripe_status):
     }.get(stripe_status, "locked")
 
 
+def _is_stale_subscription(tenant, sub):
+    # After a reactivation the store has a new subscription; late events for
+    # the old one (matched via the shared customer id) must not touch it.
+    return bool(tenant.stripe_subscription_id) and sub.get("id") != tenant.stripe_subscription_id
+
+
 def _on_subscription_updated(sub):
     tenant = _tenant_from_subscription(sub)
-    if tenant is None:
+    if tenant is None or _is_stale_subscription(tenant, sub):
         return
     tenant.stripe_subscription_id = sub.get("id")
     tenant.stripe_customer_id = tenant.stripe_customer_id or sub.get("customer")
     _apply_trial_end(tenant, sub)
     new_status = _map_status(sub.get("status"))
-    if tenant.status == "suspended":
-        # Operator suspension wins until manually cleared.
+    if tenant.status in ("suspended", "pending", "provisioning"):
+        # Operator suspension wins until manually cleared. Pending/provisioning
+        # flip to trialing only once provision_tenant has built the schema —
+        # setting it earlier would make provisioning skip the store forever.
         pass
     else:
         tenant.status = new_status
@@ -276,12 +373,20 @@ def _on_subscription_updated(sub):
 
 
 def _on_subscription_deleted(sub):
+    from app.saas.lifecycle import schedule_data_deletion
+
     tenant = _tenant_from_subscription(sub)
-    if tenant is None:
+    if tenant is None or _is_stale_subscription(tenant, sub):
         return
-    if tenant.status != "suspended":
-        tenant.status = "canceled"
+    if tenant.status in ("suspended", "closed"):
+        return
+    tenant.status = "canceled"
+    newly_scheduled = schedule_data_deletion(tenant)
     db.session.commit()
+    if newly_scheduled:
+        from app.saas.emails import send_subscription_ended_email
+
+        send_subscription_ended_email(tenant)
 
 
 def _on_invoice_paid(invoice):

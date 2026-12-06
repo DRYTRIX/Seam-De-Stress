@@ -25,7 +25,10 @@
                 <ul class="list-unstyled small">
                     <li><a href="{{ url_for('marketing.terms') }}">{{ _('Terms') }}</a></li>
                     <li><a href="{{ url_for('marketing.privacy') }}">{{ _('Privacy') }}</a></li>
-                    <li><a href="mailto:info@drytrix.com">{{ _('Contact') }}</a></li>
+                    <li><a href="{{ url_for('marketing.dpa') }}">{{ _('Data processing agreement') }}</a></li>
+                    {% if provider.email %}
+                    <li><a href="mailto:{{ provider.email }}">{{ _('Contact') }}</a></li>
+                    {% endif %}
                 </ul>
             </div>
             <div class="col-md-4">
@@ -45,8 +48,10 @@
             </div>
         </div>
         <div class="mkt-footer-bottom d-flex flex-wrap justify-content-between gap-2">
-            <span>&copy; 2026 DryTrix · Seam(De)Stress</span>
-            <span>{{ _('VAT-inclusive pricing · Belgian hosted SaaS') }}</span>
+            <span>
+                &copy; {{ current_year }} {{ provider.trade_name or 'Seam(De)Stress' }}{% if provider.name %} · {{ provider.name }}{% endif %}{% if provider.address %} · {{ provider.address }}{% endif %}{% if provider.enterprise_number %} · {{ _('KBO/BCE') }} {{ provider.enterprise_number }}{% endif %}
+            </span>
+            <span>{{ _('Hosted in the EU (Frankfurt)') }}</span>
         </div>
     </div>
 </footer>

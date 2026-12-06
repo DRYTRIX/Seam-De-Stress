@@ -23,7 +23,8 @@ from app.saas.plans import (
     PLAN_USER_LIMITS,
     PLANS,
 )
-from app.saas.provisioning import schema_name_for_slug, validate_slug
+from app.saas.provider import support_hint
+from app.saas.provisioning import SLUG_MAX_LENGTH, schema_name_for_slug, validate_slug
 from app.saas.stripe_billing import create_checkout_session
 
 bp = Blueprint("marketing", __name__)
@@ -70,7 +71,7 @@ class SignupForm(FlaskForm):
         _l("Store URL"),
         validators=[
             DataRequired(),
-            Length(min=2, max=64),
+            Length(min=2, max=SLUG_MAX_LENGTH),
             Regexp(
                 r"^[a-z0-9]+(?:-[a-z0-9]+)*$",
                 message=_l("Use lowercase letters, numbers, and hyphens."),
@@ -234,7 +235,7 @@ def sign_in():
 
         slug = form.slug.data.strip().lower()
         tenant = Tenant.query.filter_by(slug=slug).first()
-        if tenant is None or tenant.status in ("pending", "provisioning"):
+        if tenant is None or tenant.status in ("pending", "provisioning", "closed"):
             # Same copy whether missing or not-ready — avoid store enumeration.
             form.slug.errors.append(
                 _("We couldn’t find an active store with that URL. Check the spelling or start a trial.")
@@ -254,9 +255,22 @@ def privacy():
     return render_template("saas/legal.html", page="privacy")
 
 
+@bp.route("/dpa")
+def dpa():
+    return render_template("saas/legal.html", page="dpa")
+
+
 @bp.route("/signup", methods=["GET", "POST"])
 @limiter.limit(lambda: current_app.config["LOGIN_RATE_LIMIT"], methods=["POST"])
 def signup():
+    from app.saas.provider import missing_identity_fields
+
+    missing = missing_identity_fields()
+    if missing:
+        # No contracts without a legally identified provider (Terms/DPA).
+        current_app.logger.warning("Signup closed; missing config: %s", ", ".join(missing))
+        return render_template("saas/signup_closed.html"), (200 if request.method == "GET" else 403)
+
     form = SignupForm()
     if request.method == "GET":
         plan = request.args.get("plan", "").strip().lower()
@@ -304,7 +318,7 @@ def signup():
             checkout = create_checkout_session(tenant)
         except Exception:
             current_app.logger.exception("Stripe Checkout failed")
-            flash(_("Could not start checkout. Please try again or contact support."), "danger")
+            flash(_("Could not start checkout.") + " " + support_hint(), "danger")
             return render_template("saas/signup.html", form=form, **_plan_context())
 
         token = issue_signup_status_token(checkout.id)
@@ -384,6 +398,8 @@ def signup_status():
 
 @bp.route("/stripe/webhook", methods=["POST"])
 @csrf.exempt
+# Stripe sends every store's events from a shared IP pool; signature-verified.
+@limiter.exempt
 def stripe_webhook():
     from app.saas.stripe_billing import handle_webhook
 

@@ -1,4 +1,5 @@
-"""SaaS plan catalogue. Prices are VAT-inclusive EUR."""
+"""SaaS plan catalogue. Prices are the final EUR amount the customer pays
+(VAT handling depends on BILLING_VAT_MODE)."""
 
 PLANS = ("solo", "team", "studio")
 INTERVALS = ("month", "year")

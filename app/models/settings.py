@@ -124,6 +124,13 @@ class Settings(TimestampMixin, db.Model):
     # SaaS Google sign-in per shop (only meaningful when GOOGLE_CLIENT_* are set).
     google_login_enabled = db.Column(db.Boolean, nullable=False, default=False)
 
+    # Anonymous install census (self-hosted only). Off by default; admin opt-in
+    # via Settings. install_id is generated once on first successful/opt-in send.
+    telemetry_enabled = db.Column(db.Boolean, nullable=False, default=False)
+    census_install_id = db.Column(db.String(64), nullable=True)
+    census_first_seen_sent_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    census_last_reported_version = db.Column(db.String(64), nullable=True)
+
     notify_pickup_reminder_email_subject_nl = db.Column(db.String(255), nullable=True)
     notify_pickup_reminder_email_subject_fr = db.Column(db.String(255), nullable=True)
     notify_pickup_reminder_email_subject_en = db.Column(db.String(255), nullable=True)

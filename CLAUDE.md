@@ -746,3 +746,133 @@ decisions and conventions.
       role/payment/approval labels in context processor.
     - **Operator**: metrics (MRR/signups/status), search/filter,
       retry provision / resend welcome; `last_activity_at` throttled.
+13. ✅ Email OTP 2FA + SaaS Google sign-in. Notable decisions:
+    - **Email codes** are a standalone opt-in from My account and a
+      fallback on the TOTP verify page ("Send code by email instead").
+      6-digit codes, 10-minute expiry, 5 attempts, 60s resend cooldown,
+      stored hashed (`app/services/two_factor.py`). Operator login is
+      unchanged.
+    - **Trusted device** cookie (30 days, path-scoped to
+      `request.script_root`) skips 2FA; `User.trusted_device_version`
+      bumps on 2FA disable / password change to revoke all devices.
+    - **Google sign-in** is SaaS-only (`Authlib==1.6.5`), gated by
+      `GOOGLE_CLIENT_ID`/`SECRET` plus per-shop
+      `Settings.google_login_enabled` (default off). One central
+      callback at `/auth/google/callback`; store slug travels in signed
+      OAuth `state`, then a 60s handoff token returns to
+      `/s/<slug>/auth/google/complete` (tenant session can't be read
+      from the central callback). Existing users link by verified
+      email; new staff require a `UserInvite`. Auto-created users get
+      `staff` + a random unusable password. Google login skips 2FA.
+    - Migration `l2a3b4c5d6e7`. See `docs/SAAS.md` Google section.
+14. 🚧 Go-to-market hardening, Phase 1 (safety). Full gap analysis/roadmap
+    lives in the approved plan (legal, VAT, storage, journey items still
+    open). Notable decisions:
+    - **Slug cap 40** (`app/saas/provisioning.py:SLUG_MAX_LENGTH`) and
+      `schema_name_for_slug` refuses >63-byte names — Postgres silently
+      truncates identifiers, so two long slugs could share a schema. The
+      routing regex in `middleware.py` stays at 63 so any pre-existing
+      longer slugs still resolve.
+    - `advisory_lock(classid, objid)` in `provisioning.py` is the one helper
+      for cross-process locks (`PROVISION_LOCK_CLASS` per tenant,
+      `MIGRATION_LOCK_CLASS` for platform/tenant upgrades).
+      `provision_tenant` returns True only when it actually provisioned;
+      callers send the welcome email on True.
+    - `migrations/env.py` (+ platform env) skip `fileConfig` when the app
+      already configured logging, and `RESET search_path` afterward so a
+      pooled connection never keeps a tenant schema.
+    - Tenant migrations run in Render's `preDeployCommand`
+      (`scripts/migrate-saas.sh`); tenant migrations must be
+      backward-compatible (see `docs/SAAS.md`).
+    - Rate-limit key (`app/extensions.py:rate_limit_key`) reads
+      `session["_user_id"]`, never `current_user` — Limiter's before_request
+      runs before tenant resolution. The limiter is a process-wide
+      singleton whose default limits are fixed by the first `create_app`;
+      tests assert exemptions via `limit_manager.exemption_scope`, not by
+      exhausting a budget.
+    - Template `url_for` is wrapped in SaaS mode so `marketing.*`/
+      `operator.*` links rendered inside `/s/<slug>/` point at the root
+      site; GET marketing routes under a store path redirect to root
+      (except `marketing.landing`, which doubles as the store dashboard).
+    - Locked stores: `settings.export_zip` stays reachable for admins;
+      portal visitors get a neutral `portal/unavailable.html` (503), never
+      the vendor billing wall.
+15. 🚧 Go-to-market Phase 2 (infra): Frankfurt + Cloudflare R2.
+    - `render.yaml`: every service + DB `region: frankfurt` (immutable after
+      creation), web/worker pinned to `starter` (pre-deploy needs paid),
+      DB `ipAllowList: []`.
+    - **File bytes in R2** (`app/services/object_storage.py`, boto3 pinned
+      1.42.97 with `request_checksum_calculation="when_required"` — boto3
+      ≥1.36 default checksums are not universally supported by
+      S3-compatible stores). Enabled by `OBJECT_STORAGE_BUCKET`; empty keeps
+      bytes in `stored_files.data` (self-hosted default, legacy rows).
+      `StoredFile.storage_key` = `<tenant schema or "selfhosted">/<uuid>`
+      so store closure can `delete_prefix`. Always read through
+      `StoredFile.read_bytes()`, never `.data`.
+    - Object deletes run in a Session `after_commit` hook (rows deleted in
+      a rolled-back transaction keep their object); uploads whose
+      transaction rolls back are deleted in `after_rollback`. Covers every
+      delete path without callers doing anything.
+    - `/files/<id>` answers `If-None-Match` from the DB sha256 (no R2 read).
+    - Export streams to a temp file (`export_zip_tempfile`/
+      `write_export_zip`) + `send_file`; never build multi-GB zips in RAM.
+    - `flask storage-offload` (SaaS: `flask tenants run storage-offload`,
+      includes locked stores) moves inline rows to R2 in committed batches.
+    - Migration `m3b4c5d6e7f8`. Verified: SQLite + Postgres round trip,
+      Postgres SaaS suite, and real boto3 against a throwaway S3Mock
+      container (MinIO images now need registry auth).
+16. 🚧 Go-to-market Phase 3 (money & legal). Notable decisions:
+    - **Store end-of-life** (`app/saas/lifecycle.py`): one rule — data is
+      purged `DATA_RETENTION_AFTER_END_DAYS` (60) after a subscription ends,
+      voluntary or not; reminder 7 days before. The Terms/Privacy/DPA read
+      the same constant via the context processor; change them together.
+      Purge = `DROP SCHEMA … CASCADE` + R2 `delete_prefix`, row kept as
+      `closed` (slug stays reserved). Stripe customer/invoices untouched
+      (accounting retention). Closed stores are handled in the middleware
+      *before* `g.tenant` is set, so nothing queries the dropped schema.
+    - Owner "Close store" (Billing, confirm by typing the slug) cancels the
+      Stripe subscription immediately; suspended stores can't close
+      themselves (would bypass suspension via reactivation).
+    - **Reactivation** = new Checkout (no trial) with
+      `metadata.reactivation`; `_on_checkout_completed` only provisions
+      for `pending`/`provisioning`, otherwise reactivates. Events for a
+      subscription other than `tenant.stripe_subscription_id` are ignored
+      (`_is_stale_subscription`) — the customer id is shared across old and
+      new subscriptions.
+    - `BILLING_VAT_MODE` (`exempt` default / `standard` = Stripe Tax).
+      Subscription price wording is conditional on `prices_include_vat`;
+      VAT wording about the *product's* invoicing features is unrelated.
+    - Legal identity comes from `PROVIDER_*` config
+      (`app/saas/provider.py`); signup returns `signup_closed.html` until
+      name/address/email are set. `/dpa` added.
+17. 🚧 Go-to-market Phase 4 (journey). Notable decisions:
+    - **Staff invites work without Google**: `UserInvite.token_hash`/
+      `expires_at` (7 days, only the SHA-256 of the token is stored);
+      `app/services/invites.py` emails `/auth/invite/<token>` where the
+      invitee picks username + password. If email fails the admin gets the
+      link in a flash to pass on by hand. Resend issues a fresh token
+      (old link dies). Open invites reserve a seat
+      (`assert_user_slot_available(count_pending_invites=True)`); accept
+      checks active users only. Migration `n4c5d6e7f8a9`.
+    - **Support contact = `PROVIDER_EMAIL`** (SaaS): sidebar “Help &
+      support” mailto, `support_hint()` second sentence on error flashes,
+      and a localized footer on every platform email. No separate
+      SUPPORT_EMAIL setting.
+    - **Translation catalogs had silently wrong entries**: an old fuzzy
+      merge had been un-fuzzied without fixing the text (“Terms” → “Meters”,
+      “Ready” → “lezen”, “Privacy policy” → “Voorraadbeleid”, ~150 more).
+      Fixed for every SaaS-surface string and every msgid whose
+      translation was shared with an unrelated msgid. After any
+      `pybabel update`, **never just clear fuzzy flags** — fuzzy matches
+      are guesses from a different msgid; retranslate them. A quick check:
+      group msgstrs and look for one translation shared by unrelated
+      msgids. Back-office strings outside SaaS surfaces were only checked
+      by that duplicate scan, not read one by one.
+18. ✅ Anonymous install census (self-hosted). Opt-in via Settings → Privacy
+    (`Settings.telemetry_enabled`); client in `app/services/census.py`
+    POSTs schema v3 to the shared DryTrix Census receiver (same URL as
+    TimeTracker, baked at release via `%%CENSUS_URL_PLACEHOLDER%%` /
+    `CENSUS_URL` secret). Manifest lives in the Census repo as
+    `apps/seamdestress.yaml` — deploy Census before shipping new dims.
+    Daily `flask send-census` from the self-hosted worker; SaaS never
+    pings.

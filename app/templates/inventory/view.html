@@ -50,7 +50,7 @@
     </div>
 </div>
 
-{% if item.supplier or item.reorder_point is not none or item.block_at_zero %}
+{% if item.supplier or item.reorder_point is not none or item.block_at_zero or item.average_cost is not none %}
 <div class="card-sds p-3 mb-4">
     <dl class="row mb-0 small">
         {% if item.supplier %}
@@ -64,6 +64,10 @@
         {% if item.block_at_zero %}
         <dt class="col-sm-3 text-secondary-custom fw-normal">{{ _('Stock policy') }}</dt>
         <dd class="col-sm-9">{{ _('Block orders at zero') }}</dd>
+        {% endif %}
+        {% if item.average_cost is not none %}
+        <dt class="col-sm-3 text-secondary-custom fw-normal">{{ _('Average cost') }}</dt>
+        <dd class="col-sm-9">{{ currency_symbol }}{{ "%.2f"|format(item.average_cost) }} / {{ inventory_unit_label(item.unit) }}</dd>
         {% endif %}
     </dl>
 </div>

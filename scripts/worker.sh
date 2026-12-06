@@ -26,6 +26,7 @@ run_daily_jobs_selfhosted() {
   echo "Running daily jobs…"
   flask notify-reminders || echo "notify-reminders failed (continuing)"
   flask purge-retention || echo "purge-retention failed (continuing)"
+  flask send-census || echo "send-census failed (continuing)"
   flask mark-daily-jobs || echo "mark-daily-jobs failed (continuing)"
 }
 

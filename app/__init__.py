@@ -107,6 +107,31 @@ def _register_saas(app):
     app.register_blueprint(operator_bp)
     app.register_blueprint(billing_bp)
 
+    from app.blueprints.google_auth.routes import callback_bp as google_callback_bp
+
+    app.register_blueprint(google_callback_bp)
+
+    _template_url_for = app.jinja_env.globals["url_for"]
+
+    def _url_for(endpoint, **values):
+        # Marketing/operator live on the root site. Inside /s/<slug>/ Flask's
+        # SCRIPT_NAME would prefix them, and those paths hit the store's own
+        # billing wall again (e.g. "Back to signup" looping on the wall).
+        from flask import has_request_context
+
+        rv = _template_url_for(endpoint, **values)
+        if endpoint.startswith(("marketing.", "operator.")) and has_request_context():
+            root = request.script_root or ""
+            if root.startswith("/s/"):
+                rv = rv.replace(root, "", 1)
+        return rv
+
+    app.jinja_env.globals["url_for"] = _url_for
+
+    from app.saas.provider import provider_context
+
+    app.context_processor(provider_context)
+
     @app.after_request
     def _persist_marketing_lang(response):
         # Public marketing locale switcher (?lang=) → cookie for subsequent pages.
@@ -188,6 +213,7 @@ def _register_blueprints(app):
     from app.blueprints.auth import bp as auth_bp
     from app.blueprints.catalog import bp as catalog_bp
     from app.blueprints.clients import bp as clients_bp
+    from app.blueprints.google_auth import bp as google_auth_bp
     from app.blueprints.inventory import bp as inventory_bp
     from app.blueprints.invoices import bp as invoices_bp
     from app.blueprints.main import bp as main_bp
@@ -200,6 +226,7 @@ def _register_blueprints(app):
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(google_auth_bp)
     app.register_blueprint(clients_bp)
     app.register_blueprint(catalog_bp)
     app.register_blueprint(inventory_bp)
@@ -425,6 +452,7 @@ def _register_context(app):
                 currency_symbol = "€"
 
         from app.utils.capabilities import (
+            google_login_configured,
             postgres_backup_allowed,
             sms_configured,
             whatsapp_configured,
@@ -490,6 +518,7 @@ def _register_context(app):
             "sms_configured": sms_configured(),
             "whatsapp_configured": whatsapp_configured(),
             "postgres_backup_allowed": postgres_backup_allowed(),
+            "google_login_configured": google_login_configured(),
             "saas_billing_enabled": (
                 app.config.get("DEPLOYMENT_MODE") == "saas" and "billing" in app.blueprints
             ),

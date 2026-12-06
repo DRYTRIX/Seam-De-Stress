@@ -1,5 +1,6 @@
 import sqlite3
 
+from flask import request, session
 from flask_babel import Babel
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
@@ -15,7 +16,20 @@ migrate = Migrate()
 login_manager = LoginManager()
 csrf = CSRFProtect()
 babel = Babel()
-limiter = Limiter(key_func=get_remote_address)
+
+
+def rate_limit_key():
+    # Limiter's before_request runs before tenant resolution, so this must
+    # not touch current_user (that would query users with no search_path set).
+    # The Flask-Login session id needs no DB access.
+    user_id = session.get("_user_id")
+    if user_id:
+        tenant = request.environ.get("sds.tenant_slug") or ""
+        return f"user:{tenant}:{user_id}"
+    return get_remote_address()
+
+
+limiter = Limiter(key_func=rate_limit_key)
 
 
 @event.listens_for(Engine, "connect")

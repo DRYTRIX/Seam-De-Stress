@@ -7,10 +7,13 @@
     <h1 class="h3 fw-bold mt-1 mb-0">{{ _('Catalog usage') }}</h1>
 </div>
 
-<form method="get" class="d-flex gap-2 mb-4 flex-wrap">
-    <input type="date" name="start" class="form-control" style="max-width:160px" value="{{ start.isoformat() }}">
-    <input type="date" name="end" class="form-control" style="max-width:160px" value="{{ end.isoformat() }}">
+<form method="get" class="d-flex gap-2 mb-4 flex-wrap align-items-center">
+    <input type="date" name="start" class="form-control" style="max-width:160px" value="{{ start.isoformat() }}" aria-label="{{ _('Start date') }}">
+    <input type="date" name="end" class="form-control" style="max-width:160px" value="{{ end.isoformat() }}" aria-label="{{ _('End date') }}">
     <button type="submit" class="btn btn-outline-secondary">{{ _('Filter') }}</button>
+    <a href="{{ url_for('reports.catalog_usage', start=start.isoformat(), end=end.isoformat(), format='csv') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-download me-1"></i> {{ _('Download CSV') }}
+    </a>
 </form>
 
 <div class="row g-3">

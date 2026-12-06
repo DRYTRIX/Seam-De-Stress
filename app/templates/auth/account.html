@@ -42,16 +42,34 @@
 </div>
 
 <div class="card-sds p-4 mt-3" style="max-width: 480px;">
-    <div class="eyebrow mb-2">{{ _('Two-factor authentication') }}</div>
+    <div class="eyebrow mb-2">{{ _('Authenticator app') }}</div>
     {% if current_user.totp_enabled %}
     <p class="mb-3">{{ _('Enabled. Enter a code to disable.') }}</p>
     <form method="post" action="{{ url_for('auth.disable_2fa') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="text" name="token" class="form-control mb-2" placeholder="{{ _('Authentication code') }}" required>
-        <button type="submit" class="btn btn-outline-danger btn-sm">{{ _('Disable 2FA') }}</button>
+        <input type="text" name="token" class="form-control mb-2" placeholder="{{ _('Authentication code') }}" required autocomplete="one-time-code">
+        <button type="submit" class="btn btn-outline-danger btn-sm">{{ _('Disable authenticator 2FA') }}</button>
     </form>
     {% else %}
-    <a href="{{ url_for('auth.setup_2fa') }}" class="btn btn-outline-secondary btn-sm">{{ _('Enable 2FA') }}</a>
+    <a href="{{ url_for('auth.setup_2fa') }}" class="btn btn-outline-secondary btn-sm">{{ _('Enable authenticator 2FA') }}</a>
     {% endif %}
 </div>
+
+{% if current_user.email and email_2fa_available %}
+<div class="card-sds p-4 mt-3" style="max-width: 480px;">
+    <div class="eyebrow mb-2">{{ _('Email codes') }}</div>
+    {% if current_user.email_otp_enabled %}
+    <p class="mb-3">{{ _('Enabled. Codes are sent to %(email)s.', email=current_user.email) }}</p>
+    <a href="{{ url_for('auth.disable_email_2fa') }}" class="btn btn-outline-danger btn-sm">{{ _('Disable email 2FA') }}</a>
+    {% else %}
+    <p class="mb-3 text-secondary-custom small">{{ _('Receive a one-time code by email when signing in.') }}</p>
+    <a href="{{ url_for('auth.setup_email_2fa') }}" class="btn btn-outline-secondary btn-sm">{{ _('Enable email 2FA') }}</a>
+    {% endif %}
+</div>
+{% elif not current_user.email %}
+<div class="card-sds p-4 mt-3" style="max-width: 480px;">
+    <div class="eyebrow mb-2">{{ _('Email codes') }}</div>
+    <p class="mb-0 text-secondary-custom small">{{ _('Ask an admin to add an email address to your account before enabling email 2FA.') }}</p>
+</div>
+{% endif %}
 {% endblock %}

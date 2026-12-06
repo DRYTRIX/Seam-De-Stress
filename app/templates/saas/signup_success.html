@@ -45,7 +45,7 @@
       if (resp.status === 403) {
         document.getElementById("spinner").classList.add("d-none");
         document.getElementById("error-text").textContent =
-          {{ _('This setup link is invalid or expired. Return from Stripe Checkout or contact support.')|tojson }};
+          {{ (_('This setup link is invalid or expired. Return from Stripe Checkout or contact %(email)s.', email=provider.email) if provider.email else _('This setup link is invalid or expired. Return from Stripe Checkout and try again.'))|tojson }};
         document.getElementById("error-text").classList.remove("d-none");
         document.getElementById("home-fallback").classList.remove("d-none");
         return;
@@ -57,7 +57,7 @@
       if (data.status === "error") {
         document.getElementById("spinner").classList.add("d-none");
         document.getElementById("error-text").textContent =
-          {{ _('Something went wrong while creating your store. Please contact support.')|tojson }};
+          {{ (_('Something went wrong while creating your store. Please contact %(email)s.', email=provider.email) if provider.email else _('Something went wrong while creating your store. Please try again later.'))|tojson }};
         document.getElementById("error-text").classList.remove("d-none");
         document.getElementById("home-fallback").classList.remove("d-none");
         return;

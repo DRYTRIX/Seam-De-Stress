@@ -134,6 +134,90 @@ _LOCKED = {
 }
 
 
+_SUBSCRIPTION_ENDED = {
+    "nl": {
+        "subject": "Je abonnement voor {shop_name} is beëindigd",
+        "body": (
+            "Hallo,\n\n"
+            "Het abonnement voor “{shop_name}” is beëindigd en het atelier is "
+            "vergrendeld.\n\n"
+            "Je gegevens blijven bewaard tot {delete_on}. Tot dan kun je als "
+            "beheerder inloggen om je gegevens te exporteren (Instellingen → "
+            "Export) of je abonnement opnieuw te activeren. Daarna worden alle "
+            "gegevens en foto’s van het atelier definitief verwijderd.\n\n"
+            "{billing_url}\n"
+        ),
+    },
+    "fr": {
+        "subject": "Votre abonnement pour {shop_name} a pris fin",
+        "body": (
+            "Bonjour,\n\n"
+            "L’abonnement de « {shop_name} » a pris fin et l’atelier est "
+            "verrouillé.\n\n"
+            "Vos données sont conservées jusqu’au {delete_on}. D’ici là, vous "
+            "pouvez vous connecter en tant qu’administrateur pour exporter vos "
+            "données (Paramètres → Export) ou réactiver votre abonnement. "
+            "Ensuite, toutes les données et photos de l’atelier seront "
+            "définitivement supprimées.\n\n"
+            "{billing_url}\n"
+        ),
+    },
+    "en": {
+        "subject": "Your subscription for {shop_name} has ended",
+        "body": (
+            "Hello,\n\n"
+            "The subscription for “{shop_name}” has ended and the store is "
+            "locked.\n\n"
+            "Your data is kept until {delete_on}. Until then you can sign in as "
+            "an admin to export your data (Settings → Export) or reactivate "
+            "your subscription. After that date all store data and photos are "
+            "permanently deleted.\n\n"
+            "{billing_url}\n"
+        ),
+    },
+}
+
+_DELETION_REMINDER = {
+    "nl": {
+        "subject": "{shop_name} wordt op {delete_on} definitief verwijderd",
+        "body": (
+            "Hallo,\n\n"
+            "Op {delete_on} worden alle gegevens en foto’s van “{shop_name}” "
+            "definitief verwijderd. Exporteer je gegevens of activeer je "
+            "abonnement opnieuw vóór die datum als je ze wilt behouden.\n\n"
+            "{billing_url}\n"
+        ),
+    },
+    "fr": {
+        "subject": "{shop_name} sera définitivement supprimé le {delete_on}",
+        "body": (
+            "Bonjour,\n\n"
+            "Le {delete_on}, toutes les données et photos de « {shop_name} » "
+            "seront définitivement supprimées. Exportez vos données ou "
+            "réactivez votre abonnement avant cette date pour les conserver.\n\n"
+            "{billing_url}\n"
+        ),
+    },
+    "en": {
+        "subject": "{shop_name} will be permanently deleted on {delete_on}",
+        "body": (
+            "Hello,\n\n"
+            "On {delete_on} all data and photos of “{shop_name}” will be "
+            "permanently deleted. Export your data or reactivate your "
+            "subscription before then if you want to keep it.\n\n"
+            "{billing_url}\n"
+        ),
+    },
+}
+
+
+_SUPPORT_FOOTER = {
+    "nl": "\n—\nVragen? Mail ons op {support_email}.",
+    "fr": "\n—\nDes questions ? Écrivez-nous à {support_email}.",
+    "en": "\n—\nQuestions? Email us at {support_email}.",
+}
+
+
 def _lang(tenant):
     lang = (tenant.owner_language or "en").lower()
     if lang not in ("nl", "fr", "en"):
@@ -164,6 +248,9 @@ def _send(tenant, templates, extra=None):
     safe_ctx = {k: strip_header_newlines(v) if isinstance(v, str) else v for k, v in ctx.items()}
     subject = strip_header_newlines(tpl["subject"].format(**safe_ctx))
     body = tpl["body"].format(**safe_ctx)
+    support_email = current_app.config.get("PROVIDER_EMAIL") or ""
+    if support_email:
+        body += _SUPPORT_FOOTER[lang].format(support_email=support_email)
     try:
         get_email_channel().send(
             to=strip_header_newlines(tenant.owner_email),
@@ -192,3 +279,15 @@ def send_payment_failed_email(tenant, grace_until_label):
 
 def send_locked_email(tenant):
     return _send(tenant, _LOCKED)
+
+
+def _delete_on(tenant):
+    return tenant.data_delete_after.strftime("%d/%m/%Y") if tenant.data_delete_after else "—"
+
+
+def send_subscription_ended_email(tenant):
+    return _send(tenant, _SUBSCRIPTION_ENDED, {"delete_on": _delete_on(tenant)})
+
+
+def send_deletion_reminder_email(tenant):
+    return _send(tenant, _DELETION_REMINDER, {"delete_on": _delete_on(tenant)})

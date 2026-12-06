@@ -111,6 +111,14 @@ class SettingsForm(FlaskForm):
         validators=[Optional(), NumberRange(min=0, max=365)],
         render_kw={"placeholder": "2"},
     )
+    google_login_enabled = BooleanField(_l("Allow Google sign-in"))
+    telemetry_enabled = BooleanField(
+        _l("Share anonymous usage statistics"),
+        description=_l(
+            "Optional. Sends only version, platform, and coarse shop-size "
+            "buckets to the DryTrix install census. No client or order data."
+        ),
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

@@ -24,7 +24,7 @@
                 </p>
                 <div class="mkt-fade d-flex flex-wrap gap-2 mb-3 justify-content-center justify-content-lg-start">
                     <span class="mkt-pill"><i class="bi bi-credit-card text-primary"></i> {{ _('14-day trial') }}</span>
-                    <span class="mkt-pill"><i class="bi bi-receipt text-primary"></i> {{ _('VAT included') }}</span>
+                    <span class="mkt-pill"><i class="bi bi-receipt text-primary"></i> {% if prices_include_vat %}{{ _('VAT included') }}{% else %}{{ _('No VAT added') }}{% endif %}</span>
                     <span class="mkt-pill"><i class="bi bi-translate text-primary"></i> {{ _('NL · FR · EN') }}</span>
                 </div>
                 <div class="mkt-fade d-flex flex-column flex-sm-row gap-3 justify-content-center justify-content-lg-start">
@@ -33,7 +33,7 @@
                     </a>
                     <a href="{{ url_for('marketing.screenshots') }}" class="mkt-cta-secondary">{{ _('See it in action') }}</a>
                 </div>
-                <p class="small text-muted mt-3 mb-0">{{ _('Card required · cancel anytime · Belgian hosted SaaS') }}</p>
+                <p class="small text-muted mt-3 mb-0">{{ _('Card required · cancel anytime · Hosted in the EU') }}</p>
             </div>
             <div class="col-lg-6">
                 <div class="mkt-hero-shot mkt-fade">
@@ -89,7 +89,7 @@
         </p>
         <div class="row g-3 justify-content-center">
             <div class="col-6 col-md-3 mkt-fade"><div class="mkt-card text-center"><div class="mkt-icon-sq mx-auto"><i class="bi bi-cloud-check"></i></div><h3 class="h6">{{ _('Hosted for you') }}</h3><p class="small text-muted mb-0">{{ _('We run the servers') }}</p></div></div>
-            <div class="col-6 col-md-3 mkt-fade"><div class="mkt-card text-center"><div class="mkt-icon-sq mx-auto"><i class="bi bi-credit-card"></i></div><h3 class="h6">{{ _('Simple pricing') }}</h3><p class="small text-muted mb-0">{{ _('VAT-incl. Belgian plans') }}</p></div></div>
+            <div class="col-6 col-md-3 mkt-fade"><div class="mkt-card text-center"><div class="mkt-icon-sq mx-auto"><i class="bi bi-credit-card"></i></div><h3 class="h6">{{ _('Simple pricing') }}</h3><p class="small text-muted mb-0">{{ _('Clear monthly or yearly plans') }}</p></div></div>
             <div class="col-6 col-md-3 mkt-fade"><div class="mkt-card text-center"><div class="mkt-icon-sq mx-auto"><i class="bi bi-translate"></i></div><h3 class="h6">{{ _('Multilingual') }}</h3><p class="small text-muted mb-0">{{ _('Dutch, French & English') }}</p></div></div>
             <div class="col-6 col-md-3 mkt-fade"><div class="mkt-card text-center"><div class="mkt-icon-sq mx-auto"><i class="bi bi-shield-lock"></i></div><h3 class="h6">{{ _('Privacy-minded') }}</h3><p class="small text-muted mb-0">{{ _('Your shop data, isolated') }}</p></div></div>
         </div>
@@ -131,7 +131,7 @@
     <div class="container">
         <div class="text-center mb-5">
             <h2 class="h2 mb-2">{{ _('Simple plans for every atelier') }}</h2>
-            <p class="mkt-lead">{{ _('All prices VAT included. Yearly billing = 10 months (2 months free).') }}</p>
+            <p class="mkt-lead">{% if prices_include_vat %}{{ _('All prices VAT included.') }} {% endif %}{{ _('Yearly billing = 10 months (2 months free).') }}</p>
         </div>
         {% include "saas/partials/plan_cards.html" %}
         <div class="text-center mt-4">

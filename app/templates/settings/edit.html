@@ -110,6 +110,28 @@
                 </div>
             </div>
 
+            {% if google_login_configured %}
+            <div class="card-sds p-4">
+                <div class="eyebrow mb-3">{{ _('Sign-in') }}</div>
+                <div class="form-check mb-0">
+                    {{ form.google_login_enabled(class_="form-check-input") }}
+                    {{ form.google_login_enabled.label(class_="form-check-label") }}
+                </div>
+                <div class="form-text">{{ _('Shows “Sign in with Google” on the login page. New staff still need an invite under Users.') }}</div>
+            </div>
+            {% endif %}
+
+            {% if config.DEPLOYMENT_MODE != 'saas' %}
+            <div class="card-sds p-4">
+                <div class="eyebrow mb-3">{{ _('Privacy') }}</div>
+                <div class="form-check mb-0">
+                    {{ form.telemetry_enabled(class_="form-check-input") }}
+                    {{ form.telemetry_enabled.label(class_="form-check-label") }}
+                </div>
+                <div class="form-text">{{ _('Optional. Sends only version, platform, and coarse shop-size buckets to the DryTrix install census. No client or order data.') }}</div>
+            </div>
+            {% endif %}
+
             <div class="card-sds p-4">
                 <div class="eyebrow mb-3">{{ _('Invoicing') }}</div>
                 <div class="mb-0">

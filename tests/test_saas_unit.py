@@ -54,3 +54,19 @@ def test_resend_channel_requires_key(app):
     with app.app_context(), app.test_request_context("/"):
         with pytest.raises(NotificationError):
             ResendEmailChannel().send(to="a@b.c", subject="s", body="b")
+
+
+def test_slug_cap_keeps_schema_name_under_postgres_limit():
+    longest = "a" * 40
+    assert validate_slug(longest)
+    assert not validate_slug("a" * 41)
+    assert len(schema_name_for_slug(longest)) <= 63
+    for reserved in ("support", "help", "status", "auth", "dashboard"):
+        assert not validate_slug(reserved)
+
+
+def test_schema_name_refuses_names_postgres_would_truncate():
+    # Postgres silently cuts identifiers at 63 bytes; two long slugs sharing a
+    # prefix would otherwise land in the same schema.
+    with pytest.raises(ValueError):
+        schema_name_for_slug("a" * 62)

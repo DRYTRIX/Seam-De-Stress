@@ -19,7 +19,7 @@
                     </p>
                     <ul class="list-unstyled small mb-0">
                         <li class="mb-2"><i class="bi bi-check2 text-primary me-1"></i>{{ _('Cancel anytime before the trial ends') }}</li>
-                        <li class="mb-2"><i class="bi bi-check2 text-primary me-1"></i>{{ _('Prices include VAT') }}</li>
+                        <li class="mb-2"><i class="bi bi-check2 text-primary me-1"></i>{% if prices_include_vat %}{{ _('Prices include VAT') }}{% else %}{{ _('No VAT added: the price you see is what you pay') }}{% endif %}</li>
                         <li class="mb-2"><i class="bi bi-check2 text-primary me-1"></i>{{ _('Your data stays in an isolated shop workspace') }}</li>
                         <li class="mb-2"><i class="bi bi-check2 text-primary me-1"></i>{{ _('By continuing you agree to the') }}
                             <a href="{{ url_for('marketing.terms') }}">{{ _('Terms') }}</a>
@@ -47,7 +47,7 @@
                             {{ form.slug.label(class_="form-label") }}
                             <div class="input-group">
                                 <span class="input-group-text">/s/</span>
-                                {{ form.slug(class_="form-control" + (" is-invalid" if form.slug.errors else "")) }}
+                                {{ form.slug(class_="form-control" + (" is-invalid" if form.slug.errors else ""), maxlength=40) }}
                             </div>
                             {% for e in form.slug.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
                         </div>

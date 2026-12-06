@@ -4,13 +4,13 @@ from functools import wraps
 import pyotp
 from flask import (
     Blueprint,
-    Response,
     current_app,
     flash,
     g,
     redirect,
     render_template,
     request,
+    send_file,
     session,
     url_for,
 )
@@ -25,7 +25,7 @@ from app.extensions import db, limiter
 from app.models.user import User
 from app.saas.models import OperatorAuditLog, PlatformOperator, Tenant
 from app.saas.plans import PLAN_PRICES_MONTHLY_EUR, PLAN_PRICES_YEARLY_EUR
-from app.services.export import build_export_zip
+from app.services.export import export_zip_tempfile
 from app.utils.qr import qr_data_uri
 
 bp = Blueprint("operator", __name__, url_prefix="/operator")
@@ -244,12 +244,13 @@ def export_tenant(tenant_id):
     g.tenant = tenant
     g.tenant_schema = tenant.schema_name
     db.session.rollback()
-    payload, filename = build_export_zip()
+    fileobj, filename = export_zip_tempfile()
     _audit(request.operator, "export", tenant)
-    return Response(
-        payload,
+    return send_file(
+        fileobj,
         mimetype="application/zip",
-        headers={"Content-Disposition": f'attachment; filename="{tenant.slug}-{filename}"'},
+        as_attachment=True,
+        download_name=f"{tenant.slug}-{filename}",
     )
 
 
@@ -262,7 +263,7 @@ def impersonate(tenant_id):
     g.tenant = tenant
     g.tenant_schema = tenant.schema_name
     db.session.rollback()
-    admin = User.query.filter_by(role="admin", is_active=True).order_by(User.id).first()
+    admin = User.query.filter_by(role="admin", is_active_flag=True).order_by(User.id).first()
     if admin is None:
         flash(_("No admin user in that store."), "warning")
         return redirect(url_for("operator.dashboard"))

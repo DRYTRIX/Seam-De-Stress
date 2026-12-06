@@ -2,10 +2,11 @@ from flask import Blueprint, current_app, flash, g, redirect, render_template, u
 from flask_babel import gettext as _
 from flask_login import current_user
 
-from app.blueprints.users.forms import SetPasswordForm, UserCreateForm, UserEditForm
+from app.blueprints.users.forms import InviteForm, SetPasswordForm, UserCreateForm, UserEditForm
 from app.constants import ROLE_ADMIN
 from app.extensions import db
-from app.models.user import User
+from app.models.user import User, UserInvite
+from app.utils.capabilities import google_login_configured
 from app.utils.decorators import roles_required
 
 bp = Blueprint("users", __name__, url_prefix="/users")
@@ -34,7 +35,113 @@ def list_users():
             "active": active,
             "limit": PLAN_USER_LIMITS.get(g.tenant.plan),
         }
-    return render_template("users/list.html", users=users, seat_usage=seat_usage)
+    pending_invites = (
+        UserInvite.query.filter(UserInvite.accepted_at.is_(None))
+        .order_by(UserInvite.created_at.desc())
+        .all()
+    )
+    if seat_usage is not None:
+        seat_usage["pending"] = len(pending_invites)
+    return render_template(
+        "users/list.html",
+        users=users,
+        seat_usage=seat_usage,
+        pending_invites=pending_invites,
+        invite_form=InviteForm(),
+        google_invites=google_login_configured(),
+    )
+
+
+def _shop_name():
+    from app.models.settings import Settings
+
+    tenant = getattr(g, "tenant", None)
+    return (
+        Settings.get_solo().company_name
+        or (tenant.name if tenant else None)
+        or current_app.config["APP_NAME"]
+    )
+
+
+def _send_invite(invite):
+    from app.services.invites import send_invite_email
+
+    raw = invite.issue_token()
+    db.session.commit()
+    sent, accept_url = send_invite_email(invite, raw, _shop_name())
+    if sent:
+        flash(_("Invite emailed to %(email)s.", email=invite.email), "success")
+    else:
+        # Email not configured or failed: let the admin pass the link on.
+        flash(
+            _(
+                "The invite email could not be sent. Share this link with %(email)s "
+                "yourself (valid for 7 days): %(url)s",
+                email=invite.email,
+                url=accept_url,
+            ),
+            "warning",
+        )
+
+
+@bp.route("/invites", methods=["POST"])
+@roles_required(ROLE_ADMIN)
+def create_invite():
+    form = InviteForm()
+    if not form.validate_on_submit():
+        flash(_("Enter a valid email address."), "danger")
+        return redirect(url_for("users.list_users"))
+
+    email = form.email.data.strip().lower()
+    if User.query.filter_by(email=email).first():
+        flash(_("That email already belongs to a user."), "info")
+        return redirect(url_for("users.list_users"))
+
+    existing = UserInvite.query.filter_by(email=email).first()
+    if existing is not None and existing.is_pending:
+        flash(_("That email is already invited."), "info")
+        return redirect(url_for("users.list_users"))
+    if existing is not None and not existing.is_pending:
+        flash(_("That invite was already accepted."), "info")
+        return redirect(url_for("users.list_users"))
+
+    from app.saas.limits import LimitExceeded, assert_user_slot_available, flash_limit_error
+
+    try:
+        assert_user_slot_available(count_pending_invites=True)
+    except LimitExceeded as exc:
+        flash_limit_error(exc)
+        return redirect(url_for("users.list_users"))
+
+    invite = UserInvite(email=email, invited_by_id=current_user.id)
+    db.session.add(invite)
+    _send_invite(invite)
+    return redirect(url_for("users.list_users"))
+
+
+@bp.route("/invites/<int:invite_id>/resend", methods=["POST"])
+@roles_required(ROLE_ADMIN)
+def resend_invite(invite_id):
+    invite = db.get_or_404(UserInvite, invite_id)
+    if not invite.is_pending:
+        flash(_("That invite was already accepted."), "info")
+        return redirect(url_for("users.list_users"))
+    # A fresh token invalidates the previously emailed link.
+    _send_invite(invite)
+    return redirect(url_for("users.list_users"))
+
+
+@bp.route("/invites/<int:invite_id>/revoke", methods=["POST"])
+@roles_required(ROLE_ADMIN)
+def revoke_invite(invite_id):
+    invite = db.get_or_404(UserInvite, invite_id)
+    if invite.accepted_at is not None:
+        flash(_("That invite was already accepted."), "info")
+        return redirect(url_for("users.list_users"))
+    db.session.delete(invite)
+    db.session.commit()
+    flash(_("Invite for %(email)s revoked.", email=invite.email), "info")
+    return redirect(url_for("users.list_users"))
 
 
 @bp.route("/new", methods=["GET", "POST"])

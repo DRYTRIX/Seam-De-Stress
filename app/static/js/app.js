@@ -5,7 +5,9 @@
         window.location.hostname === "127.0.0.1";
     if (!secure || !("serviceWorker" in navigator)) return;
 
-    navigator.serviceWorker.register("/sw.js").then((registration) => {
+    const scriptRoot =
+        document.querySelector('meta[name="sds-script-root"]')?.content || "";
+    navigator.serviceWorker.register(`${scriptRoot}/sw.js`).then((registration) => {
         registration.addEventListener("updatefound", () => {
             const worker = registration.installing;
             if (!worker) return;

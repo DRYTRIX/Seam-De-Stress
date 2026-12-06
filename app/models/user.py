@@ -1,3 +1,7 @@
+import hashlib
+import secrets
+from datetime import timedelta
+
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from flask_login import UserMixin
@@ -7,6 +11,11 @@ from app.extensions import db
 from app.models.mixins import TimestampMixin, utcnow
 
 _hasher = PasswordHasher()
+RESET_TOKEN_VALID_FOR = timedelta(hours=1)
+
+
+def _hash_token(raw):
+    return hashlib.sha256(raw.encode()).hexdigest()
 
 
 class User(UserMixin, TimestampMixin, db.Model):
@@ -51,6 +60,8 @@ class User(UserMixin, TimestampMixin, db.Model):
 
     def set_password(self, raw_password):
         self.password_hash = _hasher.hash(raw_password)
+        self.reset_token = None
+        self.reset_token_expires_at = None
 
     def check_password(self, raw_password):
         try:
@@ -58,8 +69,25 @@ class User(UserMixin, TimestampMixin, db.Model):
         except VerifyMismatchError:
             return False
         if valid and _hasher.check_needs_rehash(self.password_hash):
-            self.set_password(raw_password)
+            # Rehash only — do not clear an outstanding password-reset token.
+            self.password_hash = _hasher.hash(raw_password)
         return valid
+
+    @staticmethod
+    def hash_reset_token(raw):
+        return _hash_token(raw)
+
+    def issue_reset_token(self):
+        raw = secrets.token_urlsafe(32)
+        self.reset_token = self.hash_reset_token(raw)
+        self.reset_token_expires_at = utcnow() + RESET_TOKEN_VALID_FOR
+        return raw
+
+    @classmethod
+    def find_by_reset_token(cls, raw):
+        if not raw:
+            return None
+        return cls.query.filter_by(reset_token=cls.hash_reset_token(raw)).first()
 
     def bump_trusted_device_version(self):
         self.trusted_device_version = (self.trusted_device_version or 0) + 1
@@ -84,9 +112,13 @@ class User(UserMixin, TimestampMixin, db.Model):
         return f"<User {self.username} ({self.role})>"
 
 
+INVITE_VALID_FOR = timedelta(days=7)
+
+
 class UserInvite(TimestampMixin, db.Model):
-    """Pending Google-login invite. Auto-creates a staff user on first Google
-    sign-in with a matching verified email. Admin-created only."""
+    """Pending staff invite (admin-created). Accepted either through the
+    emailed link (choose username + password) or, where enabled, by signing
+    in with Google using the invited email."""
 
     __tablename__ = "user_invites"
 
@@ -106,14 +138,43 @@ class UserInvite(TimestampMixin, db.Model):
 
     invited_by = db.relationship("User", foreign_keys=[invited_by_id])
     accepted_user = db.relationship("User", foreign_keys=[accepted_user_id])
+    # Only the hash is stored; the raw token exists in the email link alone.
+    token_hash = db.Column(db.String(64), nullable=True, unique=True, index=True)
+    expires_at = db.Column(db.DateTime(timezone=True), nullable=True)
 
     @property
     def is_pending(self):
         return self.accepted_at is None
 
+    @property
+    def is_expired(self):
+        if self.expires_at is None:
+            return True
+        expires = self.expires_at
+        # SQLite drops tzinfo on round-trip; compare naive UTC on both sides.
+        if expires.tzinfo is not None:
+            expires = expires.replace(tzinfo=None)
+        return expires < utcnow().replace(tzinfo=None)
+
+    def issue_token(self):
+        raw = secrets.token_urlsafe(32)
+        self.token_hash = _hash_token(raw)
+        self.expires_at = utcnow() + INVITE_VALID_FOR
+        return raw
+
+    @classmethod
+    def find_valid(cls, raw):
+        if not raw:
+            return None
+        invite = cls.query.filter_by(token_hash=_hash_token(raw)).first()
+        if invite is None or not invite.is_pending or invite.is_expired:
+            return None
+        return invite
+
     def mark_accepted(self, user):
         self.accepted_at = utcnow()
         self.accepted_user_id = user.id
+        self.token_hash = None
 
     def __repr__(self):
         return f"<UserInvite {self.email}>"

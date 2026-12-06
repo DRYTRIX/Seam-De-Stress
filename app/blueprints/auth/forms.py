@@ -1,7 +1,7 @@
 from flask_babel import lazy_gettext as _l
 from flask_wtf import FlaskForm
 from wtforms import BooleanField, PasswordField, SelectField, StringField
-from wtforms.validators import DataRequired, Email, EqualTo, Length, Optional
+from wtforms.validators import DataRequired, Email, EqualTo, Length, Optional, Regexp
 
 from app.constants import LANGUAGE_CHOICES
 
@@ -29,3 +29,29 @@ class ResetPasswordForm(FlaskForm):
     confirm_password = PasswordField(
         _l("Confirm password"), validators=[DataRequired(), EqualTo("password", message=_l("Passwords must match."))]
     )
+
+
+class AcceptInviteForm(FlaskForm):
+    full_name = StringField(_l("Your name"), validators=[DataRequired(), Length(max=128)])
+    username = StringField(
+        _l("Username"),
+        validators=[
+            DataRequired(),
+            Length(min=2, max=64),
+            Regexp(r"^[A-Za-z0-9._-]+$", message=_l("Use letters, numbers, dots, dashes or underscores.")),
+        ],
+    )
+    password = PasswordField(_l("Password"), validators=[DataRequired(), Length(min=8, max=128)])
+    confirm_password = PasswordField(
+        _l("Confirm password"), validators=[DataRequired(), EqualTo("password", message=_l("Passwords must match."))]
+    )
+
+
+class TotpForm(FlaskForm):
+    token = StringField(_l("Authentication code"), validators=[DataRequired(), Length(min=6, max=8)])
+    trust_device = BooleanField(_l("Trust this device for 30 days"))
+
+
+class EmailOtpForm(FlaskForm):
+    token = StringField(_l("Email code"), validators=[DataRequired(), Length(min=6, max=8)])
+    trust_device = BooleanField(_l("Trust this device for 30 days"))

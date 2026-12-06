@@ -89,6 +89,14 @@ def edit():
             if form.review_request_delay_days.data is not None
             else 2
         )
+        from app.utils.capabilities import google_login_configured
+
+        if google_login_configured():
+            settings.google_login_enabled = form.google_login_enabled.data
+
+        previous_telemetry = bool(settings.telemetry_enabled)
+        new_telemetry = bool(form.telemetry_enabled.data)
+        settings.telemetry_enabled = new_telemetry
 
         for attr in _NOTIFY_ATTRS:
             setattr(settings, attr, getattr(form, attr).data or None)
@@ -126,6 +134,15 @@ def edit():
             settings.auto_notify_channel = "email"
 
         db.session.commit()
+
+        if current_app.config.get("DEPLOYMENT_MODE", "selfhosted") == "selfhosted":
+            from app.services.census import send_goodbye, send_on_opt_in
+
+            if new_telemetry and not previous_telemetry:
+                send_on_opt_in()
+            elif previous_telemetry and not new_telemetry:
+                send_goodbye()
+
         flash(_("Settings updated."), "success")
         return redirect(url_for("settings.edit"))
     from app.services.retention import preview_purge
@@ -328,14 +345,12 @@ def revoke_api_key(key_id):
 @bp.route("/export.zip")
 @roles_required(ROLE_ADMIN)
 def export_zip():
-    from app.services.export import build_export_zip
+    from flask import send_file
 
-    payload, filename = build_export_zip()
-    return Response(
-        payload,
-        mimetype="application/zip",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+    from app.services.export import export_zip_tempfile
+
+    fileobj, filename = export_zip_tempfile()
+    return send_file(fileobj, mimetype="application/zip", as_attachment=True, download_name=filename)
 
 
 @bp.route("/backup")

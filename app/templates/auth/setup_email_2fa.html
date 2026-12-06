@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ _('Set up email 2FA') }} - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{{ url_for('auth.account') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ _('My account') }}</a>
+    <h1 class="h3 fw-bold mt-1 mb-0">{{ _('Set up email two-factor authentication') }}</h1>
+</div>
+<div class="card-sds p-4" style="max-width:480px;">
+    <p>{{ _('We sent a confirmation code to %(email)s. Enter it below to enable email 2FA.', email=current_user.email) }}</p>
+    <form method="post">
+        {{ form.hidden_tag() }}
+        {{ form.token.label(class_="form-label") }}
+        {{ form.token(class_="form-control mb-3", autocomplete="one-time-code", autofocus=true) }}
+        <button type="submit" class="btn btn-primary">{{ _('Enable email 2FA') }}</button>
+    </form>
+    <form method="post" action="{{ url_for('auth.resend_email_2fa_setup') }}" class="mt-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-link btn-sm p-0">{{ _('Resend code') }}</button>
+    </form>
+</div>
+{% endblock %}

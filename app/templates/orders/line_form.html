@@ -50,14 +50,23 @@
                 {{ form.quantity.label(class_="form-label") }}
                 {{ form.quantity(class_="form-control") }}
             </div>
-            <div class="col-md-4 mb-3">
+            <div class="col-md-3 mb-3">
                 {{ form.unit_price.label(class_="form-label") }}
                 {{ form.unit_price(class_="form-control", data_role="unit_price") }}
             </div>
-            <div class="col-md-5 mb-3">
+            <div class="col-md-3 mb-3">
+                {{ form.line_discount_rate.label(class_="form-label") }}
+                {{ form.line_discount_rate(class_="form-control") }}
+            </div>
+            <div class="col-md-3 mb-3">
                 {{ form.vat_rate.label(class_="form-label") }}
                 {{ form.vat_rate(class_="form-control", data_role="vat_rate") }}
             </div>
+        </div>
+
+        <div class="mb-3">
+            {{ form.custom_estimated_minutes.label(class_="form-label") }}
+            {{ form.custom_estimated_minutes(class_="form-control") }}
         </div>
 
         <div class="mb-4">

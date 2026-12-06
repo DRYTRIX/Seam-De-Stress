@@ -1,7 +1,7 @@
 """Export the current shop's data as a zip of JSON tables + binary files."""
 
-import io
 import json
+import tempfile
 import zipfile
 from datetime import date, datetime
 from decimal import Decimal
@@ -63,7 +63,7 @@ _TABLES = [
     ("purchase_order_lines.json", PurchaseOrderLine, set()),
     ("stock_reservations.json", StockReservation, set()),
     ("online_payments.json", OnlinePayment, set()),
-    ("stored_files_meta.json", StoredFile, {"data"}),
+    ("stored_files_meta.json", StoredFile, {"data", "storage_key"}),
 ]
 
 
@@ -86,19 +86,28 @@ def _row_to_dict(obj, skip):
     return data
 
 
-def build_export_zip():
-    """Return (bytes, filename) for a full shop data export."""
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+EXPORT_FILENAME = "seamdestress-export.zip"
+
+
+def write_export_zip(fileobj):
+    """Write a full shop data export as a zip into ``fileobj``."""
+    with zipfile.ZipFile(fileobj, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for path, model, skip in _TABLES:
             order_col = model.id if hasattr(model, "id") else model.year
             rows = [_row_to_dict(row, skip) for row in model.query.order_by(order_col).all()]
             zf.writestr(path, json.dumps(rows, default=_json_default, indent=2))
 
-        for stored in StoredFile.query.order_by(StoredFile.id).all():
+        # A shop can hold gigabytes of photos: stream rows and write one file
+        # at a time instead of loading every blob into memory.
+        for stored in StoredFile.query.order_by(StoredFile.id).yield_per(20):
             name = stored.original_name or f"file-{stored.id}.bin"
             # Keep files namespaced by id so duplicates don't collide.
-            zf.writestr(f"files/{stored.id}_{name}", bytes(stored.data or b""))
+            zf.writestr(f"files/{stored.id}_{name}", stored.read_bytes())
 
-    buf.seek(0)
-    return buf.read(), "seamdestress-export.zip"
+
+def export_zip_tempfile():
+    """Return (open temp file positioned at 0, filename); caller streams + closes."""
+    tmp = tempfile.TemporaryFile()
+    write_export_zip(tmp)
+    tmp.seek(0)
+    return tmp, EXPORT_FILENAME

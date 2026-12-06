@@ -14,8 +14,10 @@ document.addEventListener("DOMContentLoaded", () => {
         grid.parentElement.insertBefore(alert, grid);
     };
 
+    const scriptRoot =
+        document.querySelector('meta[name="sds-script-root"]')?.content || "";
     const reschedule = async (orderId, scheduledDate) => {
-        const response = await fetch(`/orders/${orderId}/reschedule`, {
+        const response = await fetch(`${scriptRoot}/orders/${orderId}/reschedule`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",

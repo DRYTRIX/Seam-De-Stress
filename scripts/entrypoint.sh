@@ -24,10 +24,7 @@ with app.app_context():
 if [ "${SKIP_MIGRATIONS:-0}" = "1" ]; then
   echo "Skipping database migrations (SKIP_MIGRATIONS=1)."
 elif [ "${DEPLOYMENT_MODE:-selfhosted}" = "saas" ]; then
-  echo "Running platform migrations…"
-  flask upgrade-platform
-  echo "Running tenant migrations…"
-  flask tenants upgrade-all
+  /app/scripts/migrate-saas.sh
 else
   echo "Running database migrations..."
   flask db upgrade

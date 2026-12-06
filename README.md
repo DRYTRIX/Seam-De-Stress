@@ -166,12 +166,25 @@ and adjust. Key variables:
 | `MOLLIE_API_KEY` | _(empty)_ | Mollie payments for the portal "Pay now" button. Empty disables Mollie; Settings `payment_link_template` remains as a fallback. |
 | `WORKER_WEBHOOK_INTERVAL_SECONDS` / `WORKER_REMINDER_HOUR` | `60` / `9` | Compose `worker` sidecar: webhook retry interval and daily reminder/purge hour (`Europe/Brussels`). |
 | `LOG_FORMAT` / `SENTRY_DSN` | `text` / _(empty)_ | `json` for structured logs; optional Sentry/GlitchTip DSN. |
+| `ENABLE_TELEMETRY` | _(unset)_ | Ops override for the anonymous install census. Leave unset so **Settings → Privacy** controls opt-in. Official images bake `CENSUS_URL` at build time (same receiver as TimeTracker: `https://analytics.timetracker.drytrix.com`). |
 
 Shop branding (name, address, phone, opening hours, logo, VAT number, IBAN),
 the daily planning capacity, invoice numbering format, notification
 templates, and the client-portal price-visibility toggle are configured
 from **Settings** in the app itself (admin-only), not environment
 variables. See `env.example` for the complete list of env vars.
+
+### Anonymous install census
+
+Self-hosted installs can optionally share anonymous usage statistics with the
+DryTrix install census (same service/URL as TimeTracker). Off by default —
+enable under **Settings → Privacy**. Official Docker release images embed the
+census base URL at build time from the repo `CENSUS_URL` secret; local/dev
+builds keep a placeholder and never phone home. The compose `worker` sends a
+daily heartbeat when opted in (`flask send-census`). SaaS mode never sends
+census pings. Deploy the Census receiver with an updated
+`apps/seamdestress.yaml` manifest **before** shipping clients that report
+new dimension keys.
 
 ## 🧵 Tech Stack
 

@@ -8,7 +8,7 @@
             <div class="eyebrow text-uppercase mb-1">{{ labels[plan] }}</div>
             <div class="price mb-1">€{{ monthly[plan] }}<span>/{{ _('mo') }}</span></div>
             <p class="small text-muted mb-3">
-                {{ _('or €%(y)s/year', y=yearly[plan]) }} · {{ _('VAT included') }}
+                {{ _('or €%(y)s/year', y=yearly[plan]) }} · {% if prices_include_vat %}{{ _('VAT included') }}{% else %}{{ _('No VAT added') }}{% endif %}
             </p>
             <ul class="list-unstyled small mb-4 flex-grow-1">
                 <li class="mb-2"><i class="bi bi-person check text-primary me-1"></i>{{ _('%(n)s user(s)', n=users[plan]) }}</li>

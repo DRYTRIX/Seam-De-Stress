@@ -16,8 +16,12 @@ def _is_saas():
     return current_app.config.get("DEPLOYMENT_MODE") == "saas"
 
 
-def assert_user_slot_available(extra=1):
-    """Raise LimitExceeded if adding ``extra`` active users would exceed the plan."""
+def assert_user_slot_available(extra=1, count_pending_invites=False):
+    """Raise LimitExceeded if adding ``extra`` active users would exceed the plan.
+
+    ``count_pending_invites`` reserves a seat for each open invite, so an
+    admin can't send more invites than the plan can ever accept.
+    """
     if not _is_saas():
         return
     from flask import g
@@ -32,6 +36,10 @@ def assert_user_slot_available(extra=1):
     if limit is None:
         return
     active = User.query.filter_by(is_active_flag=True).count()
+    if count_pending_invites:
+        from app.models.user import UserInvite
+
+        active += UserInvite.query.filter(UserInvite.accepted_at.is_(None)).count()
     if active + extra > limit:
         raise LimitExceeded(
             _("Your plan allows %(limit)s active users. Deactivate a user or upgrade.", limit=limit)

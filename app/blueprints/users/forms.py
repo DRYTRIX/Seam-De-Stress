@@ -36,3 +36,7 @@ class SetPasswordForm(FlaskForm):
     confirm_password = PasswordField(
         _l("Confirm password"), validators=[DataRequired(), EqualTo("password", message=_l("Passwords must match."))]
     )
+
+
+class InviteForm(FlaskForm):
+    email = StringField(_l("Email"), validators=[DataRequired(), Email(), Length(max=255)])

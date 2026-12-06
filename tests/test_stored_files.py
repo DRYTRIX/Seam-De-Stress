@@ -1,7 +1,7 @@
 from app.extensions import db
 from app.models.settings import Settings
 from app.models.stored_file import StoredFile
-from app.services.export import build_export_zip
+from app.services.export import export_zip_tempfile
 from app.utils.uploads import save_garment_photo
 
 
@@ -41,7 +41,8 @@ def test_logo_public_without_login(client, app):
 
 
 def test_export_zip_includes_tables(app, demo_client):
-    payload, name = build_export_zip()
+    fileobj, name = export_zip_tempfile()
+    payload = fileobj.read()
     assert name.endswith(".zip")
     assert len(payload) > 100
     assert payload[:2] == b"PK"

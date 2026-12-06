@@ -83,12 +83,11 @@ def test_forgot_password_known_email_sets_reset_token(client, admin_user):
 
 
 def test_reset_password_with_valid_token_succeeds(client, admin_user):
-    admin_user.reset_token = "valid-token-123"
-    admin_user.reset_token_expires_at = utcnow() + timedelta(hours=1)
+    raw = admin_user.issue_reset_token()
     db.session.commit()
 
     resp = client.post(
-        "/auth/reset-password/valid-token-123",
+        f"/auth/reset-password/{raw}",
         data={"password": "brandnewpass1", "confirm_password": "brandnewpass1"},
         follow_redirects=True,
     )
@@ -99,11 +98,11 @@ def test_reset_password_with_valid_token_succeeds(client, admin_user):
 
 
 def test_reset_password_with_expired_token_is_rejected(client, admin_user):
-    admin_user.reset_token = "expired-token-123"
+    raw = admin_user.issue_reset_token()
     admin_user.reset_token_expires_at = utcnow() - timedelta(hours=1)
     db.session.commit()
 
-    resp = client.get("/auth/reset-password/expired-token-123", follow_redirects=True)
+    resp = client.get(f"/auth/reset-password/{raw}", follow_redirects=True)
     assert resp.status_code == 200
     assert resp.request.path == "/auth/forgot-password"
 

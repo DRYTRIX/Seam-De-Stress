@@ -1,81 +1,168 @@
 {% extends "saas/base_public.html" %}
-{% block title %}{% if page == 'terms' %}{{ _('Terms of service') }}{% else %}{{ _('Privacy policy') }}{% endif %} — Seam(De)Stress{% endblock %}
-{% block robots %}index, follow{% endblock %}
+{% set titles = {'terms': _('Terms of service'), 'privacy': _('Privacy policy'), 'dpa': _('Data processing agreement')} %}
+{% block title %}{{ titles[page] }} — Seam(De)Stress{% endblock %}
+{% block robots %}{% if provider.complete %}index, follow{% else %}noindex{% endif %}{% endblock %}
+
+{% macro provider_identity() %}
+{% if provider.complete %}
+<p class="mb-2">
+    {{ provider.name }}{% if provider.trade_name %} ({{ _('trading as %(trade)s', trade=provider.trade_name) }}){% endif %}<br>
+    {{ provider.address }}<br>
+    <a href="mailto:{{ provider.email }}">{{ provider.email }}</a>
+    {% if provider.enterprise_number %}<br>{{ _('Enterprise number (KBO/BCE)') }}: {{ provider.enterprise_number }}{% endif %}
+    {% if provider.vat_number %}<br>{{ _('VAT number') }}: {{ provider.vat_number }}{% endif %}
+</p>
+{% else %}
+<p class="mb-2"><em>{{ _('Provider details are being finalised.') }}</em></p>
+{% endif %}
+{% endmacro %}
+
+{% macro subprocessors() %}
+<div class="table-responsive">
+<table class="table table-sm small">
+    <thead><tr><th>{{ _('Provider') }}</th><th>{{ _('Purpose') }}</th><th>{{ _('Data location') }}</th></tr></thead>
+    <tbody>
+        <tr><td>Render Services, Inc.</td><td>{{ _('Application hosting and database') }}</td><td>{{ _('Frankfurt, Germany (EU)') }}</td></tr>
+        <tr><td>Cloudflare, Inc. (R2)</td><td>{{ _('Storage of photos and logos') }}</td><td>{{ _('European Union (EU jurisdiction bucket)') }}</td></tr>
+        <tr><td>Stripe Payments Europe, Ltd.</td><td>{{ _('Subscription payments and invoices') }}</td><td>{{ _('Ireland (EU); may transfer to the US under Standard Contractual Clauses') }}</td></tr>
+        <tr><td>Resend</td><td>{{ _('Sending transactional email (account, billing, and notifications to your clients)') }}</td><td>{{ _('United States, under Standard Contractual Clauses') }}</td></tr>
+        {% if google_login_configured %}
+        <tr><td>Google LLC</td><td>{{ _('Optional “Sign in with Google”, only for shops that enable it') }}</td><td>{{ _('United States, under the EU–US Data Privacy Framework') }}</td></tr>
+        {% endif %}
+        {% if error_monitoring_configured %}
+        <tr><td>Functional Software, Inc. (Sentry)</td><td>{{ _('Error monitoring (technical error reports, no store content by design)') }}</td><td>{{ _('United States, under Standard Contractual Clauses') }}</td></tr>
+        {% endif %}
+    </tbody>
+</table>
+</div>
+{% endmacro %}
 
 {% block content %}
 <section class="mkt-section">
     <div class="container" style="max-width:44rem;">
+        {% if not provider.complete %}
         <div class="mkt-legal-banner" role="note">
-            <strong>{{ _('Draft for legal review') }}.</strong>
-            {{ _('This text is a minimal Belgian/EU-oriented skeleton. Have counsel review and complete company identity details before public launch.') }}
+            {{ _('These documents are being finalised. Sign-ups open once they are complete.') }}
         </div>
+        {% endif %}
 
         {% if page == 'terms' %}
         <article>
             <h1 class="h3 fw-bold mb-1">{{ _('Terms of service') }}</h1>
-            <p class="small text-muted mb-4">{{ _('Last updated: 8 November 2026') }}</p>
+            <p class="small text-muted mb-4">{{ _('Last updated: 9 November 2026') }}</p>
 
             <h2 class="h5 fw-semibold mt-4">1. {{ _('Provider') }}</h2>
-            <p>{{ _('These Terms govern use of the hosted Seam(De)Stress service (“Service”) operated by DryTrix (“we”, “us”). Company legal name, registered address, enterprise number (BCE/KBO), and VAT number: [TO BE COMPLETED]. Contact: info@drytrix.com.') }}</p>
+            <p class="mb-1">{{ _('These Terms govern use of the hosted Seam(De)Stress service (“Service”), provided by:') }}</p>
+            {{ provider_identity() }}
 
             <h2 class="h5 fw-semibold mt-4">2. {{ _('The Service') }}</h2>
-            <p>{{ _('Seam(De)Stress is hosted order-management software for alterations and tailoring shops (clients, orders, planning, inventory, invoicing, client portal). Each customer receives an isolated store workspace under a URL path /s/&lt;slug&gt;.') }}</p>
+            <p>{{ _('Seam(De)Stress is hosted order-management software for alterations and tailoring shops (clients, orders, planning, inventory, invoicing, client portal). Each customer receives an isolated store workspace.') }}</p>
 
-            <h2 class="h5 fw-semibold mt-4">3. {{ _('Accounts and eligibility') }}</h2>
-            <p>{{ _('You must provide accurate shop and contact details, keep credentials confidential, and ensure staff users act under your authority. You are responsible for activity in your store.') }}</p>
+            <h2 class="h5 fw-semibold mt-4">3. {{ _('Accounts') }}</h2>
+            <p>{{ _('The Service is intended for businesses and self-employed professionals. You must provide accurate shop and contact details, keep credentials confidential, and ensure staff users act under your authority. You are responsible for activity in your store.') }}</p>
 
-            <h2 class="h5 fw-semibold mt-4">4. {{ _('Subscriptions, trial, and VAT') }}</h2>
-            <p>{{ _('Plans (Solo, Team, Studio) are billed monthly or yearly as selected at signup. Listed prices include Belgian VAT unless stated otherwise. A 14-day trial requires a payment method; if you do not cancel before the trial ends, billing continues under your plan. Failed payments may lead to a grace period and then suspension of access. Fees already charged for a started billing period are generally non-refundable except where required by mandatory consumer law.') }}</p>
+            <h2 class="h5 fw-semibold mt-4">4. {{ _('Subscriptions, trial, and prices') }}</h2>
+            <p>
+                {{ _('Plans (Solo, Team, Studio) are billed monthly or yearly as selected. A 14-day trial requires a payment method; if you do not cancel before the trial ends, billing continues under your plan. Failed payments lead to a 7-day grace period and then suspension of access. Fees already charged for a started billing period are not refunded except where required by mandatory law.') }}
+                {% if prices_include_vat %}
+                {{ _('Listed prices include VAT.') }}
+                {% else %}
+                {{ _('No VAT is charged on subscriptions; the listed price is the full price.') }}
+                {% endif %}
+            </p>
 
-            <h2 class="h5 fw-semibold mt-4">5. {{ _('Acceptable use') }}</h2>
+            <h2 class="h5 fw-semibold mt-4">5. {{ _('Cancellation and your data') }}</h2>
+            <p>{{ _('You can cancel at any time from Billing, or close your store there. When a subscription ends, the store is locked but its data is kept for %(days)s days, during which an admin can still sign in to export it or reactivate. After that period the store’s data and photos are permanently deleted.', days=data_retention_after_end_days) }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">6. {{ _('Acceptable use') }}</h2>
             <p>{{ _('You may not misuse the Service (including unauthorized access, disruption, unlawful content, or infringing others’ rights). We may suspend or terminate for material breach or legal risk.') }}</p>
 
-            <h2 class="h5 fw-semibold mt-4">6. {{ _('Customer data roles') }}</h2>
-            <p>{{ _('You (the shop) are the controller of your client and order data. DryTrix processes that data as a processor to provide the Service. A Data Processing Agreement can be provided on request. See also the Privacy Policy.') }}</p>
+            <h2 class="h5 fw-semibold mt-4">7. {{ _('Customer data') }}</h2>
+            <p>{{ _('You (the shop) are the controller of your client and order data; we process it as your processor under the Data Processing Agreement, which forms part of these Terms.') }} <a href="{{ url_for('marketing.dpa') }}">{{ _('Read the Data Processing Agreement') }}</a>.</p>
 
-            <h2 class="h5 fw-semibold mt-4">7. {{ _('Availability and changes') }}</h2>
-            <p>{{ _('We aim for reasonable availability but do not guarantee uninterrupted Service. We may update features and these Terms; material changes will be notified where practicable. Continued use after notice constitutes acceptance where permitted by law.') }}</p>
+            <h2 class="h5 fw-semibold mt-4">8. {{ _('Availability and changes') }}</h2>
+            <p>{{ _('We aim for reasonable availability but do not guarantee uninterrupted Service. We may update features and these Terms; material changes are announced by email at least 30 days in advance, and you may cancel before they take effect.') }}</p>
 
-            <h2 class="h5 fw-semibold mt-4">8. {{ _('Liability') }}</h2>
-            <p>{{ _('To the extent permitted by Belgian mandatory law, our aggregate liability arising from the Service in a twelve-month period is limited to the fees you paid us for the Service in that period. We are not liable for indirect or consequential damages. Nothing excludes liability that cannot be limited by law.') }}</p>
+            <h2 class="h5 fw-semibold mt-4">9. {{ _('Liability') }}</h2>
+            <p>{{ _('To the extent permitted by law, our aggregate liability arising from the Service in a twelve-month period is limited to the fees you paid for the Service in that period. We are not liable for indirect or consequential damages. Nothing excludes liability that cannot be limited by law, including for fraud or intentional misconduct.') }}</p>
 
-            <h2 class="h5 fw-semibold mt-4">9. {{ _('Governing law') }}</h2>
-            <p>{{ _('These Terms are governed by Belgian law. Courts of [TO BE COMPLETED — e.g. Brussels] have jurisdiction, without prejudice to mandatory consumer venue rules.') }}</p>
+            <h2 class="h5 fw-semibold mt-4">10. {{ _('Governing law') }}</h2>
+            <p>{{ _('These Terms are governed by Belgian law. The courts of the judicial district of the provider’s address have jurisdiction, without prejudice to mandatory rules.') }}</p>
 
-            <h2 class="h5 fw-semibold mt-4">10. {{ _('Contact') }}</h2>
-            <p>{{ _('Questions: info@drytrix.com') }}</p>
+            <h2 class="h5 fw-semibold mt-4">11. {{ _('Contact') }}</h2>
+            {{ provider_identity() }}
         </article>
-        {% else %}
+
+        {% elif page == 'privacy' %}
         <article>
             <h1 class="h3 fw-bold mb-1">{{ _('Privacy policy') }}</h1>
-            <p class="small text-muted mb-4">{{ _('Last updated: 8 November 2026') }}</p>
+            <p class="small text-muted mb-4">{{ _('Last updated: 9 November 2026') }}</p>
 
-            <h2 class="h5 fw-semibold mt-4">1. {{ _('Controller') }}</h2>
-            <p>{{ _('DryTrix is the controller for account, billing, and platform-administration data. Company identity details: [TO BE COMPLETED]. Contact: info@drytrix.com. For personal data you enter about your end-clients (names, contact details, garments, messages), you are the controller and DryTrix is the processor.') }}</p>
+            <h2 class="h5 fw-semibold mt-4">1. {{ _('Who is responsible') }}</h2>
+            <p class="mb-1">{{ _('The controller for account, billing, and platform data is:') }}</p>
+            {{ provider_identity() }}
+            <p>{{ _('For personal data you enter about your own clients (names, contact details, garments, messages), your shop is the controller and we are the processor — see the Data Processing Agreement.') }}</p>
 
             <h2 class="h5 fw-semibold mt-4">2. {{ _('What we process') }}</h2>
-            <p>{{ _('Account data (name, email, shop name, store slug), authentication credentials (hashed), billing identifiers via Stripe, usage/plan limits, support communications, operator audit logs, and technical logs needed to run and secure the Service. In your store workspace we process the business data you and your staff enter.') }}</p>
+            <p>{{ _('Account data (name, email, shop name, store URL), hashed passwords, billing identifiers and invoices via Stripe, plan usage, support communications, operator audit logs, and technical logs needed to run and secure the Service.') }}</p>
 
             <h2 class="h5 fw-semibold mt-4">3. {{ _('Purposes and legal bases') }}</h2>
-            <p>{{ _('Provide and secure the Service (contract); billing and tax (legal obligation / contract); improve reliability and prevent abuse (legitimate interests); communications about the Service (contract / legitimate interests). Where consent is required, we will ask for it.') }}</p>
+            <p>{{ _('Providing and securing the Service (contract); billing and bookkeeping (contract and legal obligation); preventing abuse and keeping the Service reliable (legitimate interests); service emails about your account (contract).') }}</p>
 
-            <h2 class="h5 fw-semibold mt-4">4. {{ _('Subprocessors') }}</h2>
-            <p>{{ _('We use infrastructure and service providers such as Render (hosting), Stripe (payments), and Resend (transactional email). They process data only as needed to provide their services under appropriate agreements.') }}</p>
+            <h2 class="h5 fw-semibold mt-4">4. {{ _('Where your data is stored and who helps us') }}</h2>
+            <p>{{ _('The application and database run in Frankfurt, Germany, and files are stored in the EU. We use these subprocessors:') }}</p>
+            {{ subprocessors() }}
 
-            <h2 class="h5 fw-semibold mt-4">5. {{ _('Retention') }}</h2>
-            <p>{{ _('Account and billing records are kept for the life of the subscription and as required for tax/accounting. Store business data is retained while the store is active; after closure or export we delete or anonymize within a reasonable period unless law requires longer retention. Configurable in-app retention may purge certain portal messages and logs.') }}</p>
+            <h2 class="h5 fw-semibold mt-4">5. {{ _('Cookies') }}</h2>
+            <p>{{ _('We only use cookies that are strictly necessary: a session cookie to keep you signed in (scoped to your store), an optional “remember me” cookie, an optional “trusted device” cookie that skips two-factor checks for 30 days, and a cookie remembering the language you picked on this website. We use no analytics, advertising, or tracking cookies, so no consent banner is needed.') }}</p>
 
-            <h2 class="h5 fw-semibold mt-4">6. {{ _('International transfers') }}</h2>
-            <p>{{ _('Where providers process data outside the EEA, we rely on appropriate safeguards (such as Standard Contractual Clauses) as applicable.') }}</p>
+            <h2 class="h5 fw-semibold mt-4">6. {{ _('How long we keep data') }}</h2>
+            <p>{{ _('Store data is kept while your subscription runs. When it ends, the store’s data and photos are permanently deleted after %(days)s days (you are emailed beforehand and can export it until then). Database backups expire on the hosting provider’s rolling schedule. Billing records (invoices) are kept by Stripe for as long as accounting law requires.', days=data_retention_after_end_days) }}</p>
 
             <h2 class="h5 fw-semibold mt-4">7. {{ _('Your rights') }}</h2>
-            <p>{{ _('Under the GDPR you may request access, rectification, erasure, restriction, portability, and objection, and lodge a complaint with the Belgian Data Protection Authority (Autorité de protection des données / Gegevensbeschermingsautoriteit). Shop owners can export store data from Settings. Contact info@drytrix.com for privacy requests.') }}</p>
+            <p>{{ _('Under the GDPR you may request access, rectification, erasure, restriction, portability, and objection, and you may lodge a complaint with the Belgian Data Protection Authority (Gegevensbeschermingsautoriteit / Autorité de protection des données). Shop admins can export all store data from Settings at any time, including while the store is locked. Send other requests to the email address above.') }}</p>
 
             <h2 class="h5 fw-semibold mt-4">8. {{ _('Security') }}</h2>
-            <p>{{ _('We apply technical and organisational measures appropriate to the risk, including encrypted transport, hashed passwords, tenant data isolation, and access controls for platform operators.') }}</p>
+            <p>{{ _('Encrypted connections, hashed passwords, optional two-factor authentication, a separate database schema per store, private file storage served only to signed-in users, and restricted, audited operator access.') }}</p>
 
             <h2 class="h5 fw-semibold mt-4">9. {{ _('Changes') }}</h2>
-            <p>{{ _('We may update this policy; the “Last updated” date will change. Material changes will be communicated where practicable.') }}</p>
+            <p>{{ _('If we change this policy the date above changes; material changes are announced by email.') }}</p>
+        </article>
+
+        {% else %}
+        <article>
+            <h1 class="h3 fw-bold mb-1">{{ _('Data processing agreement') }}</h1>
+            <p class="small text-muted mb-4">{{ _('Last updated: 9 November 2026 · Article 28 GDPR') }}</p>
+
+            <p>{{ _('This agreement is part of the Terms of service. By accepting the Terms at signup, the shop (“Controller”) and the provider (“Processor”) agree to it. No signature is needed.') }}</p>
+            <p class="mb-1"><strong>{{ _('Processor') }}</strong></p>
+            {{ provider_identity() }}
+
+            <h2 class="h5 fw-semibold mt-4">1. {{ _('Subject, duration, nature, and purpose') }}</h2>
+            <p>{{ _('The Processor hosts and operates the Service for the Controller for the duration of the subscription plus the %(days)s-day retention period after it ends. Processing consists of storing, displaying, and transmitting data (e.g. sending notification emails) solely to provide the Service.', days=data_retention_after_end_days) }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">2. {{ _('Data subjects and categories of data') }}</h2>
+            <p>{{ _('The Controller’s clients and staff. Contact details (name, phone, email, address), order and garment details, measurements, photos of garments, messages, invoices and payments, and staff account data. The Service is not designed for special categories of personal data; the Controller should not enter such data.') }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">3. {{ _('Processor obligations') }}</h2>
+            <ul>
+                <li>{{ _('Process data only on the Controller’s documented instructions — using the Service as configured counts as such instructions — unless law requires otherwise.') }}</li>
+                <li>{{ _('Ensure that anyone with access is bound by confidentiality.') }}</li>
+                <li>{{ _('Apply appropriate technical and organisational measures (see the Privacy policy, “Security”).') }}</li>
+                <li>{{ _('Help the Controller answer data-subject requests; the in-app export, edit, anonymize, and delete functions are the primary means.') }}</li>
+                <li>{{ _('Notify the Controller without undue delay, and where feasible within 48 hours, after becoming aware of a personal data breach affecting its data.') }}</li>
+                <li>{{ _('Make available the information needed to demonstrate compliance, and allow reasonable audits on 30 days’ written notice, at the Controller’s cost.') }}</li>
+            </ul>
+
+            <h2 class="h5 fw-semibold mt-4">4. {{ _('Subprocessors') }}</h2>
+            <p>{{ _('The Controller gives general authorisation to use the subprocessors below. The Processor imposes equivalent data-protection obligations on them and announces new subprocessors by email at least 30 days in advance; the Controller may object by cancelling before the change takes effect.') }}</p>
+            {{ subprocessors() }}
+
+            <h2 class="h5 fw-semibold mt-4">5. {{ _('International transfers') }}</h2>
+            <p>{{ _('Where a subprocessor processes data outside the EEA, the transfer relies on an adequacy decision or Standard Contractual Clauses.') }}</p>
+
+            <h2 class="h5 fw-semibold mt-4">6. {{ _('End of processing') }}</h2>
+            <p>{{ _('The Controller can export all data at any time. %(days)s days after the subscription ends, the Processor permanently deletes the store’s database schema and files; backups expire on the hosting provider’s rolling schedule.', days=data_retention_after_end_days) }}</p>
         </article>
         {% endif %}
     </div>

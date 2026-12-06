@@ -11,8 +11,11 @@ def render_pdf(template_name, **context):
 
 def file_data_uri(stored_file):
     """Build a data URI from a StoredFile row (or None)."""
-    if stored_file is None or not stored_file.data:
+    if stored_file is None:
+        return None
+    payload = stored_file.read_bytes()
+    if not payload:
         return None
     mime_type = stored_file.content_type or "application/octet-stream"
-    encoded = base64.b64encode(bytes(stored_file.data)).decode("ascii")
+    encoded = base64.b64encode(payload).decode("ascii")
     return f"data:{mime_type};base64,{encoded}"

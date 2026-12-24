@@ -9,6 +9,8 @@
 [![CI](https://github.com/DRYTRIX/Seam-De-Stress/actions/workflows/ci.yml/badge.svg)](https://github.com/DRYTRIX/Seam-De-Stress/actions/workflows/ci.yml)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
 
+**[Website](https://seam-de-stress.drytrix.com/)** · **[Features](https://seam-de-stress.drytrix.com/features)** · **[Getting started](https://seam-de-stress.drytrix.com/getting-started)** · **[FAQ](https://seam-de-stress.drytrix.com/faq)**
+
 [🎯 What is it?](#-what-is-it) • [🚀 Quick Start](#-quick-start) • [✨ Features](#-features) • [📸 Screenshots](#-screenshots) • [⚙️ Configuration](#️-configuration) • [🧵 Tech Stack](#-tech-stack) • [🛠️ Development](#️-development) • [🌍 Translations](#-translations)
 
 ---

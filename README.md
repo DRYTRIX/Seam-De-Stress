@@ -257,6 +257,10 @@ pricing, signup, legal drafts); the older static
 `DrytrixPublicWebsiteSeamdestress` site is superseded for SaaS. Details:
 [docs/SAAS.md](docs/SAAS.md).
 
+## Support the project
+
+Self-hosted Seam(De)Stress is free and stays free: no licence key, no feature gates. If it saves your shop time at the counter, you can [buy me a coffee](https://buymeacoffee.com/drytrix). Bug reports, translations and pull requests help just as much.
+
 ## License
 
 Licensed under the [GNU Affero General Public License v3.0](LICENSE). In

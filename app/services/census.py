@@ -12,8 +12,8 @@ import json
 import logging
 import os
 import platform
-import secrets
 import sys
+import uuid
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from urllib import error as urlerror
@@ -113,7 +113,16 @@ def is_census_enabled() -> bool:
 
 
 def _normalize_locale() -> str:
-    raw = (os.getenv("LANG") or os.getenv("LC_ALL") or "unknown").strip()
+    """The app's language. The container's LANG is always C.UTF-8 and says nothing."""
+    raw = ""
+    try:
+        from flask import current_app, has_app_context
+
+        if has_app_context():
+            raw = str(current_app.config.get("BABEL_DEFAULT_LOCALE") or "").strip()
+    except Exception:
+        pass
+    raw = raw or (os.getenv("LANG") or os.getenv("LC_ALL") or "unknown").strip()
     if not raw or raw == "unknown":
         return "unknown"
     base = raw.split(".", 1)[0].replace("-", "_")
@@ -281,15 +290,30 @@ def _features() -> List[str]:
     return [f for f in CENSUS_FEATURES if f in found]
 
 
+def _uuid_from_legacy_id(token: str) -> str:
+    """
+    UUID for an id stored by 1.3.0 and older (``secrets.token_urlsafe``).
+
+    The receiver only takes UUIDs. It maps the old tokens with this same formula, so
+    an install that upgrades is not counted twice. Do not change it.
+    """
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"census:{CENSUS_APP}:{token}"))
+
+
 def ensure_install_id(settings=None) -> str:
     from app.extensions import db
     from app.models.settings import Settings
 
     if settings is None:
         settings = Settings.get_solo()
-    if settings.census_install_id:
-        return settings.census_install_id
-    settings.census_install_id = secrets.token_urlsafe(32)
+    current = settings.census_install_id
+    if current:
+        try:
+            return str(uuid.UUID(current))
+        except ValueError:
+            settings.census_install_id = _uuid_from_legacy_id(current)
+    else:
+        settings.census_install_id = str(uuid.uuid4())
     db.session.commit()
     return settings.census_install_id
 

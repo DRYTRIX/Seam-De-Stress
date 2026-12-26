@@ -1,5 +1,6 @@
 """Anonymous install census client tests."""
 
+import uuid
 from unittest.mock import patch
 
 import pytest
@@ -111,7 +112,8 @@ def test_build_payload_and_post(app, admin_user):
         assert payload["event"] == "first_seen"
         assert payload["app"] == "seamdestress"
         assert payload["schema_version"] == 3
-        assert payload["install_id"]
+        assert str(uuid.UUID(payload["install_id"])) == payload["install_id"]
+        assert payload["locale"] == app.config["BABEL_DEFAULT_LOCALE"]
         assert "user_count_bucket" in payload["dims"]
         assert "client_count_bucket" in payload["dims"]
         assert payload["dims"]["db_backend"] in ("sqlite", "postgres", "other", "unknown")
@@ -240,3 +242,15 @@ def test_has_census_configured_placeholder():
         assert analytics_defaults.has_census_configured() is True
     finally:
         analytics_defaults.CENSUS_URL_DEFAULT = original
+
+
+def test_legacy_token_id_becomes_the_uuid_the_receiver_uses(app):
+    """The receiver maps 1.3.0's token ids with this formula; both must agree."""
+    token = "Ab3_-" + "x" * 38
+    settings = Settings.get_solo()
+    settings.census_install_id = token
+    db.session.commit()
+    expected = str(uuid.uuid5(uuid.NAMESPACE_URL, f"census:seamdestress:{token}"))
+    assert census_svc.ensure_install_id() == expected
+    assert census_svc.ensure_install_id() == expected
+    assert Settings.get_solo().census_install_id == expected

@@ -9,6 +9,7 @@ services:
       - .env
     environment:
       FLASK_ENV: production
+      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-seamdestress}
     ports:
       - "5000:5000"
     volumes:
@@ -33,6 +34,7 @@ services:
       - .env
     environment:
       FLASK_ENV: production
+      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-seamdestress}
       SKIP_MIGRATIONS: "1"
       WORKER_WEBHOOK_INTERVAL_SECONDS: ${WORKER_WEBHOOK_INTERVAL_SECONDS:-60}
       WORKER_REMINDER_HOUR: ${WORKER_REMINDER_HOUR:-9}

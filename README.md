@@ -179,7 +179,9 @@ variables. See `env.example` for the complete list of env vars.
 ### Anonymous install census
 
 Self-hosted installs can optionally share anonymous usage statistics with the
-DryTrix install census (same service/URL as TimeTracker). Off by default —
+DryTrix install census (same service/URL as TimeTracker). The receiver looks up
+a country from the IP address of the ping, on the server itself, and stores only
+the country, never the address. Off by default —
 enable under **Settings → Privacy**. Official Docker release images embed the
 census base URL at build time from the repo `CENSUS_URL` secret; local/dev
 builds keep a placeholder and never phone home. The compose `worker` sends a

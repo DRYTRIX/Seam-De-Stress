@@ -1578,12 +1578,8 @@ msgid "Share anonymous usage statistics"
 msgstr "Anonieme gebruiksstatistieken delen"
 
 #: app/blueprints/settings/forms.py:118 app/templates/settings/edit.html:131
-msgid ""
-"Optional. Sends only version, platform, and coarse shop-size buckets to "
-"the DryTrix install census. No client or order data."
-msgstr ""
-"Optioneel. Stuurt alleen versie, platform en grove winkelformaat-"
-"categorieën naar de DryTrix-installatietelling. Geen klant- of ordergegevens."
+msgid "Optional. Sends version, platform, and coarse shop-size buckets to the DryTrix install census, which also records your country (not your IP address). No client or order data."
+msgstr "Optioneel. Stuurt versie, platform en grove winkelgrootte naar de DryTrix-installatietelling, die ook je land noteert (niet je IP-adres). Geen klant- of bestelgegevens."
 
 #: app/blueprints/settings/forms.py:129 app/templates/orders/view.html:264
 msgid "SMS"

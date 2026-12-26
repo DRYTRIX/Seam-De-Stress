@@ -128,7 +128,7 @@
                     {{ form.telemetry_enabled(class_="form-check-input") }}
                     {{ form.telemetry_enabled.label(class_="form-check-label") }}
                 </div>
-                <div class="form-text">{{ _('Optional. Sends only version, platform, and coarse shop-size buckets to the DryTrix install census. No client or order data.') }}</div>
+                <div class="form-text">{{ _('Optional. Sends version, platform, and coarse shop-size buckets to the DryTrix install census, which also records your country (not your IP address). No client or order data.') }}</div>
             </div>
             {% endif %}
 

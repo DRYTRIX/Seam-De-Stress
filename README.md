@@ -269,3 +269,16 @@ Licensed under the [GNU Affero General Public License v3.0](LICENSE). In
 short: you're free to run, study, modify, and redistribute this software —
 but if you run a modified version as a network service, you must make that
 version's source available to its users too.
+
+---
+
+<p align="center">
+  <a href="https://drytrix.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=seam-de-stress">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://drytrix.com/assets/images/drytrix-logo-dark.svg?v=2">
+      <img src="https://drytrix.com/assets/images/drytrix-logo.svg?v=2" alt="DryTrix" height="32">
+    </picture>
+  </a>
+  <br>
+  <sub>Made in Belgium by <a href="https://drytrix.com/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=seam-de-stress">DryTrix</a>: free, open-source software.</sub>
+</p>

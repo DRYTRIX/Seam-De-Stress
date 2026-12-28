@@ -33,7 +33,10 @@ jobs:
       - name: Dependency audit
         run: |
           pip install pip-audit
-          pip-audit -r requirements.txt
+          # CVE-2026-137940: crash in Pillow's ImageMath divide/modulo, which
+          # neither the app nor its dependencies call. No fixed release exists
+          # yet; drop this ignore and bump Pillow once one does.
+          pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
       - name: Run tests
         run: pytest -q --cov=app --cov-report=term-missing

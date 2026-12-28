@@ -44,12 +44,19 @@ class NotificationChannel:
         raise NotImplementedError
 
 
-def _email_from_and_reply_to():
-    """Platform From address plus optional shop Reply-To."""
-    settings = Settings.get_solo()
-    shop_name = strip_header_newlines(
-        (settings.company_name or "").strip() or current_app.config.get("APP_NAME", "Seam(De)Stress")
-    )
+def _email_from_and_reply_to(sender=None):
+    """From address plus optional Reply-To.
+
+    ``sender`` is a ``(name, reply_to)`` pair for platform mail, which is sent
+    from webhooks and cron where no shop Settings table is reachable.
+    """
+    if sender is not None:
+        name, reply_to = sender
+    else:
+        settings = Settings.get_solo()
+        name = (settings.company_name or "").strip() or current_app.config.get("APP_NAME", "Seam(De)Stress")
+        reply_to = settings.company_email
+    name = strip_header_newlines(name)
     backend = current_app.config.get("EMAIL_BACKEND", "smtp")
     if backend == "resend":
         raw_from = current_app.config.get("RESEND_FROM_ADDRESS") or "no-reply@localhost"
@@ -61,25 +68,25 @@ def _email_from_and_reply_to():
         )
     raw_from = strip_header_newlines(raw_from)
     # "Shop Name <addr@domain>" so clients see the atelier, not the platform.
-    if "<" not in raw_from and shop_name:
-        from_addr = f"{shop_name} <{raw_from}>"
+    if "<" not in raw_from and name:
+        from_addr = f"{name} <{raw_from}>"
     else:
         from_addr = raw_from
-    reply_to = strip_header_newlines((settings.company_email or "").strip()) or None
+    reply_to = strip_header_newlines((reply_to or "").strip()) or None
     return from_addr, reply_to
 
 
 class SmtpEmailChannel(NotificationChannel):
     key = "email"
 
-    def send(self, *, to, subject, body):
+    def send(self, *, to, subject, body, sender=None):
         host = current_app.config.get("SMTP_HOST")
         if not host:
             raise NotificationError("SMTP is not configured (SMTP_HOST is empty).")
         if not to:
             raise NotificationError("Recipient has no email address on file.")
 
-        from_addr, reply_to = _email_from_and_reply_to()
+        from_addr, reply_to = _email_from_and_reply_to(sender)
         message_id = make_msgid()
         message = EmailMessage()
         message["Subject"] = strip_header_newlines(subject)
@@ -108,14 +115,14 @@ class ResendEmailChannel(NotificationChannel):
     key = "email"
     API_URL = "https://api.resend.com/emails"
 
-    def send(self, *, to, subject, body):
+    def send(self, *, to, subject, body, sender=None):
         api_key = current_app.config.get("RESEND_API_KEY")
         if not api_key:
             raise NotificationError("Resend is not configured (RESEND_API_KEY is empty).")
         if not to:
             raise NotificationError("Recipient has no email address on file.")
 
-        from_addr, reply_to = _email_from_and_reply_to()
+        from_addr, reply_to = _email_from_and_reply_to(sender)
         payload = {
             "from": from_addr,
             "to": [strip_header_newlines(to)],

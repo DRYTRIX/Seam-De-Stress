@@ -256,6 +256,7 @@ def _send(tenant, templates, extra=None):
             to=strip_header_newlines(tenant.owner_email),
             subject=subject,
             body=body,
+            sender=(ctx["app_name"], support_email),
         )
         return True
     except NotificationError as exc:

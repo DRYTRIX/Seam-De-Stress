@@ -39,11 +39,20 @@
                 <a href="https://github.com/DRYTRIX/Seam-De-Stress" target="_blank" rel="noopener noreferrer" class="small">
                     <i class="bi bi-github me-1"></i>GitHub
                 </a>
-                <p class="small mt-3 mb-1" style="color:var(--mkt-footer-muted);">{{ _('Also from DryTrix') }}</p>
+                <p class="small mt-3 mb-1 d-flex align-items-center gap-2" style="color:var(--mkt-footer-muted);">
+                    <a href="https://drytrix.com/?utm_source=seam-de-stress&amp;utm_medium=app_footer" target="_blank" rel="noopener noreferrer" class="d-inline-flex align-items-center gap-2">
+                        <img src="{{ url_for('static', filename='images/drytrix-mark.svg') }}" alt="" width="20" height="20">
+                        <span>{{ _('Also from DryTrix') }}</span>
+                    </a>
+                </p>
                 <div class="d-flex flex-wrap gap-2 small">
-                    <a href="https://github.com/DRYTRIX" target="_blank" rel="noopener noreferrer">TimeTracker</a>
+                    <a href="https://timetracker.drytrix.com/" target="_blank" rel="noopener noreferrer">TimeTracker</a>
                     <span style="color:#3f3f46">·</span>
-                    <a href="https://github.com/DRYTRIX" target="_blank" rel="noopener noreferrer">PatternSoft</a>
+                    <a href="https://patternsoft.drytrix.com/" target="_blank" rel="noopener noreferrer">PatternSoft</a>
+                    <span style="color:#3f3f46">·</span>
+                    <a href="https://catmap.drytrix.com/" target="_blank" rel="noopener noreferrer">CatMap</a>
+                    <span style="color:#3f3f46">·</span>
+                    <a href="https://homeassistant.drytrix.com/" target="_blank" rel="noopener noreferrer">Home Assistant</a>
                 </div>
             </div>
         </div>

@@ -431,3 +431,66 @@ def test_purge_ended_drops_schema_and_closes_store(saas_app, monkeypatch):
     resp = saas_app.test_client().get(f"/s/{slug}/")
     assert resp.status_code == 410
     assert "Dit atelier is gesloten" in resp.get_data(as_text=True)
+
+
+def _capture_resend(monkeypatch):
+    """Stub only the HTTP call, so sender lookup runs as in production."""
+    import app.services.notifications as notifications
+
+    sent = []
+
+    class _Response:
+        ok = True
+
+        def json(self):
+            return {"id": "re_test"}
+
+    def fake_post(url, *, json, **kwargs):
+        sent.append(json)
+        return _Response()
+
+    monkeypatch.setattr(notifications.requests, "post", fake_post)
+    return sent
+
+
+def test_platform_emails_send_without_a_tenant_schema(saas_app, monkeypatch):
+    from app.extensions import db
+    from app.saas.emails import send_payment_failed_email
+    from app.saas.models import Tenant
+
+    sent = _capture_resend(monkeypatch)
+    monkeypatch.setitem(saas_app.config, "PROVIDER_EMAIL", "support@example.com")
+    with saas_app.app_context():
+        db.session.rollback()
+        tenant = Tenant.query.filter_by(slug="store-b").one()
+        assert send_payment_failed_email(tenant, "01/01/2030") is True
+
+    assert sent[0]["to"] == ["store-b@example.com"]
+    assert sent[0]["from"].startswith(saas_app.config["APP_NAME"])
+    assert sent[0]["reply_to"] == "support@example.com"
+
+
+@pytest.mark.parametrize("status", ["canceled", "closed"])
+def test_late_payment_failure_does_not_reopen_ended_store(saas_app, monkeypatch, status):
+    from app.extensions import db
+    from app.saas.models import Tenant
+    from app.saas.stripe_billing import _on_invoice_payment_failed
+
+    sent = _capture_resend(monkeypatch)
+    previous = _set_status(saas_app, "store-b", status)
+    try:
+        with saas_app.app_context():
+            tenant = Tenant.query.filter_by(slug="store-b").one()
+            tenant.stripe_customer_id = "cus_late"
+            db.session.commit()
+            _on_invoice_payment_failed({"customer": "cus_late"})
+            assert Tenant.query.filter_by(slug="store-b").one().status == status
+        assert sent == []
+    finally:
+        with saas_app.app_context():
+            tenant = Tenant.query.filter_by(slug="store-b").one()
+            tenant.status = previous
+            tenant.stripe_customer_id = None
+            tenant.grace_until = None
+            tenant.payment_failed_email_sent_at = None
+            db.session.commit()

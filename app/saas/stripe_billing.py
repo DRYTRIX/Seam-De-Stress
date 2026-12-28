@@ -405,7 +405,9 @@ def _on_invoice_payment_failed(invoice):
     tenant = Tenant.query.filter_by(stripe_customer_id=customer).first()
     if tenant is None:
         return
-    if tenant.status != "suspended":
+    # Stripe retries and reorders events: a late failure must not reopen a store
+    # whose subscription already ended (or whose schema is already dropped).
+    if tenant.status not in ("suspended", "canceled", "closed"):
         tenant.status = "past_due"
         if tenant.grace_until is None:
             tenant.grace_until = datetime.now(timezone.utc) + timedelta(days=7)

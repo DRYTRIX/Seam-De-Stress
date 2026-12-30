@@ -1,0 +1,45 @@
+{# Load line for one day: a thread that knots up once the day is over capacity. #}
+{% macro load_thread(day) %}
+{% set over = day.minutes > day.capacity %}
+<div class="load-thread {{ 'is-over' if over }}" aria-hidden="true">
+    {% if over %}
+    <span class="load-thread__line" style="width: calc(100% - 34px);"></span>
+    <svg width="34" height="24" viewBox="0 0 34 24"><path d="M0 18C12 18 22 14 21 7C20 0 9 1 10 8C11 15 22 18 34 18" stroke="currentColor" stroke-width="3" fill="none"/></svg>
+    {% elif day.minutes %}
+    <span class="load-thread__line" style="width: calc({{ day.load_pct }}% - 9px);"></span>
+    <span class="load-thread__end"></span>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{# Order progress: every finished step leaves a loop behind. `dates` maps a
+   status code to the day it was reached (optional). #}
+{% macro progress_thread(status, labels, dates={}) %}
+{% set steps = ['received', 'in_progress', 'ready', 'picked_up'] %}
+{% set current = steps.index(status) %}
+<div class="progress-thread">
+    {% for wide in (true, false) %}
+    {% set seg = 314 if wide else 106 %}
+    {% set y = 54 if wide else 42 %}
+    <svg viewBox="0 0 {{ seg * 3 + 24 }} {{ 68 if wide else 54 }}" class="{{ 'd-none d-md-block' if wide else 'd-md-none' }}" aria-hidden="true">
+        <g transform="translate(12 0)" fill="none" stroke-linecap="round" stroke-width="{{ 5 if wide else 4 }}">
+            {% if current < 3 %}<path d="M{{ seg * current }} {{ y }}H{{ seg * 3 }}" stroke="var(--sds-border)"/>{% endif %}
+            {% for i in range(current) %}
+            <path transform="translate({{ seg * i }} 0)" stroke="var(--sds-primary)"
+                  d="{{ 'M0 54C72 54 116 42 112 22C108 4 78 8 82 28C86 46 132 54 202 54H314' if wide else 'M0 42C34 42 56 34 54 18C52 4 32 6 34 20C36 38 60 42 106 42' }}"/>
+            {% endfor %}
+        </g>
+        {% for i in range(4) %}
+        {% if i >= current %}<circle cx="{{ 12 + seg * i }}" cy="{{ y }}" r="{{ (11 if wide else 9) if i == current else (7 if wide else 5) }}" fill="var({{ '--sds-primary' if i == current else '--sds-border' }})"/>{% endif %}
+        {% endfor %}
+    </svg>
+    {% endfor %}
+    <ol class="progress-thread__labels">
+        {% for step in steps %}
+        <li {% if loop.index0 == current %}aria-current="step"{% endif %}>
+            <span>{{ labels[step] }}{% if dates.get(step) %}<br><span class="progress-thread__date">{{ sentence_start(day_label(dates[step], 'medium')) }}</span>{% endif %}</span>
+        </li>
+        {% endfor %}
+    </ol>
+</div>
+{% endmacro %}

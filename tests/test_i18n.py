@@ -15,7 +15,7 @@ def test_login_page_defaults_to_dutch(client):
 def test_account_page_switches_dashboard_language(client, admin_user, login):
     login(admin_user)
     resp = client.get("/")
-    assert b"Dashboard" in resp.data  # admin_user is pinned to "en"
+    assert b"Today" in resp.data  # admin_user is pinned to "en"
 
     resp = client.get("/auth/account")
     resp = client.post(
@@ -26,7 +26,7 @@ def test_account_page_switches_dashboard_language(client, admin_user, login):
     assert resp.status_code == 200
 
     resp = client.get("/")
-    assert "Tableau de bord".encode() in resp.data
+    assert "Aujourd'hui".encode() in resp.data
     assert "Commandes".encode() in resp.data
 
 

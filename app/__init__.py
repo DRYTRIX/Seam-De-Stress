@@ -338,6 +338,21 @@ def _register_context(app):
                 "cancelled": _("Cancelled"),
             }.get(code, code)
 
+        def order_action_label(code):
+            """Button text for moving an order to ``code``."""
+            return {
+                "in_progress": _("Start work"),
+                "ready": _("Mark ready"),
+                "picked_up": _("Hand over"),
+            }.get(code, code)
+
+        def language_label(code):
+            return {
+                "nl": _("Dutch"),
+                "fr": _("French"),
+                "en": _("English"),
+            }.get(code, code)
+
         def order_status_badge(code):
             return ORDER_STATUS_BADGE.get(code, "secondary")
 
@@ -457,6 +472,7 @@ def _register_context(app):
             sms_configured,
             whatsapp_configured,
         )
+        from app.utils.labels import day_label, due_label, duration_label, sentence_start
 
         billing_banner = None
         tenant = getattr(g, "tenant", None)
@@ -497,6 +513,12 @@ def _register_context(app):
             "category_label": category_label,
             "garment_type_label": garment_type_label,
             "order_status_label": order_status_label,
+            "order_action_label": order_action_label,
+            "language_label": language_label,
+            "day_label": day_label,
+            "sentence_start": sentence_start,
+            "duration_label": duration_label,
+            "due_label": due_label,
             "order_status_badge": order_status_badge,
             "payment_status_label": payment_status_label,
             "payment_status_badge": payment_status_badge,

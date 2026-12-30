@@ -124,12 +124,12 @@
                                 </form>
                                 {% endif %}
                                 <form class="d-inline" method="post" action="{{ url_for('operator.export_tenant', tenant_id=t.id) }}"
-                                      onsubmit="return confirm({{ _('Export all data for this store?')|tojson }});">
+                                      onsubmit="return confirm({{ _('Export all data for this store?')|tojson|forceescape }});">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <button class="btn btn-sm btn-outline-light" type="submit">{{ _('Export') }}</button>
                                 </form>
                                 <form class="d-inline" method="post" action="{{ url_for('operator.impersonate', tenant_id=t.id) }}"
-                                      onsubmit="return confirm({{ _('Impersonate the store admin?')|tojson }});">
+                                      onsubmit="return confirm({{ _('Impersonate the store admin?')|tojson|forceescape }});">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <button class="btn btn-sm btn-outline-primary" type="submit">{{ _('Impersonate') }}</button>
                                 </form>
@@ -140,7 +140,7 @@
                                 </form>
                                 {% else %}
                                 <form class="d-inline" method="post" action="{{ url_for('operator.suspend', tenant_id=t.id) }}"
-                                      onsubmit="return confirm({{ _('Suspend this store?')|tojson }});">
+                                      onsubmit="return confirm({{ _('Suspend this store?')|tojson|forceescape }});">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <button class="btn btn-sm btn-warning" type="submit">{{ _('Suspend') }}</button>
                                 </form>

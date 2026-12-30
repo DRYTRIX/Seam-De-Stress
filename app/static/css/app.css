@@ -265,6 +265,182 @@ a {
 .tint-info    { background-color: rgba(var(--sds-info-rgb), 0.1); color: var(--sds-info); }
 .tint-accent  { background-color: var(--sds-accent-soft); color: var(--sds-primary); }
 
+/* ---------- Page headers, panels and rows ---------- */
+
+.page-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.page-head h1 {
+    margin: 0;
+    font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.125rem);
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.page-head > :first-child { flex: 1 1 20rem; min-width: 0; }
+.page-head p { margin: 0.4rem 0 0; color: var(--sds-text-secondary); }
+.page-head .badge-soft { margin-left: 0.35rem; font-size: 0.8125rem; }
+.page-head__meta { font-size: 0.9rem; }
+.page-head__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
+.btn-page,
+.btn-page-wrap .btn {
+    min-height: 2.875rem;
+    padding-left: 1.2rem;
+    padding-right: 1.2rem;
+    display: inline-flex;
+    align-items: center;
+}
+
+.panel { padding: 1.25rem 1.4rem; }
+.panel h2 { font-size: 1.1875rem; font-weight: 700; margin-bottom: 0.75rem; }
+.panel h3 { font-size: 1rem; font-weight: 600; margin: 1.4rem 0 0.6rem; }
+
+.sum-rows > * {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.65rem 0;
+    border-top: 1px solid var(--sds-border);
+}
+
+#order-totals .sum-rows > :first-child { border-top: 0; padding-top: 0; }
+.row > [class*="col-"] > .panel:last-child { margin-bottom: 0 !important; }
+.sum-rows > * > :last-child { flex: none; }
+.sum-rows > * > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.sum-rows > :only-child > :only-child { flex: 1; }
+.sum-rows dt { font-weight: 400; }
+.sum-rows dd { margin: 0; font-weight: 600; }
+.sum-rows .is-total,
+.sum-rows .is-total dt,
+.sum-rows .is-total dd { font-weight: 700; }
+
+.line-detail { display: block; font-size: 0.8125rem; color: var(--sds-text-secondary); }
+.line-actions { display: flex; justify-content: flex-end; gap: 0.75rem; font-size: 0.8125rem; }
+
+.btn-text {
+    border: 0;
+    padding: 0;
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.garment-photo {
+    width: 104px;
+    height: 104px;
+    object-fit: cover;
+    border-radius: 0.75rem;
+}
+
+.garment-photo--add {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem;
+    text-align: center;
+    font-weight: 600;
+    border: 1px dashed var(--sds-primary);
+}
+
+details > summary { cursor: pointer; }
+details > summary.btn { list-style: none; }
+details > summary.btn::-webkit-details-marker { display: none; }
+
+/* ---------- Thread: week load and order progress ---------- */
+
+.week-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+    gap: 1.25rem;
+}
+
+.week-day { display: flex; flex-direction: column; gap: 0.6rem; color: var(--sds-text); }
+.week-day:hover .week-day__name { text-decoration: underline; }
+.week-day.is-today .week-day__name { font-weight: 700; }
+
+.load-thread {
+    display: flex;
+    align-items: flex-end;
+    height: 25px;
+    color: var(--sds-primary);
+    border-bottom: 1px solid var(--sds-border);
+}
+
+.load-thread.is-over { color: var(--sds-danger); }
+.load-thread__line { height: 3px; margin-bottom: 4.5px; background: currentColor; }
+
+.load-thread__end {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    margin: 0 0 1.5px -2px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.load-thread svg { flex: none; margin-left: -2px; }
+
+.progress-thread svg { width: 100%; height: auto; }
+
+.progress-thread__labels {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 2fr) minmax(0, 1fr);
+    margin: 0.4rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+    color: var(--sds-text-secondary);
+}
+
+.progress-thread__labels li { display: flex; justify-content: center; text-align: center; min-width: 0; }
+.progress-thread__labels li:first-child { justify-content: flex-start; text-align: left; }
+.progress-thread__labels li:last-child { justify-content: flex-end; text-align: right; }
+.progress-thread__labels [aria-current] { color: var(--sds-text); font-weight: 700; }
+.progress-thread__date { white-space: nowrap; }
+
+@media (max-width: 767.98px) {
+    .progress-thread__labels { font-size: 0.8125rem; }
+}
+
+/* ---------- Dashboard rows ---------- */
+
+.bench { list-style: none; margin: 0; padding: 0; }
+
+.bench-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1rem;
+    padding: 0.8rem 0;
+    border-top: 1px solid var(--sds-border);
+}
+
+.bench-row__who { flex: 1 1 9rem; min-width: 0; }
+
+.bench-row__what {
+    font-size: 0.875rem;
+    color: var(--sds-text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bench-row__note { font-size: 0.875rem; font-weight: 600; color: var(--sds-text-secondary); }
+
+.next-step .btn { min-height: 2.75rem; }
+.hand-over-menu { width: 17.5rem; }
+.order-sticky-actions .next-step { flex: 1; }
+.order-sticky-actions .next-step > .btn { width: 100%; }
+
 /* ---------- Badges (soft/pill status) ---------- */
 
 .badge-soft {
@@ -536,6 +712,9 @@ a {
 
 @media (max-width: 767.98px) {
     .btn-touch {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         min-height: 2.75rem;
         padding-left: 1rem;
         padding-right: 1rem;
@@ -544,40 +723,6 @@ a {
 
     .btn-touch-block {
         width: 100%;
-    }
-
-    .order-floor-actions {
-        width: 100%;
-    }
-
-    .order-floor-actions form {
-        flex: 1 1 auto;
-        min-width: 9rem;
-    }
-
-    .order-floor-actions .btn {
-        width: 100%;
-    }
-
-    .dashboard-order-row {
-        flex-direction: column;
-        align-items: stretch !important;
-        gap: 0.75rem;
-    }
-
-    .dashboard-order-row__actions {
-        width: 100%;
-        justify-content: flex-start;
-        flex-wrap: wrap;
-    }
-
-    .dashboard-order-row__actions form {
-        flex: 1 1 auto;
-    }
-
-    .dashboard-order-row__actions .btn {
-        width: 100%;
-        min-height: 2.75rem;
     }
 
     .order-line-form .form-select-sm,

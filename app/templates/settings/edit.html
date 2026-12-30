@@ -165,7 +165,7 @@
                         <div class="form-text">{{ _('Shown on the client portal and invoice/receipt PDFs.') }}</div>
                         {% if settings and settings.logo_file_id %}
                         <form method="post" action="{{ url_for('settings.remove_logo') }}" class="mt-2"
-                              onsubmit="return confirm({{ _('Remove the shop logo?')|tojson }});">
+                              onsubmit="return confirm({{ _('Remove the shop logo?')|tojson|forceescape }});">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('Remove logo') }}</button>
                         </form>
@@ -289,7 +289,7 @@
     <div class="eyebrow mb-2">{{ _('Data retention purge') }}</div>
     <p class="small text-secondary-custom mb-2">{{ _('Purge expired portal messages, notification logs, and appointments for anonymized clients past the retention period.') }}</p>
     <form method="post" action="{{ url_for('settings.run_purge_retention') }}"
-          onsubmit="return confirm({{ _('Purge expired operational data now?')|tojson }});">
+          onsubmit="return confirm({{ _('Purge expired operational data now?')|tojson|forceescape }});">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('Run purge now') }}</button>
     </form>

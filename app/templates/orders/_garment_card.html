@@ -1,84 +1,64 @@
 {# Partial used for HTMX line-create swaps. Expects order, garment, catalog_items, inventory_items. #}
-<div class="card-sds p-4 mb-3" id="garment-card-{{ garment.id }}">
-    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
-        <div>
-            <span class="badge-soft badge-soft-info">{{ garment_type_label(garment.garment_type) }}</span>
-            {% if garment.color %}<span class="text-secondary-custom ms-2">{{ garment.color }}</span>{% endif %}
-            {% if garment.brand %}<span class="text-secondary-custom ms-2">&middot; {{ garment.brand }}</span>{% endif %}
-            {% if garment.description %}<p class="mb-0 mt-1">{{ garment.description }}</p>{% endif %}
-            {% if garment.measurements_notes %}<p class="mb-0 mt-1 small text-secondary-custom">{{ garment.measurements_notes }}</p>{% endif %}
-        </div>
-        <div class="d-flex gap-2">
-            <a href="{{ url_for('orders.garment_ticket', order_id=order.id, garment_id=garment.id) }}" class="btn btn-sm btn-outline-secondary" target="_blank">
-                <i class="bi bi-tag"></i> {{ _('Ticket') }}
-            </a>
-            <a href="{{ url_for('orders.edit_garment', order_id=order.id, garment_id=garment.id) }}" class="btn btn-sm btn-outline-secondary">{{ _('Edit') }}</a>
-            <form method="post" action="{{ url_for('orders.delete_garment', order_id=order.id, garment_id=garment.id) }}" onsubmit="return confirm({{ _('Remove this garment and all its alterations?')|tojson }});">
+<section class="card-sds panel mb-4" id="garment-card-{{ garment.id }}">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+        <h2 class="mb-1">{{ garment_type_label(garment.garment_type) }}{% if garment.color %}, {{ garment.color }}{% endif %}{% if garment.brand %} <span class="text-secondary-custom fw-normal">{{ garment.brand }}</span>{% endif %}</h2>
+        <div class="d-flex gap-3">
+            <a href="{{ url_for('orders.garment_ticket', order_id=order.id, garment_id=garment.id) }}" target="_blank">{{ _('Ticket') }}</a>
+            <a href="{{ url_for('orders.edit_garment', order_id=order.id, garment_id=garment.id) }}">{{ _('Edit') }}</a>
+            <form method="post" action="{{ url_for('orders.delete_garment', order_id=order.id, garment_id=garment.id) }}" onsubmit="return confirm({{ _('Remove this garment and all its alterations?')|tojson|forceescape }});">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('Remove') }}</button>
+                <button type="submit" class="btn-text text-danger">{{ _('Remove') }}</button>
             </form>
         </div>
     </div>
-
-    {% if garment.photos %}
-    <div class="d-flex flex-wrap gap-2 mb-3">
-        {% for photo in garment.photos %}
-        <a href="{{ url_for('main.stored_file', file_id=photo.file_id) }}" target="_blank">
-            <img src="{{ url_for('main.stored_file', file_id=photo.thumbnail_file_id) }}" alt="" width="72" height="72" style="object-fit: cover; border-radius: 0.5rem; border: 1px solid var(--sds-border);">
-        </a>
-        {% endfor %}
-    </div>
-    {% endif %}
+    {% if garment.description %}<p class="mb-1">{{ garment.description }}</p>{% endif %}
+    {% if garment.measurements_notes %}<p class="mb-1 text-secondary-custom">{{ garment.measurements_notes }}</p>{% endif %}
 
     {% if garment.lines %}
-    <div class="table-responsive mb-3">
-        <table class="table table-sds mb-0">
-            <thead>
-                <tr>
-                    <th>{{ _('Alteration') }}</th>
-                    <th>{{ _('Qty') }}</th>
-                    <th>{{ _('Unit price') }}</th>
-                    <th>{{ _('VAT') }}</th>
-                    <th class="text-end">{{ _('Total') }}</th>
-                    <th class="text-end">{{ _('Actions') }}</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for line in garment.lines %}
-                <tr>
-                    <td>
-                        {% if line.inventory_item_id %}<span class="badge-soft badge-soft-info me-1"><i class="bi bi-boxes"></i></span>{% endif %}
-                        {{ line.description }}
-                        {% if line.line_discount_rate %}<span class="small text-secondary-custom"> (−{{ "%.0f"|format(line.line_discount_rate) }}%)</span>{% endif %}
-                        {% if line.notes %}<div class="small text-secondary-custom">{{ line.notes }}</div>{% endif %}
-                    </td>
-                    <td>{{ line.quantity }}</td>
-                    <td>{{ currency_symbol }}{{ "%.2f"|format(line.unit_price) }}</td>
-                    <td>{{ "%.0f"|format(line.vat_rate) }}%</td>
-                    <td class="text-end">{{ currency_symbol }}{{ "%.2f"|format(line.line_total_with_vat) }}</td>
-                    <td class="text-end">
-                        <a href="{{ url_for('orders.edit_line', order_id=order.id, garment_id=garment.id, line_id=line.id) }}" class="btn btn-sm btn-outline-secondary">{{ _('Edit') }}</a>
-                        <form method="post" action="{{ url_for('orders.delete_line', order_id=order.id, garment_id=garment.id, line_id=line.id) }}" class="d-inline"
-                              onsubmit="return confirm({{ _('Remove this alteration line?')|tojson }});">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('Remove') }}</button>
-                        </form>
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+    <ul class="list-unstyled sum-rows mt-2 mb-0">
+        {% for line in garment.lines %}
+        <li>
+            <span>
+                {{ line.description }}{% if line.quantity > 1 %} × {{ line.quantity }}{% endif %}
+                <span class="line-detail">
+                    {% if line.inventory_item_id %}{{ _('Material') }}, {% endif %}{% if line.quantity > 1 %}{{ _('%(price)s each', price=currency_symbol ~ "%.2f"|format(line.unit_price)) }}, {% endif %}{% if line.line_discount_rate %}{{ _('%(rate)s%% discount', rate="%.0f"|format(line.line_discount_rate)) }}, {% endif %}{{ _('%(rate)s%% VAT', rate="%.0f"|format(line.vat_rate)) }}
+                </span>
+                {% if line.notes %}<span class="line-detail">{{ line.notes }}</span>{% endif %}
+            </span>
+            <span class="text-end">
+                {{ currency_symbol }}{{ "%.2f"|format(line.line_total_with_vat) }}
+                <span class="line-actions">
+                    <a href="{{ url_for('orders.edit_line', order_id=order.id, garment_id=garment.id, line_id=line.id) }}">{{ _('Edit') }}</a>
+                    <form method="post" action="{{ url_for('orders.delete_line', order_id=order.id, garment_id=garment.id, line_id=line.id) }}" onsubmit="return confirm({{ _('Remove this alteration line?')|tojson|forceescape }});">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn-text text-danger">{{ _('Remove') }}</button>
+                    </form>
+                </span>
+            </span>
+        </li>
+        {% endfor %}
+    </ul>
     {% endif %}
 
+    <div class="d-flex flex-wrap gap-2 mt-3">
+        {% for photo in garment.photos %}
+        <a href="{{ url_for('main.stored_file', file_id=photo.file_id) }}" target="_blank">
+            <img src="{{ url_for('main.stored_file', file_id=photo.thumbnail_file_id) }}" alt="{{ _('Photo of the garment') }}" width="104" height="104" class="garment-photo">
+        </a>
+        {% endfor %}
+        <a href="{{ url_for('orders.edit_garment', order_id=order.id, garment_id=garment.id) }}" class="garment-photo garment-photo--add">{{ _('Add photo') }}</a>
+    </div>
+
+    <details class="mt-3" {{ 'open' if order.status == 'received' or not garment.lines }}>
+    <summary class="fw-semibold">{{ _('Add alteration') }}</summary>
     <form method="post" action="{{ url_for('orders.create_line', order_id=order.id, garment_id=garment.id) }}"
-          class="border-top pt-3"
+          class="pt-2"
           hx-post="{{ url_for('orders.create_line', order_id=order.id, garment_id=garment.id) }}"
           hx-target="#garment-card-{{ garment.id }}"
           hx-swap="outerHTML">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="row g-2 align-items-end order-line-form">
-            <div class="col-12 col-lg-3">
+            <div class="col-12 col-sm-6">
                 <label class="form-label small mb-1">{{ _('Alteration') }}</label>
                 <select name="catalog_item_id" class="form-select form-select-sm" data-role="pricing_select">
                     <option value="">&mdash; {{ _('Custom line') }} &mdash;</option>
@@ -91,7 +71,7 @@
                     {% endfor %}
                 </select>
             </div>
-            <div class="col-12 col-sm-6 col-lg-2">
+            <div class="col-12 col-sm-6">
                 <label class="form-label small mb-1">{{ _('Material') }}</label>
                 <select name="inventory_item_id" class="form-select form-select-sm" data-role="pricing_select">
                     <option value="">&mdash; {{ _('Custom line') }} &mdash;</option>
@@ -104,33 +84,34 @@
                     {% endfor %}
                 </select>
             </div>
-            <div class="col-12 col-lg-2">
+            <div class="col-12 col-sm-6">
                 <label class="form-label small mb-1">{{ _('Description') }}</label>
                 <input type="text" name="description" class="form-control form-control-sm" data-role="description" required>
             </div>
-            <div class="col-4 col-sm-3 col-lg-1">
+            <div class="col-4 col-sm-3">
                 <label class="form-label small mb-1">{{ _('Qty') }}</label>
                 <input type="number" name="quantity" class="form-control form-control-sm" value="1" min="1" required>
             </div>
-            <div class="col-8 col-sm-3 col-lg-1">
+            <div class="col-8 col-sm-3">
                 <label class="form-label small mb-1">{{ _('Price') }} ({{ currency_symbol }})</label>
                 <input type="number" name="unit_price" class="form-control form-control-sm" data-role="unit_price" step="0.01" min="0" required>
             </div>
-            <div class="col-4 col-sm-3 col-lg-1">
+            <div class="col-4 col-sm-3">
                 <label class="form-label small mb-1">{{ _('Disc. %%') }}</label>
                 <input type="number" name="line_discount_rate" class="form-control form-control-sm" step="0.01" min="0" max="100" value="0" aria-label="{{ _('Line discount %%') }}">
             </div>
-            <div class="col-4 col-sm-3 col-lg-1">
+            <div class="col-4 col-sm-3">
                 <label class="form-label small mb-1">{{ _('VAT %%') }}</label>
                 <input type="number" name="vat_rate" class="form-control form-control-sm" data-role="vat_rate" step="0.01" min="0" max="100" value="21">
             </div>
-            <div class="col-4 col-sm-3 col-lg-1">
+            <div class="col-4 col-sm-3">
                 <label class="form-label small mb-1">{{ _('Min') }}</label>
                 <input type="number" name="custom_estimated_minutes" class="form-control form-control-sm" min="0" placeholder="—">
             </div>
-            <div class="col-4 col-sm-12 col-lg-1">
-                <button type="submit" class="btn btn-primary btn-sm w-100 btn-touch" aria-label="{{ _('Add line') }}"><i class="bi bi-plus-lg"></i></button>
+            <div class="col-12 col-sm-3">
+                <button type="submit" class="btn btn-primary btn-sm w-100 btn-touch">{{ _('Add') }}</button>
             </div>
         </div>
     </form>
-</div>
+    </details>
+</section>

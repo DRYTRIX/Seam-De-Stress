@@ -10,6 +10,8 @@ from flask import (
     request,
     send_from_directory,
 )
+from flask_babel import gettext as _
+from flask_babel import ngettext
 from flask_login import current_user, login_required
 from sqlalchemy.orm import selectinload
 
@@ -19,6 +21,8 @@ from app.models.client import Client
 from app.models.order import Garment, Order, OrderStatusLog
 from app.models.settings import Settings
 from app.models.stored_file import StoredFile
+from app.services.planning import get_daily_loads
+from app.utils.labels import day_label, duration_label, sentence_start
 
 bp = Blueprint("main", __name__)
 
@@ -31,63 +35,73 @@ def _parse_order_code(q):
         return None
 
 
+def _bench_summary(to_finish, to_collect):
+    return ", ".join(
+        [
+            ngettext("%(num)s order to finish", "%(num)s orders to finish", to_finish),
+            ngettext("%(num)s waiting to be collected", "%(num)s waiting to be collected", to_collect),
+        ]
+    )
+
+
+def _week_overview(today, settings):
+    """This week's open (or booked) days, plus a warning for the first day from
+    today on that holds more work than fits."""
+    monday = today - timedelta(days=today.weekday())
+    days = [
+        day for day in get_daily_loads(monday, 7, settings) if day["capacity"] or day["minutes"]
+    ]
+    for day in days:
+        if day["date"] < today or day["minutes"] <= day["capacity"]:
+            continue
+        name = sentence_start(day_label(day["date"], "weekday"))
+        if not day["capacity"]:
+            return days, _(
+                "%(day)s has %(time)s of work, but you are closed",
+                day=name,
+                time=duration_label(day["minutes"]),
+            )
+        return days, _(
+            "%(day)s is %(over)s over your %(capacity)s",
+            day=name,
+            over=duration_label(day["minutes"] - day["capacity"]),
+            capacity=duration_label(day["capacity"]),
+        )
+    return days, None
+
+
 @bp.route("/")
 @login_required
 def dashboard():
     today = date.today()
     due_soon_until = today + timedelta(days=3)
 
-    _order_load = selectinload(Order.client)
-    today_pickups = (
-        Order.query.options(_order_load)
+    _order_load = (
+        selectinload(Order.client),
+        selectinload(Order.garments).selectinload(Garment.lines),
+    )
+    # Ready orders are finished work: they belong in "Ready to collect" only.
+    bench = (
+        Order.query.options(*_order_load)
         .filter(
-            Order.promised_date == today,
-            Order.status.in_(ACTIVE_ORDER_STATUSES),
+            Order.status.in_([s for s in ACTIVE_ORDER_STATUSES if s != "ready"]),
             Order.deleted_at.is_(None),
+            db.or_(
+                Order.status == "in_progress",
+                Order.promised_date <= due_soon_until,
+                Order.scheduled_date <= today,
+            ),
         )
-        .order_by(Order.id)
         .all()
     )
-    due_soon = (
-        Order.query.options(_order_load)
-        .filter(
-            Order.promised_date > today,
-            Order.promised_date <= due_soon_until,
-            Order.status.in_(ACTIVE_ORDER_STATUSES),
-            Order.deleted_at.is_(None),
-        )
-        .order_by(Order.promised_date)
-        .all()
-    )
-    overdue = (
-        Order.query.options(_order_load)
-        .filter(
-            Order.promised_date < today,
-            Order.status.in_(ACTIVE_ORDER_STATUSES),
-            Order.deleted_at.is_(None),
-        )
-        .order_by(Order.promised_date)
-        .all()
-    )
+    bench.sort(key=lambda o: (o.promised_date or o.scheduled_date or date.max, not o.express, o.id))
+    ready_query = Order.query.filter(Order.status == "ready", Order.deleted_at.is_(None))
+    ready_count = ready_query.count()
     ready_for_pickup = (
-        Order.query.options(_order_load)
-        .filter(Order.status == "ready", Order.deleted_at.is_(None))
-        .order_by(Order.updated_at.asc())
-        .limit(25)
-        .all()
-    )
-    todays_bench = (
-        Order.query.options(_order_load)
-        .filter(
-            Order.scheduled_date == today,
-            Order.status.in_(ACTIVE_ORDER_STATUSES),
-            Order.deleted_at.is_(None),
-        )
-        .order_by(Order.id)
-        .all()
+        ready_query.options(*_order_load).order_by(Order.updated_at.asc()).limit(25).all()
     )
     unpaid_picked_up = (
-        Order.query.options(_order_load)
+        Order.query.options(*_order_load)
         .filter(
             Order.status == "picked_up",
             Order.deleted_at.is_(None),
@@ -97,9 +111,6 @@ def dashboard():
         .limit(25)
         .all()
     )
-    in_progress_count = Order.query.filter(
-        Order.status == "in_progress", Order.deleted_at.is_(None)
-    ).count()
     recent_activity = (
         OrderStatusLog.query.options(
             selectinload(OrderStatusLog.order).selectinload(Order.client),
@@ -110,17 +121,15 @@ def dashboard():
         .all()
     )
 
-    quick_action_orders = (
-        list(ready_for_pickup) + today_pickups + due_soon + overdue + todays_bench
-    )
-    next_status_map = {o.id: next_order_status(o.status) for o in quick_action_orders}
+    next_status_map = {o.id: next_order_status(o.status) for o in bench + ready_for_pickup}
+    settings = Settings.get_solo()
+    week, week_warning = _week_overview(today, settings)
 
     setup_steps = None
     if current_user.is_admin:
         from app.services.onboarding import setup_incomplete
         from app.services.onboarding import setup_steps as _setup_steps
 
-        settings = Settings.get_solo()
         if setup_incomplete(settings):
             setup_steps = _setup_steps(settings)
 
@@ -132,13 +141,14 @@ def dashboard():
 
     return render_template(
         "main/dashboard.html",
-        today_pickups=today_pickups,
-        due_soon=due_soon,
-        overdue=overdue,
+        today=today,
+        summary=_bench_summary(len(bench), ready_count),
+        week=week,
+        week_warning=week_warning,
+        bench=bench,
+        ready_count=ready_count,
         ready_for_pickup=ready_for_pickup,
-        todays_bench=todays_bench,
         unpaid_picked_up=unpaid_picked_up,
-        in_progress_count=in_progress_count,
         recent_activity=recent_activity,
         next_status_map=next_status_map,
         setup_steps=setup_steps,
@@ -150,7 +160,6 @@ def dashboard():
 @login_required
 def dismiss_onboarding():
     from flask import flash, redirect, url_for
-    from flask_babel import gettext as _
 
     if not current_user.is_admin:
         flash(_("Only admins can dismiss the setup checklist."), "warning")

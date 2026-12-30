@@ -1,21 +1,44 @@
 {% extends "portal/base_portal.html" %}
+{% from "partials/_thread.html" import progress_thread with context %}
 {% block title %}{{ order.code }} - {{ shop_name or app_name }}{% endblock %}
 
+{% block portal_heading %}
+<h1>
+    {% if order.status == 'received' %}{{ _('We have received your order') }}
+    {% elif order.status == 'in_progress' %}{{ _('We are working on your order') }}
+    {% elif order.status == 'ready' %}{{ _('Your order is ready to collect') }}
+    {% elif order.status == 'picked_up' %}{{ _('Your order has been collected') }}
+    {% else %}{{ _('This order was cancelled.') }}{% endif %}
+</h1>
+<p>
+    {{ _('Order %(code)s.', code=order.code) }}
+    {% if order.status in ('received', 'in_progress') %}
+    {{ _('Ready by %(date)s.', date=day_label(order.promised_date)) if order.promised_date else _('We will confirm the date with you.') }}
+    {% endif %}
+</p>
+{% endblock %}
+
 {% block content %}
-        {% if order.status == 'ready' %}
-        <div class="card-sds p-3 mb-3 text-center" style="background: rgba(var(--sds-success-rgb),0.08); border-color: rgba(var(--sds-success-rgb),0.3);">
-            <div class="fw-bold text-success"><i class="bi bi-check-circle me-1"></i> {{ _('Ready for pickup!') }}</div>
-        </div>
-        {% elif order.status == 'cancelled' %}
-        <div class="card-sds p-3 mb-3 text-center" style="background: rgba(var(--sds-danger-rgb),0.06); border-color: rgba(var(--sds-danger-rgb),0.25);">
-            <div class="fw-bold text-danger">{{ _('This order was cancelled.') }}</div>
-        </div>
+        {% if order.status != 'cancelled' %}
+        {{ progress_thread(order.status, {
+            'received': order_status_label('received'),
+            'in_progress': order_status_label('in_progress'),
+            'ready': _('Ready'),
+            'picked_up': order_status_label('picked_up'),
+        }) }}
+        {% endif %}
+
+        {% if next_appointment %}
+        <p class="portal-note">
+            {{ appointment_type_label(next_appointment.appointment_type) }}:
+            <strong>{{ day_label(next_appointment.date) }}, {{ next_appointment.start_time.strftime('%H:%M') }}</strong>
+        </p>
         {% endif %}
 
         {% if order.approval_required %}
         {% if order.approval_status in (None, 'pending') %}
         <div class="card-sds p-4 mb-3">
-            <div class="eyebrow mb-2">{{ _('Estimate approval') }}</div>
+            <h2>{{ _('Estimate approval') }}</h2>
             <p class="small text-secondary-custom mb-3">{{ _('Please review the estimate and approve or decline before we start work.') }}</p>
             {% if settings.portal_show_prices %}
             <div class="d-flex justify-content-between fw-bold mb-3">
@@ -52,115 +75,62 @@
         {% endif %}
         {% endif %}
 
-        <div class="card-sds p-4 mb-3">
-            <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
-                <div>
-                    <div class="eyebrow mb-1">{{ _('Order') }}</div>
-                    <div class="h5 fw-bold mb-0">{{ order.code }}</div>
-                </div>
-                <span class="badge-soft badge-soft-{{ order_status_badge(order.status) }} fs-6">{{ order_status_label(order.status) }}</span>
-            </div>
-
-            {% if order.status != 'cancelled' %}
-            <div class="d-flex justify-content-between mb-2" style="max-width: 100%;">
-                {% set steps = ['received', 'in_progress', 'ready', 'picked_up'] %}
-                {% set current_index = steps.index(order.status) if order.status in steps else -1 %}
-                {% for step in steps %}
-                {% set reached = current_index >= loop.index0 %}
-                <div class="text-center flex-fill">
-                    <div class="mx-auto mb-1 d-flex align-items-center justify-content-center"
-                         style="width: 1.75rem; height: 1.75rem; border-radius: 50%; font-size: 0.75rem;
-                                background: {{ 'var(--sds-primary)' if reached else 'var(--sds-border)' }};
-                                color: {{ '#fff' if reached else 'var(--sds-text-muted)' }};">
-                        {{ loop.index }}
-                    </div>
-                    <div class="small {{ 'fw-semibold' if reached else 'text-muted-custom' }}">{{ order_status_label(step) }}</div>
-                </div>
-                {% endfor %}
-            </div>
-            {% endif %}
-
-            <hr>
-            <p class="mb-0 small text-secondary-custom">
-                {{ _('Promised date:') }} {{ order.promised_date.strftime('%d/%m/%Y') if order.promised_date else _('to be confirmed') }}
-                {% if order.express %}&middot; <span class="text-warning fw-semibold">{{ _('Express') }}</span>{% endif %}
-            </p>
-            {% if next_appointment %}
-            <p class="mb-0 mt-2 small">
-                <i class="bi bi-calendar-check me-1"></i>
-                {{ _('Next appointment:') }}
-                <strong>{{ next_appointment.date.strftime('%d/%m/%Y') }} {{ next_appointment.start_time.strftime('%H:%M') }}</strong>
-                &middot; {{ appointment_type_label(next_appointment.appointment_type) }}
-            </p>
-            {% endif %}
-        </div>
-
-        <div class="card-sds p-4 mb-3">
-            <div class="eyebrow mb-3">{{ _('Garments') }}</div>
+        <section aria-label="{{ _('Garments') }}">
             {% for garment in order.garments %}
-            <div class="mb-3 {{ 'pb-3 border-bottom' if not loop.last }}">
-                <div class="fw-semibold">
-                    {{ garment_type_label(garment.garment_type) }}
-                    {% if garment.color %}&middot; {{ garment.color }}{% endif %}
-                </div>
-                <ul class="list-unstyled small mb-0 mt-1">
-                    {% for line in garment.lines %}
-                    <li class="d-flex justify-content-between">
-                        <span>{{ line.description }}{{ ' x' + line.quantity|string if line.quantity > 1 }}</span>
-                        {% if settings.portal_show_prices %}<span>{{ currency_symbol }}{{ "%.2f"|format(line.line_total_with_vat) }}</span>{% endif %}
-                    </li>
-                    {% else %}
-                    <li class="text-secondary-custom">{{ _('Alterations to be confirmed.') }}</li>
-                    {% endfor %}
-                </ul>
-            </div>
+            <h2>{{ garment_type_label(garment.garment_type) }}{% if garment.color %}, {{ garment.color }}{% endif %}</h2>
+            <ul class="list-unstyled sum-rows">
+                {% for line in garment.lines %}
+                <li>
+                    <span>{{ line.description }}{{ ' × ' ~ line.quantity if line.quantity > 1 }}</span>
+                    {% if settings.portal_show_prices %}<span>{{ currency_symbol }}{{ "%.2f"|format(line.line_total_with_vat) }}</span>{% endif %}
+                </li>
+                {% else %}
+                <li class="text-secondary-custom">{{ _('Alterations to be confirmed.') }}</li>
+                {% endfor %}
+            </ul>
             {% else %}
             <p class="text-secondary-custom mb-0">{{ _('Garments are being prepared — check back soon.') }}</p>
             {% endfor %}
 
-            {% if settings.portal_show_prices %}
-            <div class="d-flex justify-content-between fw-bold pt-2 border-top">
-                <span>{{ _('Total (incl. VAT)') }}</span>
-                <span>{{ currency_symbol }}{{ "%.2f"|format(order.total) }}</span>
-            </div>
-            {% if order.balance_due > 0 %}
-            <div class="d-flex justify-content-between small pt-1">
-                <span>{{ _('Balance due') }}</span>
-                <span>{{ currency_symbol }}{{ "%.2f"|format(order.balance_due) }}</span>
-            </div>
+            {% if settings.portal_show_prices and order.garments %}
+            <dl class="sum-rows mb-0">
+                <div class="{{ 'is-total' if order.balance_due == order.total or order.balance_due <= 0 }}"><dt>{{ _('Total (incl. VAT)') }}</dt><dd>{{ currency_symbol }}{{ "%.2f"|format(order.total) }}</dd></div>
+                {% if order.balance_due > 0 and order.balance_due != order.total %}
+                <div class="is-total"><dt>{{ _('Still to pay') }}</dt><dd>{{ currency_symbol }}{{ "%.2f"|format(order.balance_due) }}</dd></div>
+                {% elif order.balance_due <= 0 and order.total > 0 %}
+                <div><dt>{{ _('Paid') }}</dt><dd><i class="bi bi-check-lg text-success" aria-hidden="true"></i></dd></div>
+                {% endif %}
+            </dl>
             {% endif %}
-            {% endif %}
-        </div>
+        </section>
 
         {% if request.args.get('payment') == 'processing' %}
         <div class="alert alert-info small mb-3">{{ _('Payment is processing — this page will update once Mollie confirms.') }}</div>
         {% endif %}
-        {% if mollie_enabled and order.balance_due > 0 %}
-        <div class="mb-3 text-center">
+        <div class="portal-actions">
+            {% if mollie_enabled and order.balance_due > 0 %}
             <form method="post" action="{{ url_for('portal.pay', token=order.portal_token) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn-primary">
-                    <i class="bi bi-credit-card me-1"></i> {{ _('Pay now') }}
-                </button>
+                <button type="submit" class="btn btn-primary">{{ _('Pay now') }}</button>
             </form>
+            {% elif payment_url %}
+            <a href="{{ payment_url }}" class="btn btn-primary" target="_blank" rel="noopener">{{ _('Pay online') }}</a>
+            {% endif %}
+            {% if settings.company_address %}
+            <a href="https://www.google.com/maps/search/?api=1&amp;query={{ settings.company_address|replace('\n', ', ')|urlencode }}" class="btn btn-outline-primary" target="_blank" rel="noopener noreferrer">{{ _('Get directions') }}</a>
+            {% endif %}
+            <a href="#messages" class="btn btn-outline-primary">{{ _('Send a message') }}</a>
         </div>
-        {% elif payment_url %}
-        <div class="mb-3 text-center">
-            <a href="{{ payment_url }}" class="btn btn-primary" target="_blank" rel="noopener">
-                <i class="bi bi-credit-card me-1"></i> {{ _('Pay online') }}
-            </a>
-        </div>
-        {% endif %}
 
-        <div class="card-sds p-4 mb-3">
-            <div class="eyebrow mb-3">{{ _('Messages') }}</div>
+        <section id="messages">
+            <h2>{{ _('Messages') }}</h2>
             {% if messages %}
             <ul class="list-unstyled mb-3">
                 {% for msg in messages %}
                 <li class="mb-2 p-2 rounded" style="background: {{ 'var(--sds-accent-soft)' if msg.is_from_client else 'var(--sds-bg-muted)' }};">
                     <div class="small text-secondary-custom mb-1">
                         {{ _('You') if msg.is_from_client else (settings.company_name or app_name) }}
-                        &middot; {{ msg.created_at.strftime('%d/%m/%Y %H:%M') }}
+                        {{ msg.created_at.strftime('%d/%m/%Y %H:%M') }}
                     </div>
                     <div style="white-space: pre-wrap;">{{ msg.body }}</div>
                 </li>
@@ -175,15 +145,16 @@
                     {{ form.body(class_="form-control" + (" is-invalid" if form.body.errors else "")) }}
                     {% for error in form.body.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
                 </div>
-                <button type="submit" class="btn btn-sm btn-outline-primary">{{ _('Send message') }}</button>
+                <button type="submit" class="btn btn-outline-primary">{{ _('Send message') }}</button>
             </form>
-        </div>
+        </section>
 
         {% if settings.company_address or settings.company_phone or settings.opening_hours %}
-        <div class="card-sds p-4 text-center small text-secondary-custom">
-            {% if settings.company_address %}<div>{{ settings.company_address }}</div>{% endif %}
-            {% if settings.company_phone %}<div>{{ settings.company_phone }}</div>{% endif %}
-            {% if settings.opening_hours %}<div>{{ settings.opening_hours }}</div>{% endif %}
-        </div>
+        <section class="text-secondary-custom">
+            <h2>{{ shop_name or app_name }}</h2>
+            {% if settings.company_address %}<div style="white-space: pre-line;">{{ settings.company_address }}</div>{% endif %}
+            {% if settings.company_phone %}<div><a href="tel:{{ settings.company_phone }}">{{ settings.company_phone }}</a></div>{% endif %}
+            {% if settings.opening_hours %}<div style="white-space: pre-line;">{{ settings.opening_hours }}</div>{% endif %}
+        </section>
         {% endif %}
 {% endblock %}

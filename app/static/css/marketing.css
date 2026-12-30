@@ -422,18 +422,79 @@ body.mkt-body {
     min-height: 100vh;
     background: var(--mkt-bg);
 }
-.portal-topbar {
-    background: var(--mkt-card);
-    border-bottom: 1px solid var(--mkt-border);
-    padding: 0.85rem 0;
+.portal-wrap {
+    max-width: 560px;
+    margin: 0 auto;
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
 }
-.portal-brand {
-    display: inline-flex;
+.portal-head {
+    background: var(--sds-primary);
+    color: #fff;
+    padding: 1.5rem 0 2rem;
+}
+.portal-head__shop {
+    display: flex;
     align-items: center;
-    gap: 0.6rem;
+    gap: 0.75rem;
+    font-weight: 600;
+    color: #e2c9dc;
+}
+.portal-head__shop img {
+    object-fit: contain;
+    background: #fff;
+    border-radius: 0.5rem;
+    padding: 0.2rem;
+}
+.portal-head h1 {
+    margin: 1.75rem 0 0.5rem;
+    font-size: 2.375rem;
+    line-height: 1.05;
     font-weight: 700;
-    color: var(--mkt-text);
-    text-decoration: none;
+    letter-spacing: -0.01em;
+    color: #fff;
+    text-wrap: balance;
+}
+.portal-head p {
+    margin: 0;
+    color: #e2c9dc;
+}
+.portal-main {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+    padding-top: 1.75rem;
+    padding-bottom: 1.75rem;
+}
+.portal-main h2 {
+    font-size: 1.1875rem;
+    font-weight: 700;
+    margin: 0 0 0.6rem;
+}
+.portal-main .sum-rows + h2 { margin-top: 1.25rem; }
+.portal-main .sum-rows { margin-bottom: 0; }
+.portal-main > *,
+.portal-main .alert { margin-bottom: 0 !important; }
+.portal-note {
+    background: var(--sds-accent-soft);
+    border-radius: var(--sds-radius);
+    padding: 0.85rem 1rem;
+}
+.portal-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+}
+.portal-actions .btn {
+    width: 100%;
+    min-height: 3.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.portal-made-with {
+    font-size: 0.8125rem;
+    color: var(--sds-text-secondary);
 }
 
 /* Signup plan picker */

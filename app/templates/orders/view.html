@@ -1,246 +1,143 @@
 {% extends "base.html" %}
-{% block title %}{{ order.code }} - {{ app_name }}{% endblock %}
+{% from "partials/_thread.html" import progress_thread with context %}
+{% from "orders/_actions.html" import next_step with context %}
+{% block title %}{{ order.code }}, {{ order.client.name }} - {{ app_name }}{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
+<div class="page-head align-items-end">
     <div>
-        <a href="{{ url_for('orders.list_orders') }}" class="text-secondary-custom small"><i class="bi bi-arrow-left"></i> {{ _('Back to orders') }}</a>
-        <h1 class="h3 fw-bold mt-1 mb-1">
-            {{ order.code }}
-            {% if order.express %}<span class="badge-soft badge-soft-warning"><i class="bi bi-lightning-charge"></i> {{ _('Express') }}</span>{% endif %}
+        <a href="{{ url_for('orders.list_orders') }}" class="text-secondary-custom">{{ _('Back to orders') }}</a>
+        <h1 class="mt-2">{{ order.client.name }}</h1>
+        <p>
+            {{ order.code }}, {{ _('promised %(date)s', date=day_label(order.promised_date)) if order.promised_date else _('no promised date') }}
+            {% if order.express %}<span class="badge-soft badge-soft-primary">{{ _('Express') }}</span>{% endif %}
             {% if order.is_overdue %}<span class="badge-soft badge-soft-danger">{{ _('Overdue') }}</span>{% endif %}
+            {% if order.status == 'cancelled' %}<span class="badge-soft badge-soft-{{ order_status_badge(order.status) }}">{{ order_status_label(order.status) }}</span>{% endif %}
             {% if order.approval_required %}
-            <span class="badge-soft badge-soft-{{ 'success' if order.approval_status == 'approved' else ('danger' if order.approval_status == 'declined' else 'warning') }}">
-                {{ approval_status_label(order.approval_status or 'pending') }}
-            </span>
+            <span class="badge-soft badge-soft-{{ 'success' if order.approval_status == 'approved' else ('danger' if order.approval_status == 'declined' else 'warning') }}">{{ approval_status_label(order.approval_status or 'pending') }}</span>
             {% endif %}
             {% if order.invoice_id and current_user.is_admin %}
-            <a href="{{ url_for('invoices.view', invoice_id=order.invoice_id) }}" class="badge-soft badge-soft-primary">
-                <i class="bi bi-receipt"></i> {{ order.invoice.invoice_number }}
-            </a>
+            <a href="{{ url_for('invoices.view', invoice_id=order.invoice_id) }}" class="badge-soft badge-soft-primary">{{ order.invoice.invoice_number }}</a>
             {% endif %}
-        </h1>
-        <p class="mb-0">
-            <a href="{{ url_for('clients.view', client_id=order.client.id) }}">{{ order.client.name }}</a>
-            &middot; {{ _('Intake %(date)s', date=order.intake_date.strftime('%d/%m/%Y')) }}
-            &middot; {{ _('Promised %(date)s', date=order.promised_date.strftime('%d/%m/%Y')) if order.promised_date else _('Promised: not set') }}
-            {% if order.scheduled_date %}&middot; {{ _('Scheduled %(date)s', date=order.scheduled_date.strftime('%d/%m/%Y')) }}{% endif %}
-            {% if order.assigned_staff %}&middot; {{ _('Assigned to %(name)s', name=order.assigned_staff.full_name) }}{% endif %}
-            &middot; <a href="{{ url_for('orders.edit', order_id=order.id) }}">{{ _('Edit dates') }}</a>
         </p>
-        {% if suggested_date and suggested_date != order.scheduled_date %}
-        <p class="mb-0 small text-secondary-custom">
-            {{ _('Suggested work day: %(date)s', date=suggested_date.strftime('%d/%m/%Y')) }}
-            (<a href="{{ url_for('orders.edit', order_id=order.id) }}">{{ _('use this date') }}</a>)
+        {% if order.scheduled_date or order.assigned_staff or (suggested_date and suggested_date != order.scheduled_date) %}
+        <p class="page-head__meta">
+            {% if order.scheduled_date %}{{ _('Work planned for %(date)s.', date=day_label(order.scheduled_date)) }}{% endif %}
+            {% if order.assigned_staff %}{{ _('Assigned to %(name)s.', name=order.assigned_staff.full_name) }}{% endif %}
+            {% if suggested_date and suggested_date != order.scheduled_date %}{{ _('Quietest day to work on it: %(date)s.', date=day_label(suggested_date)) }}
+            <a href="{{ url_for('orders.edit', order_id=order.id) }}">{{ _('Change planning') }}</a>{% endif %}
         </p>
         {% endif %}
     </div>
-    <div class="d-flex gap-2 flex-wrap align-items-start">
-        <div class="d-none d-md-flex gap-2 flex-wrap">
-            <a href="{{ url_for('orders.messages', order_id=order.id) }}" class="btn btn-outline-secondary">
-                <i class="bi bi-chat-left-text me-1"></i> {{ _('Messages') }}
-                {% if unread_client_messages %}
-                <span class="badge text-bg-danger">{{ unread_client_messages }}</span>
-                {% endif %}
-            </a>
-            <a href="{{ url_for('orders.receipt', order_id=order.id) }}" class="btn btn-outline-secondary" target="_blank">
-                <i class="bi bi-receipt me-1"></i> {{ _('Receipt') }}
-            </a>
-            <a href="{{ url_for('orders.order_tickets', order_id=order.id) }}" class="btn btn-outline-secondary" target="_blank">
-                <i class="bi bi-printer me-1"></i> {{ _('Print tickets') }}
-            </a>
-            {% if not order.invoice_id and order.status != 'cancelled' and current_user.is_admin %}
-            <a href="{{ url_for('invoices.create', client_id=order.client.id) }}" class="btn btn-outline-secondary">
-                <i class="bi bi-plus-lg me-1"></i> {{ _('Invoice') }}
-            </a>
-            {% endif %}
-        </div>
-        <div class="dropdown d-md-none">
-            <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                {{ _('More') }}
-            </button>
+    <div class="page-head__actions">
+        <a href="{{ url_for('orders.order_tickets', order_id=order.id) }}" class="btn btn-outline-primary btn-page" target="_blank">{{ _('Print tickets') }}</a>
+        <a href="{{ url_for('orders.edit', order_id=order.id) }}" class="btn btn-outline-primary btn-page">{{ _('Edit') }}</a>
+        <div class="dropdown">
+            <button class="btn btn-outline-primary btn-page dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">{{ _('More') }}</button>
             <ul class="dropdown-menu dropdown-menu-end">
-                <li>
-                    <a class="dropdown-item" href="{{ url_for('orders.messages', order_id=order.id) }}">
-                        <i class="bi bi-chat-left-text me-1"></i> {{ _('Messages') }}
-                        {% if unread_client_messages %}<span class="badge text-bg-danger">{{ unread_client_messages }}</span>{% endif %}
-                    </a>
-                </li>
-                <li>
-                    <a class="dropdown-item" href="{{ url_for('orders.receipt', order_id=order.id) }}" target="_blank">
-                        <i class="bi bi-receipt me-1"></i> {{ _('Receipt') }}
-                    </a>
-                </li>
-                <li>
-                    <a class="dropdown-item" href="{{ url_for('orders.order_tickets', order_id=order.id) }}" target="_blank">
-                        <i class="bi bi-printer me-1"></i> {{ _('Print tickets') }}
-                    </a>
-                </li>
+                <li><a class="dropdown-item" href="{{ url_for('orders.receipt', order_id=order.id) }}" target="_blank">{{ _('Receipt') }}</a></li>
                 {% if not order.invoice_id and order.status != 'cancelled' and current_user.is_admin %}
-                <li>
-                    <a class="dropdown-item" href="{{ url_for('invoices.create', client_id=order.client.id) }}">
-                        <i class="bi bi-plus-lg me-1"></i> {{ _('Invoice') }}
-                    </a>
-                </li>
+                <li><a class="dropdown-item" href="{{ url_for('invoices.create', client_id=order.client.id) }}">{{ _('Create invoice') }}</a></li>
                 {% endif %}
-            </ul>
-        </div>
-    </div>
-</div>
-
-<div class="row g-3 mb-3">
-    <div class="col-lg-8">
-        <div class="card-sds p-4">
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <div>
-                    <div class="eyebrow mb-1">{{ _('Status') }}</div>
-                    <span class="badge-soft badge-soft-{{ order_status_badge(order.status) }} fs-6">{{ order_status_label(order.status) }}</span>
-                </div>
-                <div class="d-flex gap-2 flex-wrap order-floor-actions">
-                    {% if next_status %}
-                    <form method="post" action="{{ url_for('orders.update_status', order_id=order.id) }}" class="d-none d-md-inline">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <input type="hidden" name="status" value="{{ next_status }}">
-                        <button type="submit" class="btn btn-primary btn-sm btn-touch">{{ _('Mark as %(status)s', status=order_status_label(next_status)) }}</button>
-                    </form>
-                    {% endif %}
-                    {% if order.status == 'ready' %}
-                    <form method="post" action="{{ url_for('orders.pickup_and_pay', order_id=order.id) }}" class="d-none d-md-flex align-items-center gap-1 flex-wrap">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <input type="number" step="0.01" min="0" name="payment_amount" class="form-control form-control-sm" style="max-width: 110px;" placeholder="{{ _('Amount') }}" aria-label="{{ _('Amount') }}" title="{{ _('Leave empty for full balance') }}">
-                        <select name="payment_method" class="form-select form-select-sm" style="max-width: 9rem;" aria-label="{{ _('Payment method') }}">
-                            <option value="cash">{{ _('Cash') }}</option>
-                            <option value="card">{{ _('Card') }}</option>
-                            <option value="transfer">{{ _('Transfer') }}</option>
-                            <option value="payconiq">{{ _('Payconiq') }}</option>
-                            <option value="other">{{ _('Other') }}</option>
-                        </select>
-                        <button type="submit" class="btn btn-primary btn-sm btn-touch">{{ _('Pick up & pay') }}</button>
-                    </form>
-                    {% endif %}
-                    {% if order.status not in ('picked_up', 'cancelled') %}
-                    <form method="post" action="{{ url_for('orders.update_status', order_id=order.id) }}" onsubmit="return confirm({{ _('Cancel this order?')|tojson }});">
+                {% if order.status not in ('picked_up', 'cancelled') %}
+                <li>
+                    <form method="post" action="{{ url_for('orders.update_status', order_id=order.id) }}" onsubmit="return confirm({{ _('Cancel this order?')|tojson|forceescape }});">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="status" value="cancelled">
-                        <button type="submit" class="btn btn-outline-danger btn-sm btn-touch">{{ _('Cancel order') }}</button>
+                        <button type="submit" class="dropdown-item text-danger">{{ _('Cancel order') }}</button>
                     </form>
-                    {% elif order.status == 'cancelled' and not order.invoice_id and current_user.is_admin %}
-                    <form method="post" action="{{ url_for('orders.delete_order', order_id=order.id) }}" onsubmit="return confirm('{{ _('Permanently delete this cancelled order?') }}');">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="btn btn-outline-danger btn-sm btn-touch">{{ _('Delete order') }}</button>
-                    </form>
-                    {% endif %}
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-lg-4">
-        <div class="card-sds p-4">
-            <div class="eyebrow mb-1">{{ _('Payment') }}</div>
-            <div class="small mb-2">
-                {{ _('Paid') }}: {{ currency_symbol }}{{ "%.2f"|format(order.amount_paid or 0) }}
-                &middot; {{ _('Balance') }}: {{ currency_symbol }}{{ "%.2f"|format(order.balance_due) }}
-                <span class="badge-soft badge-soft-{{ payment_status_badge(order.payment_status) }} ms-1">{{ payment_status_label(order.payment_status) }}</span>
-            </div>
-            <form method="post" action="{{ url_for('orders.update_payment_status', order_id=order.id) }}" class="d-flex gap-2 flex-wrap order-floor-actions align-items-center">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="number" step="0.01" min="0" name="payment_amount" class="form-control form-control-sm" style="max-width: 120px;" placeholder="{{ _('Amount') }}" aria-label="{{ _('Amount') }}" title="{{ _('Leave empty for full balance') }}">
-                <select name="payment_method" class="form-select form-select-sm" style="max-width: 9rem;" aria-label="{{ _('Payment method') }}">
-                    <option value="cash">{{ _('Cash') }}</option>
-                    <option value="card">{{ _('Card') }}</option>
-                    <option value="transfer">{{ _('Transfer') }}</option>
-                    <option value="payconiq">{{ _('Payconiq') }}</option>
-                    <option value="other">{{ _('Other') }}</option>
-                </select>
-                <button type="submit" class="btn btn-outline-secondary btn-sm btn-touch">{{ _('Record payment') }}</button>
-                <button type="submit" name="amount_paid" value="{{ '%.2f'|format(order.total) }}" class="btn btn-outline-secondary btn-sm btn-touch">{{ _('Mark paid') }}</button>
-            </form>
-            {% if order.payments %}
-            <ul class="list-unstyled small mb-0 mt-3">
-                {% for pay in order.payments %}
-                <li class="d-flex justify-content-between align-items-center gap-2 py-1 {{ 'border-bottom' if not loop.last }}">
-                    <span class="text-secondary-custom">
-                        {{ pay.paid_at.strftime('%d/%m %H:%M') }} · {{ payment_method_label(pay.method) }} ·
-                        {{ currency_symbol }}{{ "%.2f"|format(pay.amount) }}
-                        {% if pay.is_deposit %}<span class="badge-soft badge-soft-info ms-1">{{ _('Deposit') }}</span>{% endif %}
-                    </span>
-                    {% if current_user.is_admin %}
-                    <form method="post" action="{{ url_for('orders.delete_payment', order_id=order.id, payment_id=pay.id) }}" onsubmit="return confirm({{ _('Remove this payment?')|tojson }});">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="btn btn-link btn-sm p-0 text-danger">{{ _('Delete') }}</button>
-                    </form>
-                    {% endif %}
                 </li>
-                {% endfor %}
-            </ul>
-            {% endif %}
-            {% if order.online_payments %}
-            <ul class="list-unstyled small mb-0 mt-3">
-                {% for pay in order.online_payments[:5] %}
-                <li class="text-secondary-custom">
-                    {{ pay.created_at.strftime('%d/%m %H:%M') }} · {{ pay.provider }} ·
-                    {{ currency_symbol }}{{ "%.2f"|format(pay.amount) }} · {{ pay.status }}
+                {% elif order.status == 'cancelled' and not order.invoice_id and current_user.is_admin %}
+                <li>
+                    <form method="post" action="{{ url_for('orders.delete_order', order_id=order.id) }}" onsubmit="return confirm({{ _('Permanently delete this cancelled order?')|tojson|forceescape }});">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="dropdown-item text-danger">{{ _('Delete order') }}</button>
+                    </form>
                 </li>
-                {% endfor %}
+                {% endif %}
             </ul>
-            {% endif %}
         </div>
+        <div class="d-none d-md-block btn-page-wrap">{{ next_step(order, next_status, uid='head') }}</div>
     </div>
 </div>
 
-{% if order.status == 'received' and order.client.consent_notifications and (order.client.email or order.client.phone) %}
-<div class="card-sds p-3 mb-3">
-    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
-        <div>
-            <div class="eyebrow mb-1">{{ _('Order confirmation') }}</div>
-            <p class="small text-secondary-custom mb-0">{{ _('Send the intake confirmation to the client.') }}</p>
-        </div>
-        <div class="d-flex flex-wrap gap-2">
-            {% if order.client.email %}
-            <form method="post" action="{{ url_for('orders.send_intake_confirmation', order_id=order.id) }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="channel" value="email">
-                <button type="submit" class="btn btn-sm btn-outline-primary">
-                    <i class="bi bi-envelope me-1"></i> {{ _('Send order confirmation') }}
-                </button>
-            </form>
-            {% endif %}
-        </div>
-    </div>
-</div>
+{% if order.status != 'cancelled' %}
+<section class="mb-4" aria-label="{{ _('Progress') }}">
+    {{ progress_thread(order.status, {
+        'received': order_status_label('received'),
+        'in_progress': order_status_label('in_progress'),
+        'ready': order_status_label('ready'),
+        'picked_up': order_status_label('picked_up'),
+    }, status_dates) }}
+</section>
 {% endif %}
 
-{% if order.status not in ('cancelled',) %}
-<div class="row g-3 mb-3">
-    <div class="col-lg-8">
-        <div class="card-sds p-4 h-100">
-            <div class="eyebrow mb-2">{{ _('Client portal') }}</div>
-            {% if order.portal_active %}
-            {% set portal_url = url_for('portal.view', token=order.portal_token, _external=True) %}
-            <div class="d-flex align-items-center gap-2 flex-wrap">
-                <input type="text" id="portal-url-{{ order.id }}" class="form-control form-control-sm" value="{{ portal_url }}" readonly style="max-width: 360px;">
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-copy-target="#portal-url-{{ order.id }}">
-                    <i class="bi bi-clipboard"></i> {{ _('Copy') }}
-                </button>
-                <a href="{{ portal_url }}" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="bi bi-box-arrow-up-right"></i> {{ _('Open') }}</a>
-                <form method="post" action="{{ url_for('orders.revoke_portal', order_id=order.id) }}" onsubmit="return confirm('{{ _('Revoke this tracking link? The client will no longer be able to view it.') }}');">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-sm btn-outline-danger">{{ _('Revoke') }}</button>
-                </form>
+<div class="row g-4">
+    <div class="col-xl-7">
+        {% for garment in order.garments %}
+        {% include "orders/_garment_card.html" %}
+        {% else %}
+        <div class="card-sds mb-4">
+            <div class="empty-state">
+                <img src="{{ url_for('static', filename='images/empty-state.svg') }}" alt="" width="140" height="70">
+                <h2 class="h5">{{ _('No garments yet') }}</h2>
+                <p class="mb-3">{{ _('Add the first garment to start building this order.') }}</p>
+                <a href="{{ url_for('orders.create_garment', order_id=order.id) }}" class="btn btn-primary">{{ _('Add garment') }}</a>
             </div>
-            <p class="small text-secondary-custom mb-0 mt-2">{{ _('No login required. Also printed as a QR code on the client receipt.') }}</p>
-            {% else %}
-            <p class="small text-secondary-custom mb-2">{{ _('This link has been revoked.') if order.portal_token else _('No tracking link yet.') }}</p>
-            <form method="post" action="{{ url_for('orders.regenerate_portal', order_id=order.id) }}">
+        </div>
+        {% endfor %}
+        {% if order.garments %}
+        <section class="card-sds panel mb-4">
+            <div id="order-totals">{% include "orders/_totals.html" %}</div>
+            <a href="{{ url_for('orders.create_garment', order_id=order.id) }}" class="btn btn-outline-primary btn-touch mt-3">{{ _('Add garment') }}</a>
+        </section>
+        {% endif %}
+    </div>
+
+    <div class="col-xl-5 d-flex flex-column gap-4">
+        <section class="card-sds panel" id="order-payment">{% include "orders/_payment.html" %}</section>
+
+        <section class="card-sds panel">
+            <h2>{{ _('Client') }}</h2>
+            <p class="text-secondary-custom">
+                <a href="{{ url_for('clients.view', client_id=order.client.id) }}">{{ order.client.name }}</a>{% if order.client.phone %}, <a href="tel:{{ order.client.phone }}">{{ order.client.phone }}</a>{% endif %}<br>
+                {{ _('Language: %(language)s', language=language_label(order.client.preferred_language)) }}
+            </p>
+            <a href="{{ url_for('orders.messages', order_id=order.id) }}" class="btn btn-outline-primary btn-touch">{{ _('Messages') }}{% if unread_client_messages %} <span class="badge text-bg-danger">{{ unread_client_messages }}</span>{% endif %}</a>
+
+            {% if order.status == 'received' and order.client.consent_notifications and order.client.email %}
+            <form method="post" action="{{ url_for('orders.send_intake_confirmation', order_id=order.id) }}" class="d-inline-block">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="btn btn-sm btn-primary">{{ _('Generate new link') if order.portal_token else _('Generate link') }}</button>
+                <input type="hidden" name="channel" value="email">
+                <button type="submit" class="btn btn-outline-primary btn-touch">{{ _('Send order confirmation') }}</button>
             </form>
             {% endif %}
-        </div>
-    </div>
-    <div class="col-lg-4">
-        <div class="card-sds p-4 h-100">
-            <div class="eyebrow mb-2">{{ _('Notify client') }}</div>
+
+            {% if order.status != 'cancelled' %}
+            <h3>{{ _('Tracking link') }}</h3>
+            {% if order.portal_active %}
+            {% set portal_url = url_for('portal.view', token=order.portal_token, _external=True) %}
+            <div class="d-flex gap-2">
+                <input type="text" id="portal-url-{{ order.id }}" class="form-control" value="{{ portal_url }}" readonly aria-label="{{ _('Tracking link') }}">
+                <button type="button" class="btn btn-outline-primary text-nowrap" data-copy-target="#portal-url-{{ order.id }}">{{ _('Copy') }}</button>
+            </div>
+            <div class="d-flex gap-3 align-items-center mt-2 small">
+                <span class="text-secondary-custom">{{ _('Also printed as a QR code on the receipt.') }}</span>
+                <a href="{{ portal_url }}" target="_blank">{{ _('Open') }}</a>
+                <form method="post" action="{{ url_for('orders.revoke_portal', order_id=order.id) }}" onsubmit="return confirm({{ _('Revoke this tracking link? The client will no longer be able to view it.')|tojson|forceescape }});">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn-text text-danger">{{ _('Revoke') }}</button>
+                </form>
+            </div>
+            {% else %}
+            <p class="text-secondary-custom mb-2">{{ _('This link has been revoked.') if order.portal_token else _('No tracking link yet.') }}</p>
+            <form method="post" action="{{ url_for('orders.regenerate_portal', order_id=order.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-primary">{{ _('Generate new link') if order.portal_token else _('Generate link') }}</button>
+            </form>
+            {% endif %}
+
+            <h3>{{ _('Tell the client it is ready') }}</h3>
             {% if not order.client.consent_notifications %}
             <p class="small text-secondary-custom mb-0">{{ _('%(name)s has opted out of notifications.', name=order.client.name) }}</p>
             {% elif not order.client.email and not order.client.phone %}
@@ -251,8 +148,8 @@
                 <form method="post" action="{{ url_for('orders.notify_client', order_id=order.id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="channel" value="email">
-                    <button type="submit" class="btn btn-sm btn-outline-primary">
-                        <i class="bi bi-envelope me-1"></i> {{ _('Email') }}
+                    <button type="submit" class="btn btn-outline-primary btn-touch">
+                        {{ _('Email') }}
                     </button>
                 </form>
                 {% endif %}
@@ -260,8 +157,8 @@
                 <form method="post" action="{{ url_for('orders.notify_client', order_id=order.id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="channel" value="sms">
-                    <button type="submit" class="btn btn-sm btn-outline-primary">
-                        <i class="bi bi-chat-dots me-1"></i> {{ _('SMS') }}
+                    <button type="submit" class="btn btn-outline-primary btn-touch">
+                        {{ _('SMS') }}
                     </button>
                 </form>
                 {% endif %}
@@ -269,14 +166,16 @@
                 <form method="post" action="{{ url_for('orders.notify_client', order_id=order.id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="channel" value="whatsapp">
-                    <button type="submit" class="btn btn-sm btn-outline-primary">
-                        <i class="bi bi-whatsapp me-1"></i> {{ _('WhatsApp') }}
+                    <button type="submit" class="btn btn-outline-primary btn-touch">
+                        {{ _('WhatsApp') }}
                     </button>
                 </form>
                 {% endif %}
             </div>
             {% endif %}
             {% if order.notifications %}
+            <details class="mt-3">
+                <summary class="small">{{ _('Sent messages (%(count)s)', count=order.notifications|length) }}</summary>
             <div class="table-responsive mt-3">
                 <table class="table table-sm mb-0 small">
                     <thead>
@@ -311,28 +210,23 @@
                     </tbody>
                 </table>
             </div>
+            </details>
             {% endif %}
-        </div>
-    </div>
-</div>
-{% endif %}
+            {% endif %}
+        </section>
 
-{% include "orders/_totals.html" %}
+        {% if order.internal_notes %}
+        <section class="card-sds panel">
+            <h2>{{ _('Internal notes') }}</h2>
+            <p class="mb-0" style="white-space: pre-wrap;">{{ order.internal_notes }}</p>
+        </section>
+        {% endif %}
 
-{% if order.internal_notes %}
-<div class="card-sds p-3 mb-4">
-    <div class="eyebrow mb-1">{{ _('Internal notes') }}</div>
-    <p class="mb-0" style="white-space: pre-wrap;">{{ order.internal_notes }}</p>
-</div>
-{% endif %}
-
-<div class="card-sds p-3 mb-4">
-    <div class="d-flex justify-content-between align-items-center mb-2">
-        <div class="eyebrow mb-0">{{ _('Appointments') }}</div>
-        <a href="{{ url_for('appointments.create', order_id=order.id, client_id=order.client_id) }}" class="btn btn-sm btn-outline-secondary">
-            <i class="bi bi-plus-lg me-1"></i> {{ _('Schedule') }}
-        </a>
-    </div>
+        <section class="card-sds panel">
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                <h2 class="mb-0">{{ _('Appointments') }}</h2>
+                <a href="{{ url_for('appointments.create', order_id=order.id, client_id=order.client_id) }}" class="btn btn-sm btn-outline-primary">{{ _('Schedule') }}</a>
+            </div>
     {% if order.appointments %}
     <ul class="list-unstyled mb-0 small">
         {% for appt in order.appointments %}
@@ -351,7 +245,7 @@
                     <button type="submit" class="btn btn-link btn-sm p-0">{{ _('Confirm') }}</button>
                 </form>
                 {% endif %}
-                <form method="post" action="{{ url_for('appointments.cancel', appointment_id=appt.id) }}" onsubmit="return confirm('{{ _('Cancel this appointment?') }}');">
+                <form method="post" action="{{ url_for('appointments.cancel', appointment_id=appt.id) }}" onsubmit="return confirm({{ _('Cancel this appointment?')|tojson|forceescape }});">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="btn btn-link btn-sm p-0 text-danger">{{ _('Cancel') }}</button>
                 </form>
@@ -362,53 +256,11 @@
     {% else %}
     <p class="text-secondary-custom small mb-0">{{ _('No appointments linked to this order.') }}</p>
     {% endif %}
-</div>
-
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h2 class="h5 fw-bold mb-0">{{ _('Garments') }}</h2>
-    <a href="{{ url_for('orders.create_garment', order_id=order.id) }}" class="btn btn-primary btn-sm">
-        <i class="bi bi-plus-lg me-1"></i> {{ _('Add garment') }}
-    </a>
-</div>
-
-{% if not order.garments %}
-<div class="card-sds">
-    <div class="empty-state">
-        <img src="{{ url_for('static', filename='images/empty-state.svg') }}" alt="" width="140" height="105">
-        <h2 class="h5">{{ _('No garments yet') }}</h2>
-        <p class="mb-3">{{ _('Add the first garment to start building this order.') }}</p>
-        <a href="{{ url_for('orders.create_garment', order_id=order.id) }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i> {{ _('Add garment') }}</a>
+        </section>
     </div>
 </div>
-{% endif %}
 
-{% for garment in order.garments %}
-{% include "orders/_garment_card.html" %}
-{% endfor %}
-
-{% if next_status or order.status == 'ready' %}
-<div class="order-sticky-actions d-md-none">
-    {% if next_status %}
-    <form method="post" action="{{ url_for('orders.update_status', order_id=order.id) }}" class="flex-grow-1">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="status" value="{{ next_status }}">
-        <button type="submit" class="btn btn-primary btn-touch w-100">{{ _('Mark as %(status)s', status=order_status_label(next_status)) }}</button>
-    </form>
-    {% endif %}
-    {% if order.status == 'ready' %}
-    <form method="post" action="{{ url_for('orders.pickup_and_pay', order_id=order.id) }}" class="d-flex gap-1 flex-grow-1 flex-wrap">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <select name="payment_method" class="form-select" style="max-width: 7.5rem;" aria-label="{{ _('Payment method') }}">
-            <option value="cash">{{ _('Cash') }}</option>
-            <option value="card">{{ _('Card') }}</option>
-            <option value="transfer">{{ _('Transfer') }}</option>
-            <option value="payconiq">{{ _('Payconiq') }}</option>
-            <option value="other">{{ _('Other') }}</option>
-        </select>
-        <input type="number" step="0.01" min="0" name="payment_amount" class="form-control" style="max-width: 5.5rem;" placeholder="{{ _('Amt') }}" aria-label="{{ _('Amount') }}" title="{{ _('Leave empty for full balance') }}">
-        <button type="submit" class="btn btn-primary btn-touch flex-grow-1">{{ _('Pick up & pay') }}</button>
-    </form>
-    {% endif %}
-</div>
+{% if next_status %}
+<div class="order-sticky-actions d-md-none">{{ next_step(order, next_status, uid='bar', drop='dropup') }}</div>
 {% endif %}
 {% endblock %}

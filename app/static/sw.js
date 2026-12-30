@@ -1,5 +1,5 @@
 /* Seam(De)Stress staff PWA — caches static shell assets only. */
-const CACHE_NAME = "sds-shell-v2";
+const CACHE_NAME = "sds-shell-v3";
 const PRECACHE = [
   "/static/css/app.css",
   "/static/css/fonts.css",

@@ -23,7 +23,7 @@ document.getElementById("mark-messages-read").submit();
     {% if messages %}
     <ul class="list-unstyled mb-0">
         {% for msg in messages %}
-        <li class="mb-3 p-3 rounded {{ 'border' if True }}" style="background: {{ 'rgba(99,102,241,0.06)' if msg.is_from_client else 'var(--sds-bg-muted, #f8f9fa)' }};">
+        <li class="mb-3 p-3 rounded {{ 'border' if True }}" style="background: {{ 'var(--sds-accent-soft)' if msg.is_from_client else 'var(--sds-bg-muted)' }};">
             <div class="small text-secondary-custom mb-1">
                 <strong>{{ _('Client') if msg.is_from_client else _('Shop') }}</strong>
                 &middot; {{ msg.created_at.strftime('%d/%m/%Y %H:%M') }}

@@ -285,8 +285,8 @@ def web_manifest():
         "scope": scope,
         "display": "standalone",
         "orientation": "any",
-        "background_color": "#f8fafc",
-        "theme_color": "#4f46e5",
+        "background_color": "#ffffff",
+        "theme_color": "#4a1f45",
         "icons": [
             {
                 "src": f"{static_prefix}/images/pwa/icon-192.png",
@@ -301,7 +301,7 @@ def web_manifest():
                 "purpose": "any",
             },
             {
-                "src": f"{static_prefix}/images/pwa/icon-512.png",
+                "src": f"{static_prefix}/images/pwa/icon-maskable-512.png",
                 "sizes": "512x512",
                 "type": "image/png",
                 "purpose": "maskable",

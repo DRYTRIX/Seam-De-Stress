@@ -101,16 +101,25 @@ decisions and conventions.
   TimeTracker's *visual language* (colors, layout density, sidebar/topbar
   structure, card/badge conventions) is mirrored, translated into Bootstrap 5.
   Do not copy TimeTracker code.
+- **Brand ("Loose thread", Dec 2026)** supersedes the TimeTracker-derived
+  indigo/teal look: aubergine `#4a1f45`, thread pink `#f6bfd3`, looped-thread
+  mark, pill buttons, sentence-case labels (no uppercase eyebrows), no
+  gradients or card shadows. All colours are `--sds-*` tokens in `app.css`;
+  `marketing.css` only aliases them, so every page that loads it must load
+  `app.css` first. On aubergine use `images/logo-mark-light.svg`, elsewhere
+  `images/logo-icon.svg`. Pink is decoration/selection only, never a status.
+  Bump `CACHE_NAME` in `sw.js` when shipping CSS or font changes.
 - Base layout: `app/templates/base.html` + `app/templates/partials/`.
   Page templates extend `base.html` and fill `{% block content %}` (the
   default `{% block body %}` renders the sidebar/topbar shell around it).
   Auth and error pages override `{% block body %}` directly to skip the
   sidebar — see `app/templates/auth/login.html` for the pattern.
 - Frontend assets are **vendored, not CDN-loaded** (self-hosted requirement):
-  Bootstrap 5.3.8 + Bootstrap Icons 1.13.1 under `app/static/vendor/`, Inter
-  (400/500/600/700, self-hosted `.woff2`) under `app/static/fonts/inter/`.
+  Bootstrap 5.3.8 + Bootstrap Icons 1.13.1 under `app/static/vendor/`, Hanken
+  Grotesk (400/500/600/700, self-hosted `.woff2`, OFL) under
+  `app/static/fonts/hanken-grotesk/`.
   To bump versions: `npm install bootstrap@X bootstrap-icons@Y
-  @fontsource/inter@Z` in a scratch dir and copy the relevant `dist`/`files`
+  @fontsource/hanken-grotesk@Z` in a scratch dir and copy the relevant `dist`/`files`
   output over the existing vendor files — there's no build step wired into
   this repo, the CSS/JS is used pre-compiled as-is. Theme colors/spacing are
   CSS custom-property overrides in `app/static/css/app.css` (`--bs-*` vars +

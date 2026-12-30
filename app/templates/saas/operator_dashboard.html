@@ -8,13 +8,14 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/marketing.css') }}">
 </head>
 <body class="op-shell">
     <div class="container py-4">
         <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
             <div>
-                <div class="small text-uppercase" style="letter-spacing:.08em;opacity:.7;">{{ _('Platform') }}</div>
+                <div class="small" style="opacity:.8;">{{ _('Platform') }}</div>
                 <h1 class="h3 mb-0">{{ _('Tenants') }}</h1>
             </div>
             <div class="d-flex gap-2 align-items-center">

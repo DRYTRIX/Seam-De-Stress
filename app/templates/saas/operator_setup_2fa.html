@@ -7,12 +7,13 @@
     <title>{{ _('Enable two-factor authentication') }} — Seam(De)Stress</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/marketing.css') }}">
 </head>
 <body class="op-shell d-flex align-items-center justify-content-center p-3">
     <div class="op-card p-4" style="width:100%;max-width:28rem;">
         <div class="mb-3">
-            <div class="small text-uppercase mb-1" style="letter-spacing:.08em;opacity:.7;">{{ _('Platform') }}</div>
+            <div class="small mb-1" style="opacity:.8;">{{ _('Platform') }}</div>
             <h1 class="h4 mb-0">{{ _('Enable two-factor authentication') }}</h1>
         </div>
         {% with messages = get_flashed_messages(with_categories=true) %}

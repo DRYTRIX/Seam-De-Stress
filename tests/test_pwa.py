@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 
@@ -8,7 +9,7 @@ def test_web_manifest_is_public_and_well_formed(client, app):
     data = resp.get_json()
     assert data["display"] == "standalone"
     assert data["start_url"] == "/"
-    assert data["theme_color"] == "#4f46e5"
+    assert data["theme_color"] == "#4a1f45"
     assert data["name"] == app.config["APP_NAME"]
     assert any(icon["sizes"] == "192x192" for icon in data["icons"])
     assert any(icon["sizes"] == "512x512" for icon in data["icons"])
@@ -20,8 +21,16 @@ def test_service_worker_script_is_served_with_root_scope(client):
     assert "javascript" in resp.content_type
     assert resp.headers.get("Service-Worker-Allowed") == "/"
     body = resp.get_data(as_text=True)
-    assert "sds-shell-v1" in body
+    assert "sds-shell-v2" in body
     assert "/static/css/app.css" in body
+
+
+def test_service_worker_precache_files_exist():
+    # cache.addAll() rejects on a single 404, which would block the whole update.
+    paths = re.findall(r'"(/static/[^"]+)"', Path("app/static/sw.js").read_text())
+    assert paths
+    missing = [path for path in paths if not Path("app" + path).is_file()]
+    assert missing == []
 
 
 def test_staff_shell_includes_pwa_meta(client, staff_user, login):
@@ -43,6 +52,7 @@ def test_pwa_icon_assets_exist():
     root = Path("app/static/images/pwa")
     assert (root / "icon-192.png").is_file()
     assert (root / "icon-512.png").is_file()
+    assert (root / "icon-maskable-512.png").is_file()
     assert (root / "apple-touch-icon.png").is_file()
 
 

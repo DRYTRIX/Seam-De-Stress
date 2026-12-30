@@ -3,11 +3,11 @@
 
 {% block content %}
         {% if order.status == 'ready' %}
-        <div class="card-sds p-3 mb-3 text-center" style="background: rgba(16,185,129,0.08); border-color: rgba(16,185,129,0.3);">
+        <div class="card-sds p-3 mb-3 text-center" style="background: rgba(var(--sds-success-rgb),0.08); border-color: rgba(var(--sds-success-rgb),0.3);">
             <div class="fw-bold text-success"><i class="bi bi-check-circle me-1"></i> {{ _('Ready for pickup!') }}</div>
         </div>
         {% elif order.status == 'cancelled' %}
-        <div class="card-sds p-3 mb-3 text-center" style="background: rgba(239,68,68,0.06); border-color: rgba(239,68,68,0.25);">
+        <div class="card-sds p-3 mb-3 text-center" style="background: rgba(var(--sds-danger-rgb),0.06); border-color: rgba(var(--sds-danger-rgb),0.25);">
             <div class="fw-bold text-danger">{{ _('This order was cancelled.') }}</div>
         </div>
         {% endif %}
@@ -157,7 +157,7 @@
             {% if messages %}
             <ul class="list-unstyled mb-3">
                 {% for msg in messages %}
-                <li class="mb-2 p-2 rounded" style="background: {{ 'rgba(99,102,241,0.06)' if msg.is_from_client else 'var(--sds-bg-muted, #f8f9fa)' }};">
+                <li class="mb-2 p-2 rounded" style="background: {{ 'var(--sds-accent-soft)' if msg.is_from_client else 'var(--sds-bg-muted)' }};">
                     <div class="small text-secondary-custom mb-1">
                         {{ _('You') if msg.is_from_client else (settings.company_name or app_name) }}
                         &middot; {{ msg.created_at.strftime('%d/%m/%Y %H:%M') }}

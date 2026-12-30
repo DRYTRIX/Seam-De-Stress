@@ -15,7 +15,7 @@
     {% if current_user.is_authenticated %}
     <div class="dropdown">
         <button class="btn btn-sm btn-light dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <span class="badge-soft badge-soft-primary text-uppercase">{{ role_label(current_user.role) if role_label is defined else current_user.role }}</span>
+            <span class="badge-soft badge-soft-primary">{{ role_label(current_user.role) if role_label is defined else current_user.role }}</span>
             <span class="d-none d-sm-inline">{{ current_user.full_name }}</span>
         </button>
         <ul class="dropdown-menu dropdown-menu-end shadow-sm">

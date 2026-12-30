@@ -8,7 +8,7 @@
     <p class="text-secondary-custom mb-0">
         {{ current_user.username }}
         &middot;
-        <span class="badge-soft badge-soft-primary text-uppercase">
+        <span class="badge-soft badge-soft-primary">
             {{ _('Admin') if current_user.is_admin else _('Staff') }}
         </span>
     </p>

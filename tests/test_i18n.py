@@ -1,3 +1,6 @@
+import re
+
+import pytest
 from flask_babel import refresh as refresh_babel
 
 from app.extensions import db
@@ -67,3 +70,13 @@ def test_unsupported_client_language_falls_back_to_shop_default(client, demo_cli
     assert resp.status_code == 200
     assert b'lang="nl"' in resp.data
     assert "Bestelling".encode() in resp.data
+
+
+@pytest.mark.parametrize("path", ["/planning/", "/appointments/", "/orders/new"])
+def test_day_names_follow_the_staff_language(client, staff_user, login, path):
+    staff_user.preferred_language = "nl"
+    db.session.commit()
+    login(staff_user)
+    html = client.get(path).get_data(as_text=True)
+    assert re.search(r">\s*Wo\b", html)
+    assert not re.search(r">\s*(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b", html)

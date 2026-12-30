@@ -60,8 +60,10 @@ def test_marketing_pages_ok(client, path):
 def test_landing_has_marketing_chrome(client):
     html = client.get("/").get_data(as_text=True)
     assert "marketing.css" in html
-    assert "dashboard.webp" in html
-    assert "mkt-hero" in html or "Start trial" in html or "trial" in html.lower()
+    assert "mkt-hero__thread" in html
+    assert "SDS-00002" in html
+    assert html.count("mkt-plan-row") == 3
+    assert html.count("load-thread is-over") == 1
     assert "/sign-in" in html
 
 

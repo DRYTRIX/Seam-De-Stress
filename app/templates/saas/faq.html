@@ -9,7 +9,7 @@
         <h1 class="display-6 fw-bold text-center mb-4">{{ _('Frequently asked questions') }}</h1>
         <div class="mkt-faq">
             {% for q, a in faqs %}
-            <details class="mkt-fade">
+            <details>
                 <summary>{{ q }}</summary>
                 <div class="faq-body">{{ a }}</div>
             </details>

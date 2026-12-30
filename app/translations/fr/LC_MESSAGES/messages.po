@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 08:06+0100\n"
+"POT-Creation-Date: 2026-12-30 08:15+0100\n"
 "PO-Revision-Date: 2026-08-16 07:46+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -296,7 +296,7 @@ msgstr "Client"
 
 #: app/blueprints/appointments/forms.py:17 app/templates/clients/view.html:110
 #: app/templates/inventory/view.html:149 app/templates/invoices/form.html:39
-#: app/templates/orders/list.html:39
+#: app/templates/orders/list.html:39 app/templates/saas/screenshots.html:16
 msgid "Order"
 msgstr "Commande"
 
@@ -348,7 +348,7 @@ msgid "Username or email"
 msgstr "Nom d'utilisateur ou e-mail"
 
 #: app/blueprints/auth/forms.py:13 app/blueprints/auth/forms.py:44
-#: app/blueprints/users/forms.py:20 app/saas/blueprints/marketing.py:82
+#: app/blueprints/users/forms.py:20 app/saas/blueprints/marketing.py:101
 #: app/saas/blueprints/operator.py:36
 msgid "Password"
 msgstr "Mot de passe"
@@ -363,9 +363,9 @@ msgid "Full name"
 msgstr "Nom complet"
 
 #: app/blueprints/auth/forms.py:19 app/blueprints/users/forms.py:19
-#: app/blueprints/users/forms.py:30 app/saas/blueprints/marketing.py:88
+#: app/blueprints/users/forms.py:30 app/saas/blueprints/marketing.py:107
 #: app/templates/clients/list.html:44 app/templates/clients/view.html:60
-#: app/templates/saas/partials/nav.html:20
+#: app/templates/saas/partials/nav.html:18
 msgid "Language"
 msgstr "Langue"
 
@@ -387,7 +387,7 @@ msgstr "E-mail"
 
 #: app/blueprints/auth/forms.py:30 app/blueprints/auth/forms.py:46
 #: app/blueprints/users/forms.py:22 app/blueprints/users/forms.py:37
-#: app/saas/blueprints/marketing.py:84
+#: app/saas/blueprints/marketing.py:103
 msgid "Confirm password"
 msgstr "Confirmer le mot de passe"
 
@@ -1526,7 +1526,7 @@ msgstr "Dimanche"
 msgid "Default low-stock threshold"
 msgstr "Seuil de stock bas par défaut"
 
-#: app/blueprints/settings/forms.py:43 app/saas/blueprints/marketing.py:69
+#: app/blueprints/settings/forms.py:43 app/saas/blueprints/marketing.py:88
 msgid "Shop name"
 msgstr "Nom du magasin"
 
@@ -2150,7 +2150,7 @@ msgstr "Paiement reçu. Réactivation de votre atelier — actualisez dans un in
 msgid "Could not open the billing portal."
 msgstr "Impossible d’ouvrir le portail de facturation."
 
-#: app/saas/blueprints/billing.py:76 app/saas/blueprints/marketing.py:321
+#: app/saas/blueprints/billing.py:76 app/saas/blueprints/marketing.py:340
 msgid "Could not start checkout."
 msgstr "Impossible de lancer le paiement."
 
@@ -2179,7 +2179,7 @@ msgstr "Réactivez d’abord votre abonnement."
 msgid "Unknown plan."
 msgstr "Abonnement inconnu."
 
-#: app/saas/blueprints/billing.py:130 app/saas/blueprints/marketing.py:287
+#: app/saas/blueprints/billing.py:130 app/saas/blueprints/marketing.py:306
 msgid "Invalid billing interval."
 msgstr "Périodicité de facturation invalide."
 
@@ -2204,64 +2204,64 @@ msgstr "Impossible de changer d’abonnement."
 msgid "Plan updated."
 msgstr "Abonnement mis à jour."
 
-#: app/saas/blueprints/marketing.py:71 app/saas/blueprints/marketing.py:216
+#: app/saas/blueprints/marketing.py:90 app/saas/blueprints/marketing.py:235
 msgid "Store URL"
 msgstr "URL de l’atelier"
 
-#: app/saas/blueprints/marketing.py:77 app/saas/blueprints/marketing.py:222
+#: app/saas/blueprints/marketing.py:96 app/saas/blueprints/marketing.py:241
 msgid "Use lowercase letters, numbers, and hyphens."
 msgstr "Utilisez des minuscules, des chiffres et des tirets."
 
-#: app/saas/blueprints/marketing.py:81
+#: app/saas/blueprints/marketing.py:100
 msgid "Your email"
 msgstr "Votre e-mail"
 
-#: app/saas/blueprints/marketing.py:93 app/templates/saas/billing.html:87
+#: app/saas/blueprints/marketing.py:112 app/templates/saas/billing.html:87
 #: app/templates/saas/operator_dashboard.html:90
 msgid "Plan"
 msgstr "Abonnement"
 
-#: app/saas/blueprints/marketing.py:99 app/templates/base.html:50
+#: app/saas/blueprints/marketing.py:118 app/templates/base.html:50
 #: app/templates/partials/sidebar.html:55 app/templates/saas/billing.html:2
 #: app/templates/saas/billing.html:18 app/templates/settings/edit.html:305
 #: app/templates/users/list.html:13
 msgid "Billing"
 msgstr "Facturation"
 
-#: app/saas/blueprints/marketing.py:100 app/templates/saas/billing.html:99
+#: app/saas/blueprints/marketing.py:119 app/templates/saas/billing.html:99
 #: app/templates/saas/pricing.html:26
 msgid "Monthly"
 msgstr "Mensuel"
 
-#: app/saas/blueprints/marketing.py:100 app/templates/saas/billing.html:100
+#: app/saas/blueprints/marketing.py:119 app/templates/saas/billing.html:100
 msgid "Yearly"
 msgstr "Annuel"
 
-#: app/saas/blueprints/marketing.py:105
+#: app/saas/blueprints/marketing.py:124
 msgid "Start with an example price list (Belgian alterations)"
 msgstr "Commencer avec une liste de prix d'exemple (retouches belges)"
 
-#: app/saas/blueprints/marketing.py:109
+#: app/saas/blueprints/marketing.py:128
 msgid "I agree to the Terms of Service and Privacy Policy"
 msgstr "J’accepte les conditions d’utilisation et la politique de confidentialité"
 
-#: app/saas/blueprints/marketing.py:110
+#: app/saas/blueprints/marketing.py:129
 msgid "You must accept the terms to continue."
 msgstr "Vous devez accepter les conditions pour continuer."
 
-#: app/saas/blueprints/marketing.py:117
+#: app/saas/blueprints/marketing.py:136
 msgid "This store URL is not available."
 msgstr "Cette URL d’atelier n’est pas disponible."
 
-#: app/saas/blueprints/marketing.py:126
+#: app/saas/blueprints/marketing.py:145
 msgid "This store URL is already taken."
 msgstr "Cette URL d’atelier est déjà prise."
 
-#: app/saas/blueprints/marketing.py:157 app/templates/saas/landing.html:148
+#: app/saas/blueprints/marketing.py:176 app/templates/saas/landing.html:98
 msgid "How does the trial work?"
 msgstr "Comment fonctionne l'essai ?"
 
-#: app/saas/blueprints/marketing.py:159 app/templates/saas/landing.html:149
+#: app/saas/blueprints/marketing.py:178
 msgid ""
 "You get 14 days with a card on file. Cancel before the trial ends and you"
 " will not be charged. After that, billing follows your Solo, Team, or "
@@ -2271,11 +2271,11 @@ msgstr ""
 "fin de l’essai et vous ne serez pas débité. Ensuite, la facturation suit "
 "votre abonnement Solo, Team ou Studio."
 
-#: app/saas/blueprints/marketing.py:164
+#: app/saas/blueprints/marketing.py:183
 msgid "What is included in every plan?"
 msgstr "Qu’est-ce qui est inclus dans chaque abonnement ?"
 
-#: app/saas/blueprints/marketing.py:166
+#: app/saas/blueprints/marketing.py:185
 msgid ""
 "Clients, orders, planning, inventory, garment tickets, client portal, "
 "notifications, and invoicing. Plans differ by active users and storage."
@@ -2284,11 +2284,11 @@ msgstr ""
 "client, notifications et facturation. Les abonnements diffèrent par le "
 "nombre d’utilisateurs actifs et le stockage."
 
-#: app/saas/blueprints/marketing.py:171 app/templates/saas/landing.html:152
+#: app/saas/blueprints/marketing.py:190
 msgid "Can clients check order status without an account?"
 msgstr "Les clients peuvent-ils suivre leur commande sans compte ?"
 
-#: app/saas/blueprints/marketing.py:173 app/templates/saas/landing.html:153
+#: app/saas/blueprints/marketing.py:192
 msgid ""
 "Yes. Every order gets a tokenized tracking link with a QR code. Clients "
 "open it on their phone — no login. Links are revocable anytime."
@@ -2297,11 +2297,11 @@ msgstr ""
 "clients l’ouvrent sur leur téléphone — sans connexion. Les liens sont "
 "révocables à tout moment."
 
-#: app/saas/blueprints/marketing.py:178 app/templates/saas/landing.html:156
+#: app/saas/blueprints/marketing.py:197
 msgid "Does it handle invoicing and VAT?"
 msgstr "Gère-t-il la facturation et la TVA ?"
 
-#: app/saas/blueprints/marketing.py:180 app/templates/saas/landing.html:157
+#: app/saas/blueprints/marketing.py:199
 msgid ""
 "Yes. Combine orders into a sequentially-numbered invoice, download a "
 "branded PDF with VAT breakdown, and track draft/sent/paid/overdue."
@@ -2310,11 +2310,11 @@ msgstr ""
 "PDF à vos couleurs avec le détail de la TVA et suivez "
 "brouillon/envoyée/payée/en retard."
 
-#: app/saas/blueprints/marketing.py:185 app/templates/saas/landing.html:160
+#: app/saas/blueprints/marketing.py:204
 msgid "What languages are supported?"
 msgstr "Quelles langues sont prises en charge ?"
 
-#: app/saas/blueprints/marketing.py:187 app/templates/saas/landing.html:161
+#: app/saas/blueprints/marketing.py:206
 msgid ""
 "Dutch (default), French, and English — for staff UI, the client portal, "
 "tickets, and invoice PDFs."
@@ -2322,11 +2322,11 @@ msgstr ""
 "Néerlandais (par défaut), français et anglais — pour l’interface du "
 "personnel, le portail client, les tickets et les factures PDF."
 
-#: app/saas/blueprints/marketing.py:192 app/templates/saas/landing.html:164
+#: app/saas/blueprints/marketing.py:211
 msgid "Can I self-host instead?"
 msgstr "Puis-je l'auto-héberger ?"
 
-#: app/saas/blueprints/marketing.py:194
+#: app/saas/blueprints/marketing.py:213
 msgid ""
 "Yes. Prefer to run your own servers? The open-source project is on "
 "GitHub: https://github.com/DRYTRIX/Seam-De-Stress"
@@ -2334,11 +2334,11 @@ msgstr ""
 "Oui. Vous préférez vos propres serveurs ? Le projet open source est sur "
 "GitHub : https://github.com/DRYTRIX/Seam-De-Stress"
 
-#: app/saas/blueprints/marketing.py:199
+#: app/saas/blueprints/marketing.py:218
 msgid "How do I cancel or change plan?"
 msgstr "Comment résilier ou changer d’abonnement ?"
 
-#: app/saas/blueprints/marketing.py:201
+#: app/saas/blueprints/marketing.py:220
 msgid ""
 "From Billing inside your store you can open the Stripe Customer Portal or"
 " change plan. After failed payment there is a grace period before the "
@@ -2348,7 +2348,7 @@ msgstr ""
 "client Stripe ou changer d’abonnement. Après un échec de paiement, un "
 "délai de grâce s’applique avant le verrouillage de l’atelier."
 
-#: app/saas/blueprints/marketing.py:241
+#: app/saas/blueprints/marketing.py:260
 msgid ""
 "We couldn’t find an active store with that URL. Check the spelling or "
 "start a trial."
@@ -2356,31 +2356,31 @@ msgstr ""
 "Aucun atelier actif ne correspond à cette URL. Vérifiez l’orthographe ou "
 "commencez un essai."
 
-#: app/saas/blueprints/marketing.py:330
+#: app/saas/blueprints/marketing.py:349
 msgid "Checkout was canceled. You can try again when ready."
 msgstr "Le paiement a été annulé. Vous pouvez réessayer quand vous voulez."
 
-#: app/saas/blueprints/marketing.py:385
+#: app/saas/blueprints/marketing.py:404
 #: app/templates/saas/signup_success.html:20
 msgid "Waiting for payment…"
 msgstr "En attente du paiement…"
 
-#: app/saas/blueprints/marketing.py:386
+#: app/saas/blueprints/marketing.py:405
 #: app/templates/saas/signup_success.html:21
 msgid "Creating your store…"
 msgstr "Création de votre atelier…"
 
-#: app/saas/blueprints/marketing.py:387 app/saas/blueprints/marketing.py:388
+#: app/saas/blueprints/marketing.py:406 app/saas/blueprints/marketing.py:407
 #: app/templates/portal/order.html:26
 msgid "Ready"
 msgstr "Prête"
 
-#: app/saas/blueprints/marketing.py:389 app/templates/errors/500.html:2
+#: app/saas/blueprints/marketing.py:408 app/templates/errors/500.html:2
 #: app/templates/errors/500.html:7
 msgid "Something went wrong"
 msgstr "Un problème est survenu"
 
-#: app/saas/blueprints/marketing.py:394
+#: app/saas/blueprints/marketing.py:413
 #: app/templates/saas/signup_success.html:66
 #: app/templates/saas/signup_success.html:72
 msgid "Working…"
@@ -2641,7 +2641,7 @@ msgid "Prev"
 msgstr "Précédent"
 
 #: app/templates/appointments/week.html:13 app/templates/main/dashboard.html:44
-#: app/templates/planning/view.html:26
+#: app/templates/planning/view.html:26 app/templates/saas/landing.html:65
 msgid "This week"
 msgstr "Cette semaine"
 
@@ -2817,9 +2817,9 @@ msgstr "Retour à la connexion"
 
 #: app/templates/auth/login.html:2 app/templates/auth/login.html:30
 #: app/templates/auth/login.html:56 app/templates/saas/operator_login.html:34
-#: app/templates/saas/partials/footer.html:20
-#: app/templates/saas/partials/nav.html:26
-#: app/templates/saas/screenshots.html:24
+#: app/templates/saas/partials/footer.html:21
+#: app/templates/saas/partials/nav.html:24
+#: app/templates/saas/screenshots.html:25
 msgid "Sign in"
 msgstr "Connexion"
 
@@ -2828,7 +2828,6 @@ msgid "Signing into"
 msgstr "Connexion à"
 
 #: app/templates/auth/login.html:23 app/templates/saas/features.html:35
-#: app/templates/saas/landing.html:108
 msgid "Workload planning"
 msgstr "Planification de la charge de travail"
 
@@ -2981,6 +2980,7 @@ msgstr "Créer l'article"
 #: app/templates/catalog/list.html:2 app/templates/catalog/list.html:7
 #: app/templates/catalog/print.html:7 app/templates/catalog/print.html:20
 #: app/templates/partials/sidebar.html:27
+#: app/templates/saas/screenshots.html:20
 msgid "Price list"
 msgstr "Liste de prix"
 
@@ -3125,7 +3125,7 @@ msgstr "Créer le client"
 
 #: app/templates/clients/list.html:2 app/templates/clients/list.html:7
 #: app/templates/main/search.html:28 app/templates/partials/sidebar.html:15
-#: app/templates/saas/screenshots.html:17
+#: app/templates/saas/screenshots.html:18
 msgid "Clients"
 msgstr "Clients"
 
@@ -3155,7 +3155,7 @@ msgid "Filter"
 msgstr "Filtrer"
 
 #: app/templates/clients/list.html:45 app/templates/clients/view.html:62
-#: app/templates/saas/features.html:45 app/templates/saas/landing.html:112
+#: app/templates/saas/features.html:45
 msgid "Notifications"
 msgstr "Notifications"
 
@@ -3346,6 +3346,7 @@ msgstr "Créer le matériau"
 
 #: app/templates/inventory/list.html:2 app/templates/inventory/list.html:7
 #: app/templates/inventory/list.html:66 app/templates/partials/sidebar.html:30
+#: app/templates/saas/screenshots.html:21
 msgid "Stock"
 msgstr "Stock"
 
@@ -3503,7 +3504,7 @@ msgstr "Retour à %(number)s"
 
 #: app/templates/invoices/list.html:2 app/templates/invoices/list.html:7
 #: app/templates/partials/sidebar.html:42
-#: app/templates/saas/screenshots.html:21
+#: app/templates/saas/screenshots.html:22
 msgid "Invoices"
 msgstr "Factures"
 
@@ -3708,6 +3709,7 @@ msgid "%(amount)s to pay"
 msgstr "%(amount)s à payer"
 
 #: app/templates/main/dashboard.html:3 app/templates/partials/sidebar.html:9
+#: app/templates/saas/features.html:44 app/templates/saas/screenshots.html:15
 msgid "Today"
 msgstr "Aujourd'hui"
 
@@ -3844,7 +3846,7 @@ msgstr "Essayez un autre terme de recherche."
 
 #: app/templates/main/search.html:44 app/templates/orders/list.html:2
 #: app/templates/orders/list.html:7 app/templates/partials/sidebar.html:18
-#: app/templates/saas/screenshots.html:16
+#: app/templates/saas/screenshots.html:17
 msgid "Orders"
 msgstr "Commandes"
 
@@ -3974,7 +3976,7 @@ msgstr "Encaisser"
 msgid "No date"
 msgstr "Pas de date"
 
-#: app/templates/orders/_ticket.html:9
+#: app/templates/orders/_ticket.html:9 app/templates/saas/landing.html:21
 msgid "Ready by"
 msgstr "Prêt pour le"
 
@@ -4409,7 +4411,7 @@ msgid "Got it"
 msgstr "Compris"
 
 #: app/templates/partials/sidebar.html:21 app/templates/planning/view.html:2
-#: app/templates/planning/view.html:7 app/templates/saas/screenshots.html:18
+#: app/templates/planning/view.html:7 app/templates/saas/screenshots.html:19
 #: app/templates/settings/edit.html:16
 msgid "Planning"
 msgstr "Planification"
@@ -4429,7 +4431,7 @@ msgid "Reports"
 msgstr "Rapports"
 
 #: app/templates/partials/sidebar.html:48
-#: app/templates/saas/screenshots.html:23
+#: app/templates/saas/screenshots.html:24
 #: app/templates/settings/api_keys.html:6 app/templates/settings/edit.html:2
 #: app/templates/settings/edit.html:6 app/templates/settings/webhooks.html:6
 msgid "Settings"
@@ -4703,7 +4705,7 @@ msgstr "Débit"
 msgid "Turnaround time"
 msgstr "Délai de traitement"
 
-#: app/templates/reports/hub.html:19 app/templates/saas/screenshots.html:19
+#: app/templates/reports/hub.html:19
 msgid "Catalog"
 msgstr "Tarifs"
 
@@ -4805,7 +4807,6 @@ msgid "yr"
 msgstr "an"
 
 #: app/templates/saas/billing.html:39 app/templates/saas/billing.html:91
-#: app/templates/saas/partials/plan_cards.html:9
 #: app/templates/saas/signup.html:115
 msgid "mo"
 msgstr "mois"
@@ -4978,9 +4979,7 @@ msgstr "Aller à la facturation"
 msgid "Sign in as admin"
 msgstr "Se connecter en tant qu’administrateur"
 
-#: app/templates/saas/faq.html:2 app/templates/saas/landing.html:145
-#: app/templates/saas/partials/footer.html:19
-#: app/templates/saas/partials/nav.html:17
+#: app/templates/saas/faq.html:2
 msgid "FAQ"
 msgstr "FAQ"
 
@@ -5021,13 +5020,13 @@ msgstr ""
 "Un espace de travail hébergé pour le comptoir, l’atelier et la "
 "comptabilité."
 
-#: app/templates/saas/features.html:21 app/templates/saas/landing.html:32
-#: app/templates/saas/partials/closing_cta.html:9
-#: app/templates/saas/partials/nav.html:27
-msgid "Start trial"
-msgstr "Démarrer l’essai"
+#: app/templates/saas/features.html:21 app/templates/saas/landing.html:14
+#: app/templates/saas/partials/closing_cta.html:8
+#: app/templates/saas/partials/nav.html:25
+msgid "Start free trial"
+msgstr "Essai gratuit"
 
-#: app/templates/saas/features.html:33 app/templates/saas/landing.html:107
+#: app/templates/saas/features.html:33
 msgid "Fast intake"
 msgstr "Enregistrement rapide"
 
@@ -5077,8 +5076,7 @@ msgstr ""
 "sécurisée pour le client — sans connexion, et les liens sont révocables à"
 " tout moment."
 
-#: app/templates/saas/features.html:37 app/templates/saas/landing.html:111
-#: app/templates/settings/edit.html:136
+#: app/templates/saas/features.html:37 app/templates/settings/edit.html:136
 msgid "Invoicing"
 msgstr "Facturation"
 
@@ -5094,10 +5092,6 @@ msgstr ""
 #: app/templates/saas/features.html:41
 msgid "And the rest of the toolkit"
 msgstr "Et le reste de la boîte à outils"
-
-#: app/templates/saas/features.html:44 app/templates/saas/screenshots.html:15
-msgid "Dashboard"
-msgstr "Tableau de bord"
 
 #: app/templates/saas/features.html:44
 msgid "Today's pickups, overdue work, and quick status actions."
@@ -5131,7 +5125,7 @@ msgstr "Comptes administrateur et personnel avec accès selon le rôle."
 msgid "Global search across clients, order codes, and garments."
 msgstr "Recherche globale parmi les clients, codes de commande et vêtements."
 
-#: app/templates/saas/features.html:49 app/templates/saas/landing.html:93
+#: app/templates/saas/features.html:49
 msgid "Multilingual"
 msgstr "Multilingue"
 
@@ -5139,268 +5133,154 @@ msgstr "Multilingue"
 msgid "Dutch, French, and English for staff and clients."
 msgstr "Néerlandais, français et anglais pour le personnel et les clients."
 
-#: app/templates/saas/landing.html:2
+#: app/templates/saas/landing.html:3
 msgid "Order management for alterations shops"
 msgstr "Gestion des commandes pour ateliers de retouche"
 
-#: app/templates/saas/landing.html:3
+#: app/templates/saas/landing.html:4
 msgid ""
-"Hosted alterations software: clients, orders, workload planning, QR "
-"tickets, client portal, and invoicing. Start a 14-day trial."
+"See what is due, what is late and what is ready to collect. Order "
+"management for alterations shops, with a 14-day free trial."
 msgstr ""
-"Logiciel hébergé pour ateliers de retouche : clients, commandes, "
-"planification, tickets QR, portail client et facturation. Commencez un "
-"essai de 14 jours."
+"Voyez ce qui est à rendre, ce qui est en retard et ce qui est prêt. "
+"Gestion de commandes pour ateliers de retouches, 14 jours d'essai "
+"gratuit."
 
-#: app/templates/saas/landing.html:13
-msgid "Built for the counter: intake a garment in under a minute"
-msgstr "Conçu pour le comptoir : enregistrer un vêtement en moins d'une minute"
+#: app/templates/saas/landing.html:11
+msgid "Untangle your alterations shop"
+msgstr "Démêlez votre atelier de retouches"
+
+#: app/templates/saas/landing.html:12
+msgid ""
+"See what is due, what is late and what is ready to collect. No more paper"
+" ticket book, no more sums in your head."
+msgstr ""
+"Voyez ce qui est à rendre, ce qui est en retard et ce qui est prêt à être"
+" retiré. Fini le carnet de tickets, fini le calcul mental."
+
+#: app/templates/saas/landing.html:15
+msgid "See the app"
+msgstr "Voir l'application"
 
 #: app/templates/saas/landing.html:17
-msgid "Order management & destressing for alterations shops"
-msgstr "Gestion des commandes et sérénité pour les ateliers de retouche"
+#: app/templates/saas/partials/closing_cta.html:5
+msgid "14 days free. Card required, cancel anytime."
+msgstr "14 jours gratuits. Carte requise, annulable à tout moment."
 
-#: app/templates/saas/landing.html:20
-msgid "Track clients. Plan the workload. Quote and invoice — hosted for you."
-msgstr ""
-"Suivez les clients. Planifiez la charge. Devis et factures — hébergé pour"
-" vous."
-
-#: app/templates/saas/landing.html:23
-msgid ""
-"Seam(De)Stress replaces the paper ticket book and the mental math at the "
-"counter. Intake a garment, see whether the week is overbooked, and hand "
-"the client a printable ticket with a QR code — no client account "
-"required."
-msgstr ""
-"Seam(De)Stress remplace le carnet de tickets papier et le calcul mental "
-"au comptoir. Enregistrez un vêtement, voyez si la semaine est déjà "
-"surchargée et remettez au client un ticket imprimable avec QR code — sans"
-" compte client."
+#: app/templates/saas/landing.html:25
+msgid "Evening dress, black"
+msgstr "Robe de soirée, noire"
 
 #: app/templates/saas/landing.html:26
-msgid "14-day trial"
-msgstr "Essai de 14 jours"
+msgid "Take in waist"
+msgstr "Reprendre la taille"
 
-#: app/templates/saas/landing.html:27
-#: app/templates/saas/partials/plan_cards.html:11
-msgid "VAT included"
-msgstr "TVA comprise"
+#: app/templates/saas/landing.html:26
+msgid "Shorten hem"
+msgstr "Raccourcir l'ourlet"
 
-#: app/templates/saas/landing.html:27
-#: app/templates/saas/partials/plan_cards.html:11
-msgid "No VAT added"
-msgstr "Pas de TVA ajoutée"
+#: app/templates/saas/landing.html:39
+msgid "From drop-off to pick-up, one thread"
+msgstr "Du dépôt au retrait, un seul fil"
 
-#: app/templates/saas/landing.html:28
-msgid "NL · FR · EN"
-msgstr "NL · FR · EN"
-
-#: app/templates/saas/landing.html:34 app/templates/saas/screenshots.html:10
-msgid "See it in action"
-msgstr "Voir en action"
-
-#: app/templates/saas/landing.html:36
-msgid "Card required · cancel anytime · Hosted in the EU"
-msgstr "Carte requise · résiliable à tout moment · hébergé dans l’UE"
-
-#: app/templates/saas/landing.html:41
-msgid "Seam(De)Stress dashboard"
-msgstr "Tableau de bord Seam(De)Stress"
-
-#: app/templates/saas/landing.html:52
-msgid "From zero to a running counter in one afternoon"
-msgstr "De zéro à un comptoir opérationnel en un après-midi"
-
-#: app/templates/saas/landing.html:53
+#: app/templates/saas/landing.html:42
 msgid ""
-"Create your shop, set your catalog, and start taking orders — no servers "
-"to maintain."
+"Pick the alterations from your price list, take a photo and print a "
+"ticket for the garment."
 msgstr ""
-"Créez votre atelier, configurez votre catalogue et prenez des commandes —"
-" sans serveur à gérer."
+"Choisissez les retouches dans votre liste de prix, prenez une photo et "
+"imprimez un ticket pour le vêtement."
+
+#: app/templates/saas/landing.html:43
+msgid "Every order takes up time in your week, so you see when a day is full."
+msgstr ""
+"Chaque commande prend du temps dans votre semaine : vous voyez quand une "
+"journée est pleine."
+
+#: app/templates/saas/landing.html:44
+msgid "Email your client in Dutch, French or English with one click."
+msgstr ""
+"Prévenez votre client par e-mail en un clic, en néerlandais, français ou "
+"anglais."
+
+#: app/templates/saas/landing.html:45
+msgid "Take the payment, then turn finished orders into an invoice with VAT."
+msgstr "Encaissez, puis transformez les commandes terminées en facture avec TVA."
 
 #: app/templates/saas/landing.html:60
-msgid "Create your shop"
-msgstr "Créez votre atelier"
+msgid "Know a day is full before you say yes"
+msgstr "Sachez qu'une journée est pleine avant de dire oui"
 
 #: app/templates/saas/landing.html:61
 msgid ""
-"Pick a plan, choose your store URL, and complete checkout. Your private "
-"workspace is provisioned automatically."
+"Tell Seam(De)Stress how long you want to work each day. When an order "
+"does not fit, the thread knots up and you can move it to a quieter day."
 msgstr ""
-"Choisissez un abonnement et l’URL de votre atelier, puis finalisez le "
-"paiement. Votre espace privé est créé automatiquement."
+"Indiquez à Seam(De)Stress combien de temps vous voulez travailler par "
+"jour. Si une commande ne rentre pas, le fil fait un nœud et vous la "
+"déplacez vers un jour plus calme."
 
-#: app/templates/saas/landing.html:68
-msgid "Set up your shop"
-msgstr "Configurer votre atelier"
+#: app/templates/saas/landing.html:73
+msgid "Thursday is 25 minutes over your 4 hours"
+msgstr "Jeudi dépasse vos 4 heures de 25 minutes"
 
-#: app/templates/saas/landing.html:69
-msgid ""
-"Add branding, opening hours, daily planning capacity, and your service "
-"catalog — then invite staff if you need them."
-msgstr ""
-"Ajoutez votre identité visuelle, vos horaires, votre capacité journalière"
-" et votre catalogue — puis invitez du personnel si nécessaire."
+#: app/templates/saas/landing.html:83
+msgid "Pick a plan by team size"
+msgstr "Choisissez selon la taille de votre équipe"
 
-#: app/templates/saas/landing.html:76
-msgid "Take orders & invoice"
-msgstr "Prendre des commandes & facturer"
+#: app/templates/saas/landing.html:84
+msgid "Pay yearly and get 2 months free."
+msgstr "Payez à l'année et recevez 2 mois gratuits."
 
-#: app/templates/saas/landing.html:77
-msgid ""
-"Intake garments, print tickets, notify clients when ready, and roll "
-"finished orders into VAT invoices."
-msgstr ""
-"Enregistrez les vêtements, imprimez les tickets, prévenez les clients "
-"quand c’est prêt et transformez les commandes terminées en factures avec "
-"TVA."
-
-#: app/templates/saas/landing.html:86
-msgid "What is Seam(De)Stress?"
-msgstr "Qu’est-ce que Seam(De)Stress ?"
-
-#: app/templates/saas/landing.html:88
-msgid ""
-"It's the web app for everything between drop-off and ready-for-pickup: "
-"clients, garments, a searchable service catalog, materials inventory, a "
-"workload calendar, and client-ready invoices — hosted for your atelier."
-msgstr ""
-"C’est l’application web pour tout ce qui se passe entre le dépôt et le "
-"retrait : clients, vêtements, catalogue consultable, stock de matériaux, "
-"calendrier de charge et factures prêtes à envoyer — hébergée pour votre "
-"atelier."
-
-#: app/templates/saas/landing.html:91
-msgid "Hosted for you"
-msgstr "Hébergé pour vous"
-
-#: app/templates/saas/landing.html:91
-msgid "We run the servers"
-msgstr "Nous gérons les serveurs"
-
-#: app/templates/saas/landing.html:92 app/templates/saas/pricing.html:9
-msgid "Simple pricing"
-msgstr "Tarifs simples"
-
-#: app/templates/saas/landing.html:92
-msgid "Clear monthly or yearly plans"
-msgstr "Abonnements mensuels ou annuels clairs"
-
-#: app/templates/saas/landing.html:93
-msgid "Dutch, French & English"
-msgstr "Néerlandais, français et anglais"
-
-#: app/templates/saas/landing.html:94
-msgid "Privacy-minded"
-msgstr "Respectueux de la vie privée"
-
-#: app/templates/saas/landing.html:94
-msgid "Your shop data, isolated"
-msgstr "Les données de votre atelier, isolées"
-
-#: app/templates/saas/landing.html:102
-msgid "Key features"
-msgstr "Fonctionnalités clés"
-
-#: app/templates/saas/landing.html:103
-msgid ""
-"One app for intake, planning, and billing — so the counter, the workroom,"
-" and the books stop living in three notebooks."
-msgstr ""
-"Une seule application pour l’enregistrement, la planification et la "
-"facturation — fini le comptoir, l’atelier et la comptabilité dans trois "
-"carnets différents."
-
-#: app/templates/saas/landing.html:107
-msgid ""
-"Search or create a client, add garments, tap alterations from a most-"
-"used-first catalog, snap a photo, and print a ticket."
-msgstr ""
-"Recherchez ou créez un client, ajoutez des vêtements, choisissez les "
-"retouches dans un catalogue trié par fréquence, prenez une photo et "
-"imprimez un ticket."
-
-#: app/templates/saas/landing.html:108
-msgid ""
-"A weekly calendar charges each order's estimated minutes against your "
-"daily capacity, with overdue panel and drag-and-drop."
-msgstr ""
-"Un calendrier hebdomadaire impute les minutes estimées de chaque commande"
-" à votre capacité journalière, avec panneau des retards et glisser-"
-"déposer."
-
-#: app/templates/saas/landing.html:109
-msgid "Tickets & client portal"
-msgstr "Tickets & portail client"
-
-#: app/templates/saas/landing.html:109
-msgid ""
-"Printable per-garment tickets with a QR code, plus a tokenized client "
-"tracking page — no login required."
-msgstr ""
-"Tickets imprimables par vêtement avec QR code, plus une page de suivi "
-"sécurisée pour le client — sans connexion."
-
-#: app/templates/saas/landing.html:110 app/templates/saas/screenshots.html:20
-#: app/templates/settings/edit.html:44
-msgid "Inventory"
-msgstr "Stock"
-
-#: app/templates/saas/landing.html:110
-msgid ""
-"Track thread, zippers, buttons, and fabric with low-stock indicators. "
-"Stock is consumed from order lines."
-msgstr ""
-"Suivez fils, fermetures éclair, boutons et tissus avec des alertes de "
-"stock bas. Le stock est déduit via les lignes de commande."
-
-#: app/templates/saas/landing.html:111
-msgid ""
-"Combine orders into a sequentially-numbered invoice, download a branded "
-"PDF with VAT breakdown."
-msgstr ""
-"Regroupez des commandes dans une facture numérotée et téléchargez un PDF "
-"à vos couleurs avec le détail de la TVA."
-
-#: app/templates/saas/landing.html:112
-msgid ""
-"One-click notify by email when an order is ready, in the client's "
-"language, with every attempt logged."
-msgstr ""
-"Prévenez le client par e-mail en un clic quand une commande est prête, "
-"dans sa langue, avec chaque tentative journalisée."
-
-#: app/templates/saas/landing.html:125
-msgid "View all features"
-msgstr "Voir toutes les fonctionnalités"
-
-#: app/templates/saas/landing.html:133
-msgid "Simple plans for every atelier"
-msgstr "Des abonnements simples pour chaque atelier"
-
-#: app/templates/saas/landing.html:134
-msgid "All prices VAT included."
-msgstr "Tous les prix TVA comprise."
-
-#: app/templates/saas/landing.html:134
-msgid "Yearly billing = 10 months (2 months free)."
-msgstr "Facturation annuelle = 10 mois (2 mois offerts)."
-
-#: app/templates/saas/landing.html:138
+#: app/templates/saas/landing.html:87
 msgid "Compare plans"
 msgstr "Comparer les abonnements"
 
-#: app/templates/saas/landing.html:165
-msgid ""
-"Yes. The same product is available as open source on GitHub if you prefer"
-" to run your own servers."
-msgstr ""
-"Oui. Le même produit est disponible en open source sur GitHub si vous "
-"préférez vos propres serveurs."
+#: app/templates/saas/landing.html:94
+msgid "Good to know"
+msgstr "Bon à savoir"
 
-#: app/templates/saas/landing.html:169
+#: app/templates/saas/landing.html:99
+msgid ""
+"You get 14 days with a card on file. Cancel before the trial ends and you"
+" pay nothing."
+msgstr ""
+"Vous avez 14 jours, avec une carte enregistrée. Annulez avant la fin et "
+"vous ne payez rien."
+
+#: app/templates/saas/landing.html:102
+msgid "Do my clients need an account?"
+msgstr "Mes clients ont-ils besoin d'un compte ?"
+
+#: app/templates/saas/landing.html:103
+msgid ""
+"No. They scan the QR code on their receipt and see their order on their "
+"phone."
+msgstr ""
+"Non. Ils scannent le code QR de leur reçu et voient leur commande sur "
+"leur téléphone."
+
+#: app/templates/saas/landing.html:106
+msgid "Does it handle invoices and VAT?"
+msgstr "Gère-t-il les factures et la TVA ?"
+
+#: app/templates/saas/landing.html:107
+msgid ""
+"Yes. Combine orders into a numbered invoice and download it as a PDF with"
+" the VAT breakdown."
+msgstr ""
+"Oui. Regroupez des commandes dans une facture numérotée et téléchargez-la"
+" en PDF avec le détail de la TVA."
+
+#: app/templates/saas/landing.html:110
+msgid "Can I run it on my own server?"
+msgstr "Puis-je l'installer sur mon propre serveur ?"
+
+#: app/templates/saas/landing.html:111
+msgid "Yes. The same product is open source and free to host yourself."
+msgstr "Oui. Le même produit est open source et gratuit à héberger soi-même."
+
+#: app/templates/saas/landing.html:114
 msgid "More questions"
 msgstr "Autres questions"
 
@@ -5413,7 +5293,7 @@ msgid "Privacy policy"
 msgstr "Politique de confidentialité"
 
 #: app/templates/saas/legal.html:2 app/templates/saas/legal.html:134
-#: app/templates/saas/partials/footer.html:28
+#: app/templates/saas/partials/footer.html:29
 msgid "Data processing agreement"
 msgstr "Accord de traitement des données"
 
@@ -5681,7 +5561,7 @@ msgstr ""
 " l’arrondissement judiciaire de l’adresse du prestataire sont compétents,"
 " sans préjudice des règles impératives."
 
-#: app/templates/saas/legal.html:92 app/templates/saas/partials/footer.html:30
+#: app/templates/saas/legal.html:92 app/templates/saas/partials/footer.html:31
 #: app/templates/suppliers/list.html:33 app/templates/suppliers/view.html:32
 msgid "Contact"
 msgstr "Contact"
@@ -6112,7 +5992,7 @@ msgid "Enable"
 msgstr "Activer"
 
 #: app/templates/saas/partials/footer.html:17
-#: app/templates/saas/partials/nav.html:16 app/templates/saas/pricing.html:2
+#: app/templates/saas/partials/nav.html:14 app/templates/saas/pricing.html:2
 msgid "Pricing"
 msgstr "Tarifs"
 
@@ -6123,6 +6003,10 @@ msgid ""
 msgstr ""
 "Abonnements Solo, Team et Studio pour Seam(De)Stress. Essai de 14 jours "
 "avec carte."
+
+#: app/templates/saas/pricing.html:9
+msgid "Simple pricing"
+msgstr "Tarifs simples"
 
 #: app/templates/saas/pricing.html:10
 msgid "14-day trial with card required. Cancel anytime."
@@ -6148,7 +6032,7 @@ msgstr "Annuel (10× le mensuel)"
 msgid "Email notifications"
 msgstr "Notifications par e-mail"
 
-#: app/templates/saas/pricing.html:46 app/templates/saas/screenshots.html:22
+#: app/templates/saas/pricing.html:46 app/templates/saas/screenshots.html:23
 #: app/templates/settings/edit.html:68
 msgid "Client portal"
 msgstr "Portail client"
@@ -6205,7 +6089,6 @@ msgstr ""
 " de stockage."
 
 #: app/templates/saas/partials/footer.html:18
-#: app/templates/saas/partials/nav.html:15
 #: app/templates/saas/screenshots.html:2
 msgid "Screenshots"
 msgstr "Captures d'écran"
@@ -6218,6 +6101,10 @@ msgstr ""
 "Découvrez le tableau de bord, les commandes, le calendrier de "
 "planification, le portail client, le stock et les factures de "
 "Seam(De)Stress."
+
+#: app/templates/saas/screenshots.html:10
+msgid "See it in action"
+msgstr "Voir en action"
 
 #: app/templates/saas/screenshots.html:11
 msgid "Real product screens from the workshop floor — not mockups."
@@ -6287,7 +6174,7 @@ msgstr "Vos données restent dans un espace atelier isolé"
 msgid "By continuing you agree to the"
 msgstr "En continuant, vous acceptez les"
 
-#: app/templates/saas/partials/footer.html:26 app/templates/saas/signup.html:25
+#: app/templates/saas/partials/footer.html:27 app/templates/saas/signup.html:25
 msgid "Terms"
 msgstr "Conditions"
 
@@ -6315,18 +6202,15 @@ msgstr "Veuillez corriger les erreurs ci-dessous."
 msgid "2 months free"
 msgstr "2 mois offerts"
 
-#: app/templates/saas/partials/plan_cards.html:6
 #: app/templates/saas/signup.html:104
 msgid "Most popular"
 msgstr "Le plus populaire"
 
-#: app/templates/saas/partials/plan_cards.html:14
 #: app/templates/saas/signup.html:119
 #, python-format
 msgid "%(n)s user(s)"
 msgstr "%(n)s utilisateur(s)"
 
-#: app/templates/saas/partials/plan_cards.html:15
 #: app/templates/saas/signup.html:120
 msgid "storage"
 msgstr "stockage"
@@ -6447,7 +6331,8 @@ msgstr "Trouver mon atelier"
 msgid "Start a free trial"
 msgstr "Commencer un essai gratuit"
 
-#: app/templates/saas/partials/nav.html:14 app/templates/saas/use_cases.html:2
+#: app/templates/saas/partials/footer.html:19
+#: app/templates/saas/use_cases.html:2
 msgid "Use cases"
 msgstr "Cas d’usage"
 
@@ -6514,18 +6399,10 @@ msgstr ""
 "unique pour chaque vêtement de l’atelier."
 
 #: app/templates/saas/partials/closing_cta.html:4
-msgid "Ready to get the counter under control?"
-msgstr "Prêt à maîtriser le comptoir ?"
+msgid "Try it in your own shop"
+msgstr "Essayez-le dans votre atelier"
 
-#: app/templates/saas/partials/closing_cta.html:6
-msgid ""
-"Start a 14-day trial — card required, cancel anytime. Your shop is live "
-"in minutes."
-msgstr ""
-"Commencez un essai de 14 jours — carte requise, résiliable à tout moment."
-" Votre atelier est en ligne en quelques minutes."
-
-#: app/templates/saas/partials/closing_cta.html:10
+#: app/templates/saas/partials/closing_cta.html:9
 msgid "See pricing"
 msgstr "Voir les tarifs"
 
@@ -6541,32 +6418,37 @@ msgstr ""
 msgid "Product"
 msgstr "Produit"
 
-#: app/templates/saas/partials/footer.html:24
+#: app/templates/saas/partials/footer.html:20
+#: app/templates/saas/partials/nav.html:15
+msgid "Questions"
+msgstr "Questions"
+
+#: app/templates/saas/partials/footer.html:25
 msgid "Company"
 msgstr "Entreprise"
 
-#: app/templates/saas/partials/footer.html:27
+#: app/templates/saas/partials/footer.html:28
 #: app/templates/settings/edit.html:126
 msgid "Privacy"
 msgstr "Confidentialité"
 
-#: app/templates/saas/partials/footer.html:35
+#: app/templates/saas/partials/footer.html:36
 msgid "Self-host"
 msgstr "Auto-hébergement"
 
-#: app/templates/saas/partials/footer.html:37
+#: app/templates/saas/partials/footer.html:38
 msgid "Prefer to run it yourself? The open-source project lives on GitHub."
 msgstr "Vous préférez l’héberger vous-même ? Le projet open source est sur GitHub."
 
-#: app/templates/saas/partials/footer.html:45
+#: app/templates/saas/partials/footer.html:46
 msgid "Also from DryTrix"
 msgstr "Également par DryTrix"
 
-#: app/templates/saas/partials/footer.html:61
+#: app/templates/saas/partials/footer.html:62
 msgid "KBO/BCE"
 msgstr "BCE"
 
-#: app/templates/saas/partials/footer.html:63
+#: app/templates/saas/partials/footer.html:64
 msgid "Hosted in the EU (Frankfurt)"
 msgstr "Hébergé dans l’UE (Francfort)"
 
@@ -6574,27 +6456,29 @@ msgstr "Hébergé dans l’UE (Francfort)"
 msgid "Skip to content"
 msgstr "Aller au contenu"
 
-#: app/templates/saas/partials/plan_cards.html:11
+#: app/templates/saas/partials/plan_rows.html:5
 #, python-format
-msgid "or €%(y)s/year"
-msgstr "ou €%(y)s/an"
+msgid "%(num)s user, %(gb)s GB storage"
+msgid_plural "%(num)s users, %(gb)s GB storage"
+msgstr[0] "%(num)s utilisateur, %(gb)s Go de stockage"
+msgstr[1] "%(num)s utilisateurs, %(gb)s Go de stockage"
 
-#: app/templates/saas/partials/plan_cards.html:16
-msgid "14-day trial · card required"
-msgstr "Essai 14 jours · carte requise"
+#: app/templates/saas/partials/plan_rows.html:6
+msgid "a month"
+msgstr "par mois"
 
-#: app/templates/saas/partials/plan_cards.html:17
-msgid "Clients, orders, planning, invoices"
-msgstr "Clients, commandes, planning, factures"
+#: app/templates/saas/partials/plan_rows.html:6
+msgid "VAT included"
+msgstr "TVA comprise"
 
-#: app/templates/saas/partials/plan_cards.html:18
-msgid "Client portal & notifications"
-msgstr "Portail client & notifications"
+#: app/templates/saas/partials/plan_rows.html:6
+msgid "No VAT added"
+msgstr "Pas de TVA ajoutée"
 
-#: app/templates/saas/partials/plan_cards.html:21
+#: app/templates/saas/partials/plan_rows.html:7
 #, python-format
-msgid "Choose %(plan)s"
-msgstr "Choisir %(plan)s"
+msgid "Start with %(plan)s"
+msgstr "Commencer avec %(plan)s"
 
 #: app/templates/settings/api_keys.html:2
 #: app/templates/settings/api_keys.html:7 app/templates/settings/edit.html:311
@@ -6727,6 +6611,10 @@ msgstr "Vide = utiliser la valeur par défaut ci-dessus. 0 = fermé ce jour-là.
 #: app/templates/settings/edit.html:40
 msgid "Manage closed dates"
 msgstr "Gérer les jours de fermeture"
+
+#: app/templates/settings/edit.html:44
+msgid "Inventory"
+msgstr "Stock"
 
 #: app/templates/settings/edit.html:49
 msgid "Used for any material without its own low-stock threshold set."
@@ -7707,4 +7595,288 @@ msgstr "Express, %(due)s"
 
 #~ msgid "not set"
 #~ msgstr "non défini"
+
+#~ msgid "Start trial"
+#~ msgstr "Démarrer l’essai"
+
+#~ msgid "Dashboard"
+#~ msgstr "Tableau de bord"
+
+#~ msgid ""
+#~ "Hosted alterations software: clients, orders,"
+#~ " workload planning, QR tickets, client "
+#~ "portal, and invoicing. Start a 14-day"
+#~ " trial."
+#~ msgstr ""
+#~ "Logiciel hébergé pour ateliers de "
+#~ "retouche : clients, commandes, planification,"
+#~ " tickets QR, portail client et "
+#~ "facturation. Commencez un essai de 14"
+#~ " jours."
+
+#~ msgid "Built for the counter: intake a garment in under a minute"
+#~ msgstr "Conçu pour le comptoir : enregistrer un vêtement en moins d'une minute"
+
+#~ msgid "Order management & destressing for alterations shops"
+#~ msgstr "Gestion des commandes et sérénité pour les ateliers de retouche"
+
+#~ msgid "Track clients. Plan the workload. Quote and invoice — hosted for you."
+#~ msgstr ""
+#~ "Suivez les clients. Planifiez la charge."
+#~ " Devis et factures — hébergé pour "
+#~ "vous."
+
+#~ msgid ""
+#~ "Seam(De)Stress replaces the paper ticket "
+#~ "book and the mental math at the"
+#~ " counter. Intake a garment, see "
+#~ "whether the week is overbooked, and "
+#~ "hand the client a printable ticket "
+#~ "with a QR code — no client "
+#~ "account required."
+#~ msgstr ""
+#~ "Seam(De)Stress remplace le carnet de "
+#~ "tickets papier et le calcul mental "
+#~ "au comptoir. Enregistrez un vêtement, "
+#~ "voyez si la semaine est déjà "
+#~ "surchargée et remettez au client un "
+#~ "ticket imprimable avec QR code — "
+#~ "sans compte client."
+
+#~ msgid "14-day trial"
+#~ msgstr "Essai de 14 jours"
+
+#~ msgid "VAT included"
+#~ msgstr "TVA comprise"
+
+#~ msgid "No VAT added"
+#~ msgstr "Pas de TVA ajoutée"
+
+#~ msgid "NL · FR · EN"
+#~ msgstr "NL · FR · EN"
+
+#~ msgid "Card required · cancel anytime · Hosted in the EU"
+#~ msgstr "Carte requise · résiliable à tout moment · hébergé dans l’UE"
+
+#~ msgid "Seam(De)Stress dashboard"
+#~ msgstr "Tableau de bord Seam(De)Stress"
+
+#~ msgid "From zero to a running counter in one afternoon"
+#~ msgstr "De zéro à un comptoir opérationnel en un après-midi"
+
+#~ msgid ""
+#~ "Create your shop, set your catalog, "
+#~ "and start taking orders — no "
+#~ "servers to maintain."
+#~ msgstr ""
+#~ "Créez votre atelier, configurez votre "
+#~ "catalogue et prenez des commandes — "
+#~ "sans serveur à gérer."
+
+#~ msgid "Create your shop"
+#~ msgstr "Créez votre atelier"
+
+#~ msgid ""
+#~ "Pick a plan, choose your store "
+#~ "URL, and complete checkout. Your private"
+#~ " workspace is provisioned automatically."
+#~ msgstr ""
+#~ "Choisissez un abonnement et l’URL de "
+#~ "votre atelier, puis finalisez le "
+#~ "paiement. Votre espace privé est créé"
+#~ " automatiquement."
+
+#~ msgid "Set up your shop"
+#~ msgstr "Configurer votre atelier"
+
+#~ msgid ""
+#~ "Add branding, opening hours, daily "
+#~ "planning capacity, and your service "
+#~ "catalog — then invite staff if you"
+#~ " need them."
+#~ msgstr ""
+#~ "Ajoutez votre identité visuelle, vos "
+#~ "horaires, votre capacité journalière et "
+#~ "votre catalogue — puis invitez du "
+#~ "personnel si nécessaire."
+
+#~ msgid "Take orders & invoice"
+#~ msgstr "Prendre des commandes & facturer"
+
+#~ msgid ""
+#~ "Intake garments, print tickets, notify "
+#~ "clients when ready, and roll finished"
+#~ " orders into VAT invoices."
+#~ msgstr ""
+#~ "Enregistrez les vêtements, imprimez les "
+#~ "tickets, prévenez les clients quand "
+#~ "c’est prêt et transformez les commandes"
+#~ " terminées en factures avec TVA."
+
+#~ msgid "What is Seam(De)Stress?"
+#~ msgstr "Qu’est-ce que Seam(De)Stress ?"
+
+#~ msgid ""
+#~ "It's the web app for everything "
+#~ "between drop-off and ready-for-"
+#~ "pickup: clients, garments, a searchable "
+#~ "service catalog, materials inventory, a "
+#~ "workload calendar, and client-ready "
+#~ "invoices — hosted for your atelier."
+#~ msgstr ""
+#~ "C’est l’application web pour tout ce "
+#~ "qui se passe entre le dépôt et "
+#~ "le retrait : clients, vêtements, "
+#~ "catalogue consultable, stock de matériaux, "
+#~ "calendrier de charge et factures prêtes"
+#~ " à envoyer — hébergée pour votre "
+#~ "atelier."
+
+#~ msgid "Hosted for you"
+#~ msgstr "Hébergé pour vous"
+
+#~ msgid "We run the servers"
+#~ msgstr "Nous gérons les serveurs"
+
+#~ msgid "Clear monthly or yearly plans"
+#~ msgstr "Abonnements mensuels ou annuels clairs"
+
+#~ msgid "Dutch, French & English"
+#~ msgstr "Néerlandais, français et anglais"
+
+#~ msgid "Privacy-minded"
+#~ msgstr "Respectueux de la vie privée"
+
+#~ msgid "Your shop data, isolated"
+#~ msgstr "Les données de votre atelier, isolées"
+
+#~ msgid "Key features"
+#~ msgstr "Fonctionnalités clés"
+
+#~ msgid ""
+#~ "One app for intake, planning, and "
+#~ "billing — so the counter, the "
+#~ "workroom, and the books stop living "
+#~ "in three notebooks."
+#~ msgstr ""
+#~ "Une seule application pour l’enregistrement,"
+#~ " la planification et la facturation —"
+#~ " fini le comptoir, l’atelier et la"
+#~ " comptabilité dans trois carnets "
+#~ "différents."
+
+#~ msgid ""
+#~ "Search or create a client, add "
+#~ "garments, tap alterations from a "
+#~ "most-used-first catalog, snap a "
+#~ "photo, and print a ticket."
+#~ msgstr ""
+#~ "Recherchez ou créez un client, ajoutez"
+#~ " des vêtements, choisissez les retouches"
+#~ " dans un catalogue trié par "
+#~ "fréquence, prenez une photo et imprimez"
+#~ " un ticket."
+
+#~ msgid ""
+#~ "A weekly calendar charges each order's"
+#~ " estimated minutes against your daily "
+#~ "capacity, with overdue panel and "
+#~ "drag-and-drop."
+#~ msgstr ""
+#~ "Un calendrier hebdomadaire impute les "
+#~ "minutes estimées de chaque commande à"
+#~ " votre capacité journalière, avec panneau"
+#~ " des retards et glisser-déposer."
+
+#~ msgid "Tickets & client portal"
+#~ msgstr "Tickets & portail client"
+
+#~ msgid ""
+#~ "Printable per-garment tickets with a "
+#~ "QR code, plus a tokenized client "
+#~ "tracking page — no login required."
+#~ msgstr ""
+#~ "Tickets imprimables par vêtement avec QR"
+#~ " code, plus une page de suivi "
+#~ "sécurisée pour le client — sans "
+#~ "connexion."
+
+#~ msgid ""
+#~ "Track thread, zippers, buttons, and "
+#~ "fabric with low-stock indicators. Stock"
+#~ " is consumed from order lines."
+#~ msgstr ""
+#~ "Suivez fils, fermetures éclair, boutons "
+#~ "et tissus avec des alertes de "
+#~ "stock bas. Le stock est déduit via"
+#~ " les lignes de commande."
+
+#~ msgid ""
+#~ "Combine orders into a sequentially-"
+#~ "numbered invoice, download a branded PDF"
+#~ " with VAT breakdown."
+#~ msgstr ""
+#~ "Regroupez des commandes dans une facture"
+#~ " numérotée et téléchargez un PDF à"
+#~ " vos couleurs avec le détail de "
+#~ "la TVA."
+
+#~ msgid ""
+#~ "One-click notify by email when an"
+#~ " order is ready, in the client's "
+#~ "language, with every attempt logged."
+#~ msgstr ""
+#~ "Prévenez le client par e-mail en "
+#~ "un clic quand une commande est "
+#~ "prête, dans sa langue, avec chaque "
+#~ "tentative journalisée."
+
+#~ msgid "View all features"
+#~ msgstr "Voir toutes les fonctionnalités"
+
+#~ msgid "Simple plans for every atelier"
+#~ msgstr "Des abonnements simples pour chaque atelier"
+
+#~ msgid "All prices VAT included."
+#~ msgstr "Tous les prix TVA comprise."
+
+#~ msgid "Yearly billing = 10 months (2 months free)."
+#~ msgstr "Facturation annuelle = 10 mois (2 mois offerts)."
+
+#~ msgid ""
+#~ "Yes. The same product is available "
+#~ "as open source on GitHub if you"
+#~ " prefer to run your own servers."
+#~ msgstr ""
+#~ "Oui. Le même produit est disponible "
+#~ "en open source sur GitHub si vous"
+#~ " préférez vos propres serveurs."
+
+#~ msgid "Ready to get the counter under control?"
+#~ msgstr "Prêt à maîtriser le comptoir ?"
+
+#~ msgid ""
+#~ "Start a 14-day trial — card "
+#~ "required, cancel anytime. Your shop is"
+#~ " live in minutes."
+#~ msgstr ""
+#~ "Commencez un essai de 14 jours —"
+#~ " carte requise, résiliable à tout "
+#~ "moment. Votre atelier est en ligne "
+#~ "en quelques minutes."
+
+#~ msgid "or €%(y)s/year"
+#~ msgstr "ou €%(y)s/an"
+
+#~ msgid "14-day trial · card required"
+#~ msgstr "Essai 14 jours · carte requise"
+
+#~ msgid "Clients, orders, planning, invoices"
+#~ msgstr "Clients, commandes, planning, factures"
+
+#~ msgid "Client portal & notifications"
+#~ msgstr "Portail client & notifications"
+
+#~ msgid "Choose %(plan)s"
+#~ msgstr "Choisir %(plan)s"
 

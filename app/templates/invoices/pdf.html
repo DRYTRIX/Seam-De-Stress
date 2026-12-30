@@ -59,6 +59,7 @@
         <div class="label">{{ _('Bill to') }}</div>
         <strong>{{ invoice.client.name }}</strong>
         {% if invoice.client.address %}<div class="pre">{{ invoice.client.address }}</div>{% endif %}
+        {% if invoice.client.vat_number %}<div>{{ _('VAT') }} {{ invoice.client.vat_number }}</div>{% endif %}
         {% if invoice.client.email %}<div>{{ invoice.client.email }}</div>{% endif %}
     </div>
 

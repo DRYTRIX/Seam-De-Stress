@@ -30,7 +30,7 @@ def test_file_data_uri_falls_back_to_octet_stream(app):
     assert uri.startswith("data:application/octet-stream;base64,")
 
 
-def test_multi_line_addresses_print_without_literal_br_tags(client, app, demo_client, monkeypatch):
+def test_invoice_prints_addresses_and_client_vat_number(client, app, demo_client, monkeypatch):
     from app.models.invoice import Invoice
     from app.models.settings import Settings
     from app.services import pdf
@@ -38,6 +38,7 @@ def test_multi_line_addresses_print_without_literal_br_tags(client, app, demo_cl
     settings = Settings.get_solo()
     settings.company_address = "Meir 1\n2000 Antwerpen"
     demo_client.address = "Kerkstraat 2\n9000 Gent"
+    demo_client.vat_number = "BE 0123.456.789"
     invoice = Invoice(invoice_number="2026-0099", year=2026, sequence_number=99, client=demo_client, notes="One\nTwo")
     db.session.add(invoice)
     db.session.commit()
@@ -59,3 +60,4 @@ def test_multi_line_addresses_print_without_literal_br_tags(client, app, demo_cl
     assert fonts and all(Path(url2pathname(urlparse(f).path)).is_file() for f in fonts)
     assert "&lt;br" not in rendered["html"]
     assert "Kerkstraat 2\n9000 Gent" in rendered["html"]
+    assert "BE 0123.456.789" in rendered["html"]

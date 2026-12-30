@@ -129,7 +129,7 @@
                 {% for day in upcoming_loads %}
                 <li class="d-flex align-items-center justify-content-between py-1 border-bottom small {{ 'bg-danger-subtle rounded px-1' if day.load_pct >= 100 }}">
                     <span>
-                        {{ day.date.strftime('%a %d/%m') }}
+                        {{ sentence_start(day_label(day.date, 'weekday_short')) }} {{ day.date.strftime('%d/%m') }}
                         {% if day.load_pct >= 100 %}
                         <span class="badge-soft badge-soft-danger ms-1">{{ _('Full') }}</span>
                         {% endif %}

@@ -5,7 +5,7 @@ from datetime import date
 from flask_babel import format_date, ngettext
 from flask_babel import gettext as _
 
-_DATE_PATTERNS = {"short": "EEE d", "medium": "EEE d MMM", "long": "EEEE d MMMM", "weekday": "EEEE"}
+_DATE_PATTERNS = {"short": "EEE d", "medium": "EEE d MMM", "long": "EEEE d MMMM", "weekday": "EEEE", "weekday_short": "EEE"}
 
 
 def day_label(day, style="long"):

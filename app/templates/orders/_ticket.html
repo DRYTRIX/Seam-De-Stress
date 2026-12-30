@@ -1,0 +1,29 @@
+{% from "partials/_print_thread.html" import print_thread %}
+{% set due = sentence_start(day_label(order.promised_date, 'medium')) if order.promised_date else _('No date') %}
+<article class="ticket">
+    <div class="ticket__head">
+        <span>{{ settings.company_name or app_name }}</span>
+        <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><path d="M3 51C24 51 41 39 39 23C37 8 11 9 12 25C13 42 38 49 49 35C57 24 48 11 36 17C21 26 36 51 61 51" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/></svg>
+    </div>
+    <div class="ticket__due">
+        <div class="ticket__due-top"><span>{{ _('Ready by') }}</span>{% if order.express %}<span>{{ _('Express') }}</span>{% endif %}</div>
+        <div class="ticket__date {{ 'is-long' if due|length > 9 }}">{{ due }}</div>
+    </div>
+    <div class="ticket__client">{{ order.client.name }}</div>
+    <div class="ticket__garment">{{ garment_type_label(garment.garment_type) }}{{ ', ' ~ garment.color if garment.color }}</div>
+    {{ print_thread('#000') }}
+    <ul>
+        {% for line in garment.lines %}
+        <li>{{ line.description }}{{ ' × ' ~ line.quantity if line.quantity > 1 }}</li>
+        {% else %}
+        <li>{{ _('No alterations added yet') }}</li>
+        {% endfor %}
+    </ul>
+    <div class="ticket__foot">
+        <img src="{{ qr_data_uri }}" alt="{{ _('QR code linking to this order') }}">
+        <div>
+            <div>{{ _('Garment %(number)s of %(total)s', number=garment_number, total=order.garments|length) }}</div>
+            <div class="ticket__code">{{ order.code }}</div>
+        </div>
+    </div>
+</article>

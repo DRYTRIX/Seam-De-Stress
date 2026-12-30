@@ -39,7 +39,7 @@
                 <td>{{ hook.last_status_code or '—' }}</td>
                 <td>
                     <form method="post" action="{{ url_for('settings.delete_webhook', webhook_id=hook.id) }}"
-                          onsubmit="return confirm({{ _('Delete this webhook?')|tojson }});">
+                          onsubmit="return confirm({{ _('Delete this webhook?')|tojson|forceescape }});">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button class="btn btn-sm btn-outline-danger">{{ _('Delete') }}</button>
                     </form>

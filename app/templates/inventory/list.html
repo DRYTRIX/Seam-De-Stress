@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}{{ _('Inventory') }} - {{ app_name }}{% endblock %}
+{% block title %}{{ _('Stock') }} - {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
     <div>
-        <h1 class="h3 fw-bold mb-1">{{ _('Inventory') }}</h1>
+        <h1 class="h3 fw-bold mb-1">{{ _('Stock') }}</h1>
         <p class="text-secondary-custom mb-0">{{ _('%(count)s item(s)', count=items|length) }}</p>
     </div>
     {% if current_user.is_admin %}
@@ -66,7 +66,7 @@
                     <a href="{{ url_for('inventory.view', item_id=item.id) }}" class="btn btn-sm btn-outline-secondary">{{ _('Stock') }}</a>
                     <a href="{{ url_for('inventory.edit', item_id=item.id) }}" class="btn btn-sm btn-outline-secondary">{{ _('Edit') }}</a>
                     <form method="post" action="{{ url_for('inventory.toggle_active', item_id=item.id) }}" class="d-inline"
-                          {% if item.active %}onsubmit="return confirm({{ _('Deactivate this inventory item?')|tojson }});"{% endif %}>
+                          {% if item.active %}onsubmit="return confirm({{ _('Deactivate this inventory item?')|tojson|forceescape }});"{% endif %}>
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="category" value="{{ selected_category }}">
                         <button type="submit" class="btn btn-sm btn-outline-secondary">{{ _('Deactivate') if item.active else _('Activate') }}</button>

@@ -15,19 +15,19 @@
     {% block head_extra %}{% endblock %}
 </head>
 <body class="portal-shell">
-    <header class="portal-topbar">
-        <div class="container d-flex align-items-center gap-2" style="max-width:560px;">
-            {% if shop_logo_url %}
-            <img src="{{ shop_logo_url }}" alt="" width="32" height="32" style="object-fit:contain;">
-            {% else %}
-            <img src="{{ url_for('static', filename='marketing/logo/seamdestress-logo.svg') }}" alt="" width="32" height="32">
-            {% endif %}
-            <span class="fw-bold">{{ shop_name or app_name }}</span>
+    <header class="portal-head">
+        <div class="portal-wrap">
+            <div class="portal-head__shop">
+                {% if shop_logo_url %}<img src="{{ shop_logo_url }}" alt="" width="40" height="40">{% endif %}
+                <span>{{ shop_name or app_name }}</span>
+            </div>
+            {% block portal_heading %}{% endblock %}
         </div>
     </header>
-    <main class="container py-4" style="max-width:560px;">
+    <main class="portal-wrap portal-main">
         {% include "partials/flashes.html" %}
         {% block content %}{% endblock %}
+        <p class="portal-made-with"><img src="{{ url_for('static', filename='images/logo-mark-dark.svg') }}" alt="" width="22" height="22"> {{ _('Made with Seam(De)Stress') }}</p>
     </main>
     <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
 </body>

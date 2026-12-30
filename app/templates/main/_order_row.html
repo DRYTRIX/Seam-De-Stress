@@ -1,34 +1,19 @@
-<div class="d-flex justify-content-between align-items-center py-2 border-bottom dashboard-order-row">
-    <div>
-        <a href="{{ url_for('orders.view', order_id=order.id) }}" class="fw-semibold">{{ order.code }}</a>
-        {% if order.express %}<i class="bi bi-lightning-charge text-warning" title="{{ _('Express') }}"></i>{% endif %}
-        <div class="small text-secondary-custom">
-            {{ order.client.name }} &middot; {{ order.promised_date.strftime('%d/%m/%Y') if order.promised_date else _('no date') }}
+{% from "orders/_actions.html" import next_step with context %}
+{% set first = order.garments[0] if order.garments else none %}
+<li class="bench-row">
+    <div class="bench-row__who">
+        <a href="{{ url_for('orders.view', order_id=order.id) }}" class="fw-semibold">{{ order.client.name }}</a>
+        <div class="bench-row__what">
+            {% if first %}{{ garment_type_label(first.garment_type) }}{% if first.lines %}, {{ first.lines|map(attribute='description')|join(', ') }}{% endif %}{% else %}{{ _('No garments yet') }}{% endif %}
+        </div>
+        <div class="bench-row__what">
+            {{ order.code }}{% if order.garments|length > 1 %}, {{ ngettext('%(num)s garment', '%(num)s garments', order.garments|length) }}{% endif %}
         </div>
     </div>
-    <div class="d-flex align-items-center gap-2 dashboard-order-row__actions flex-wrap">
-        <span class="badge-soft badge-soft-{{ order_status_badge(order.status) }}">{{ order_status_label(order.status) }}</span>
-        {% set next_status = next_status_map.get(order.id) %}
-        {% if next_status %}
-        <form method="post" action="{{ url_for('orders.update_status', order_id=order.id) }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="hidden" name="status" value="{{ next_status }}">
-            <button type="submit" class="btn btn-sm btn-outline-primary btn-touch">{{ _('Mark %(status)s', status=order_status_label(next_status)) }}</button>
-        </form>
-        {% endif %}
-        {% if order.status == 'ready' %}
-        <form method="post" action="{{ url_for('orders.pickup_and_pay', order_id=order.id) }}" class="d-flex align-items-center gap-1 flex-wrap">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <select name="payment_method" class="form-select form-select-sm" style="width: auto; max-width: 9rem;" aria-label="{{ _('Payment method') }}">
-                <option value="cash">{{ _('Cash') }}</option>
-                <option value="card">{{ _('Card') }}</option>
-                <option value="transfer">{{ _('Transfer') }}</option>
-                <option value="payconiq">{{ _('Payconiq') }}</option>
-                <option value="other">{{ _('Other') }}</option>
-            </select>
-            <input type="number" step="0.01" min="0" name="payment_amount" class="form-control form-control-sm" style="width: 5.5rem;" placeholder="{{ _('Amt') }}" aria-label="{{ _('Amount') }}" title="{{ _('Leave empty for full balance') }}">
-            <button type="submit" class="btn btn-sm btn-primary btn-touch">{{ _('Pick up & pay') }}</button>
-        </form>
-        {% endif %}
-    </div>
-</div>
+    {% if row_kind == 'money' %}
+    <span class="bench-row__note">{{ _('%(amount)s to pay', amount=currency_symbol ~ "%.2f"|format(order.balance_due)) if order.balance_due > 0 else _('Paid') }}</span>
+    {% else %}
+    <span class="bench-row__note {{ 'text-danger' if order.is_overdue }}">{{ due_label(order) }}</span>
+    {% endif %}
+    {% if order.status != 'picked_up' %}{{ next_step(order, next_status_map.get(order.id), btn='btn-outline-primary') }}{% endif %}
+</li>

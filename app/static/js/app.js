@@ -54,27 +54,28 @@ document.addEventListener("DOMContentLoaded", () => {
 
     backdrop?.addEventListener("click", closeSidebar);
 
-    document.querySelectorAll('[data-role="pricing_select"]').forEach((select) => {
-        select.addEventListener("change", () => {
-            const form = select.closest("form");
-            if (!form) return;
-            const option = select.options[select.selectedIndex];
-            if (!option.value) return;
+    // Delegated: HTMX replaces the garment card after each added line.
+    document.addEventListener("change", (event) => {
+        const select = event.target.closest('[data-role="pricing_select"]');
+        if (!select) return;
+        const form = select.closest("form");
+        if (!form) return;
+        const option = select.options[select.selectedIndex];
+        if (!option.value) return;
 
-            // An order line is sourced from at most one of "Alteration"/"Material" —
-            // picking one clears the other so create_line/edit_line's server-side
-            // mutual-exclusivity validator never rejects the submission.
-            form.querySelectorAll('[data-role="pricing_select"]').forEach((other) => {
-                if (other !== select) other.value = "";
-            });
-
-            const description = form.querySelector('[data-role="description"]');
-            const unitPrice = form.querySelector('[data-role="unit_price"]');
-            const vatRate = form.querySelector('[data-role="vat_rate"]');
-            if (description) description.value = option.dataset.name || "";
-            if (unitPrice) unitPrice.value = option.dataset.price || "";
-            if (vatRate) vatRate.value = option.dataset.vat || "";
+        // An order line is sourced from at most one of "Alteration"/"Material" —
+        // picking one clears the other so create_line/edit_line's server-side
+        // mutual-exclusivity validator never rejects the submission.
+        form.querySelectorAll('[data-role="pricing_select"]').forEach((other) => {
+            if (other !== select) other.value = "";
         });
+
+        const description = form.querySelector('[data-role="description"]');
+        const unitPrice = form.querySelector('[data-role="unit_price"]');
+        const vatRate = form.querySelector('[data-role="vat_rate"]');
+        if (description) description.value = option.dataset.name || "";
+        if (unitPrice) unitPrice.value = option.dataset.price || "";
+        if (vatRate) vatRate.value = option.dataset.vat || "";
     });
 
     document.querySelectorAll("[data-copy-target]").forEach((button) => {

@@ -5,57 +5,54 @@
 
 <nav class="sidebar-nav">
     <div class="sidebar-section">
-        <div class="sidebar-section-label eyebrow">{{ _('Overview') }}</div>
         <a class="nav-link-sds {{ 'active' if request.endpoint == 'main.dashboard' }}" href="{{ url_for('main.dashboard') }}">
-            <i class="bi bi-speedometer2"></i> {{ _('Dashboard') }}
+            {{ _('Today') }}
         </a>
     </div>
 
     <div class="sidebar-section">
-        <div class="sidebar-section-label eyebrow">{{ _('Workshop') }}</div>
         <a class="nav-link-sds {{ 'active' if request.blueprint == 'clients' }}" href="{{ url_for('clients.list_clients') }}">
-            <i class="bi bi-people"></i> {{ _('Clients') }}
+            {{ _('Clients') }}
         </a>
         <a class="nav-link-sds {{ 'active' if request.blueprint == 'orders' }}" href="{{ url_for('orders.list_orders') }}">
-            <i class="bi bi-bag"></i> {{ _('Orders') }}
+            {{ _('Orders') }}
         </a>
         <a class="nav-link-sds {{ 'active' if request.blueprint == 'planning' }}" href="{{ url_for('planning.view') }}">
-            <i class="bi bi-calendar-week"></i> {{ _('Planning') }}
+            {{ _('Planning') }}
         </a>
         <a class="nav-link-sds {{ 'active' if request.blueprint == 'appointments' }}" href="{{ url_for('appointments.week_view') }}">
-            <i class="bi bi-calendar-check"></i> {{ _('Appointments') }}
+            {{ _('Appointments') }}
         </a>
         <a class="nav-link-sds {{ 'active' if request.blueprint == 'catalog' }}" href="{{ url_for('catalog.list_items') }}">
-            <i class="bi bi-tags"></i> {{ _('Catalog') }}
+            {{ _('Price list') }}
         </a>
         <a class="nav-link-sds {{ 'active' if request.blueprint == 'inventory' }}" href="{{ url_for('inventory.list_items') }}">
-            <i class="bi bi-boxes"></i> {{ _('Inventory') }}
+            {{ _('Stock') }}
         </a>
         {% if current_user.is_authenticated and current_user.is_admin %}
         <a class="nav-link-sds {{ 'active' if request.blueprint == 'suppliers' }}" href="{{ url_for('suppliers.list_suppliers') }}">
-            <i class="bi bi-truck"></i> {{ _('Suppliers') }}
+            {{ _('Suppliers') }}
         </a>
         {% endif %}
     </div>
 
     {% if current_user.is_authenticated and current_user.is_admin %}
     <div class="sidebar-section">
-        <div class="sidebar-section-label eyebrow">{{ _('Business') }}</div>
         <a class="nav-link-sds {{ 'active' if request.blueprint == 'invoices' }}" href="{{ url_for('invoices.list_invoices') }}">
-            <i class="bi bi-receipt"></i> {{ _('Invoices') }}
+            {{ _('Invoices') }}
         </a>
         <a class="nav-link-sds {{ 'active' if request.blueprint == 'reports' }}" href="{{ url_for('reports.hub') }}">
-            <i class="bi bi-graph-up"></i> {{ _('Reports') }}
+            {{ _('Reports') }}
         </a>
         <a class="nav-link-sds {{ 'active' if request.blueprint == 'settings' }}" href="{{ url_for('settings.edit') }}">
-            <i class="bi bi-gear"></i> {{ _('Settings') }}
+            {{ _('Settings') }}
         </a>
         <a class="nav-link-sds {{ 'active' if request.blueprint == 'users' }}" href="{{ url_for('users.list_users') }}">
-            <i class="bi bi-person-badge"></i> {{ _('Users') }}
+            {{ _('Users') }}
         </a>
         {% if saas_billing_enabled %}
         <a class="nav-link-sds {{ 'active' if request.blueprint == 'billing' }}" href="{{ url_for('billing.index') }}">
-            <i class="bi bi-credit-card"></i> {{ _('Billing') }}
+            {{ _('Billing') }}
         </a>
         {% endif %}
     </div>
@@ -64,7 +61,7 @@
     {% if current_user.is_authenticated and provider is defined and provider.email %}
     <div class="sidebar-section">
         <a class="nav-link-sds" href="mailto:{{ provider.email }}?subject={{ ('Seam(De)Stress support: ' ~ (g.tenant.slug if g.tenant else ''))|urlencode }}">
-            <i class="bi bi-life-preserver"></i> {{ _('Help & support') }}
+            {{ _('Help & support') }}
         </a>
     </div>
     {% endif %}

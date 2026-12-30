@@ -122,7 +122,7 @@ def test_email_login(client, admin_user):
         follow_redirects=True,
     )
     assert resp.status_code == 200
-    assert b"Welcome" in resp.data or b"Dashboard" in resp.data or b"dashboard" in resp.data.lower()
+    assert b"On the bench" in resp.data
 
 
 def test_seed_starter_catalog_idempotent(app):

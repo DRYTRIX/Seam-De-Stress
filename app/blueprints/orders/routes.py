@@ -319,6 +319,10 @@ def view(order_id):
         next_status=next_order_status(order.status),
         suggested_date=suggested_date,
         unread_client_messages=unread_client_messages,
+        status_dates={
+            "received": order.intake_date,
+            **{log.to_status: log.created_at.date() for log in order.status_logs},
+        },
     )
 
 
@@ -733,9 +737,12 @@ def create_line(order_id, garment_id):
                 inventory_items=inventory_items,
             )
             totals = render_template("orders/_totals.html", order=order)
+            payment = render_template("orders/_payment.html", order=order)
             return (
                 card
-                + f'<div id="order-totals" hx-swap-oob="true">{totals}</div>',
+                + f'<div id="order-totals" hx-swap-oob="true">{totals}</div>'
+                + '<section id="order-payment" class="card-sds panel" hx-swap-oob="true">'
+                + f"{payment}</section>",
                 200,
             )
         return redirect(url_for("orders.view", order_id=order_id))

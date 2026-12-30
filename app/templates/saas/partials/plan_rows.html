@@ -1,0 +1,10 @@
+<div class="mkt-plans">
+    {% for plan in plans %}
+    <div class="mkt-plan-row">
+        <h3>{{ labels[plan] }}</h3>
+        <span class="text-muted">{{ ngettext('%(num)s user, %(gb)s GB storage', '%(num)s users, %(gb)s GB storage', users[plan], gb=(storage[plan] / (1024**3))|int) }}</span>
+        <span><strong>€{{ monthly[plan] }}</strong> {{ _('a month') }}<br><small class="text-muted">{% if prices_include_vat %}{{ _('VAT included') }}{% else %}{{ _('No VAT added') }}{% endif %}</small></span>
+        <a href="{{ url_for('marketing.signup', plan=plan) }}" class="btn {{ 'btn-primary' if loop.first else 'btn-outline-primary' }}">{{ _('Start with %(plan)s', plan=labels[plan]) }}</a>
+    </div>
+    {% endfor %}
+</div>

@@ -9,9 +9,9 @@
             <h1 class="display-6 fw-bold mb-3">{{ _('Simple pricing') }}</h1>
             <p class="mkt-lead">{{ _('14-day trial with card required. Cancel anytime.') }} {% if prices_include_vat %}{{ _('All prices include VAT.') }}{% else %}{{ _('No VAT is added: the listed price is the full price.') }}{% endif %}</p>
         </div>
-        {% include "saas/partials/plan_cards.html" %}
+        {% include "saas/partials/plan_rows.html" %}
 
-        <div class="table-responsive mt-5 mkt-fade">
+        <div class="table-responsive mt-5">
             <table class="table align-middle">
                 <thead>
                     <tr>
@@ -56,15 +56,15 @@
 
         <div class="mkt-faq mt-5" style="max-width:40rem;margin-inline:auto;">
             <h2 class="h4 fw-bold text-center mb-3">{{ _('Billing FAQ') }}</h2>
-            <details class="mkt-fade">
+            <details>
                 <summary>{{ _('Is VAT included?') }}</summary>
                 <div class="faq-body">{% if prices_include_vat %}{{ _('Yes. Listed prices include VAT.') }}{% else %}{{ _('No VAT is charged on Seam(De)Stress subscriptions, so the listed price is the full price.') }}{% endif %}</div>
             </details>
-            <details class="mkt-fade">
+            <details>
                 <summary>{{ _('What happens after the trial?') }}</summary>
                 <div class="faq-body">{{ _('Your card is charged for the selected plan. You can change plan or cancel from Billing. After failed payment there is a grace period before the store locks.') }}</div>
             </details>
-            <details class="mkt-fade">
+            <details>
                 <summary>{{ _('Can I switch plans later?') }}</summary>
                 <div class="faq-body">{{ _('Yes, from Billing inside your store. Downgrades that would exceed user or storage limits are blocked until you are within the new plan.') }}</div>
             </details>

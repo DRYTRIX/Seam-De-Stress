@@ -1,44 +1,6 @@
 (function () {
   "use strict";
 
-  var nav = document.querySelector(".mkt-nav");
-  if (nav) {
-    var onScroll = function () {
-      nav.classList.toggle("scrolled", window.scrollY > 8);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-  }
-
-  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!reduce) {
-    var fades = document.querySelectorAll(".mkt-fade");
-    if (fades.length && "IntersectionObserver" in window) {
-      var io = new IntersectionObserver(
-        function (entries) {
-          entries.forEach(function (e) {
-            if (e.isIntersecting) {
-              e.target.classList.add("visible");
-              io.unobserve(e.target);
-            }
-          });
-        },
-        { rootMargin: "0px 0px -8% 0px", threshold: 0.08 }
-      );
-      fades.forEach(function (el) {
-        io.observe(el);
-      });
-    } else {
-      fades.forEach(function (el) {
-        el.classList.add("visible");
-      });
-    }
-  } else {
-    document.querySelectorAll(".mkt-fade").forEach(function (el) {
-      el.classList.add("visible");
-    });
-  }
-
   var picker = document.querySelector(".mkt-plan-picker");
   if (picker) {
     var priceNodes = picker.querySelectorAll(".mkt-plan-option__price");

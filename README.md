@@ -137,9 +137,10 @@ and [docs/MULTI_SHOP.md](docs/MULTI_SHOP.md) for the single-shop stance.
 
 | | |
 |---|---|
-| **Dashboard**<br>![Dashboard](screenshots/dashboard.png) | **Orders**<br>![Orders](screenshots/orders.png) |
+| **Today**<br>![Today](screenshots/dashboard.png) | **Orders**<br>![Orders](screenshots/orders.png) |
+| **Order page**<br>![Order page](screenshots/order.png) | **Garment tickets**<br>![Garment tickets](screenshots/tickets.png) |
 | **Clients**<br>![Clients](screenshots/clients.png) | **Planning**<br>![Planning](screenshots/planning.png) |
-| **Catalog**<br>![Catalog](screenshots/catalog.png) | **Inventory**<br>![Inventory](screenshots/inventory.png) |
+| **Price list**<br>![Price list](screenshots/catalog.png) | **Stock**<br>![Stock](screenshots/inventory.png) |
 | **Invoices**<br>![Invoices](screenshots/invoices.png) | **Settings**<br>![Settings](screenshots/settings.png) |
 | **Client portal tracking**<br>![Client portal tracking](screenshots/tracking.png) | **Login**<br>![Login](screenshots/login.png) |
 

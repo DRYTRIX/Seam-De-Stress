@@ -109,6 +109,13 @@ decisions and conventions.
   `app.css` first. On aubergine use `images/logo-mark-light.svg`, elsewhere
   `images/logo-icon.svg`. Pink is decoration/selection only, never a status.
   Bump `CACHE_NAME` in `sw.js` when shipping CSS or font changes.
+- **Shared brand pieces**: `partials/_thread.html` (`load_thread`,
+  `progress_thread`), `partials/_print_thread.html` + `css/print.css` (tickets,
+  receipt, price list), `app/utils/labels.py` (localized dates, durations and
+  due labels for templates). The homepage's example figures come from
+  `_landing_example()` in `app/saas/blueprints/marketing.py`; its ticket and
+  week are fictional. Screenshots in `screenshots/` (README) and
+  `app/static/marketing/screenshots/` are the same 1368x770 views.
 - Base layout: `app/templates/base.html` + `app/templates/partials/`.
   Page templates extend `base.html` and fill `{% block content %}` (the
   default `{% block body %}` renders the sidebar/topbar shell around it).

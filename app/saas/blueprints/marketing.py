@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 from flask import (
     Blueprint,
     current_app,
@@ -41,6 +43,23 @@ def _plan_context():
         users=PLAN_USER_LIMITS,
         storage=PLAN_STORAGE_BYTES,
     )
+
+
+def _landing_example():
+    """Fixed example figures, placed in the current week so dates read naturally."""
+    today = date.today()
+    monday = today - timedelta(days=today.weekday())
+    capacity = 240
+    week = [
+        {
+            "date": monday + timedelta(days=offset),
+            "minutes": minutes,
+            "capacity": capacity,
+            "load_pct": min(100, round(minutes * 100 / capacity)),
+        }
+        for offset, minutes in enumerate((95, 210, 180, 265, 65))
+    ]
+    return {"week": week, "ticket_day": monday + timedelta(days=4)}
 
 
 def _status_serializer():
@@ -132,7 +151,7 @@ def landing():
         from app.blueprints.main.routes import dashboard
 
         return dashboard()
-    return render_template("saas/landing.html", **_plan_context())
+    return render_template("saas/landing.html", **_plan_context(), **_landing_example())
 
 
 @bp.route("/features")

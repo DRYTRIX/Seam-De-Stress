@@ -21,7 +21,7 @@ def test_service_worker_script_is_served_with_root_scope(client):
     assert "javascript" in resp.content_type
     assert resp.headers.get("Service-Worker-Allowed") == "/"
     body = resp.get_data(as_text=True)
-    assert "sds-shell-v3" in body
+    assert "sds-shell-v4" in body
     assert "/static/css/app.css" in body
 
 

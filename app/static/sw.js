@@ -1,5 +1,5 @@
 /* Seam(De)Stress staff PWA — caches static shell assets only. */
-const CACHE_NAME = "sds-shell-v1";
+const CACHE_NAME = "sds-shell-v2";
 const PRECACHE = [
   "/static/css/app.css",
   "/static/css/fonts.css",
@@ -9,11 +9,12 @@ const PRECACHE = [
   "/static/vendor/bootstrap-icons/bootstrap-icons.min.css",
   "/static/vendor/htmx/htmx.min.js",
   "/static/images/logo-icon.svg",
+  "/static/images/logo-mark-light.svg",
   "/static/images/pwa/icon-192.png",
-  "/static/fonts/inter/inter-latin-400-normal.woff2",
-  "/static/fonts/inter/inter-latin-500-normal.woff2",
-  "/static/fonts/inter/inter-latin-600-normal.woff2",
-  "/static/fonts/inter/inter-latin-700-normal.woff2",
+  "/static/fonts/hanken-grotesk/hanken-grotesk-latin-400-normal.woff2",
+  "/static/fonts/hanken-grotesk/hanken-grotesk-latin-500-normal.woff2",
+  "/static/fonts/hanken-grotesk/hanken-grotesk-latin-600-normal.woff2",
+  "/static/fonts/hanken-grotesk/hanken-grotesk-latin-700-normal.woff2",
 ];
 
 self.addEventListener("install", (event) => {

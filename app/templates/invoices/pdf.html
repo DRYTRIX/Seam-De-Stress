@@ -4,34 +4,37 @@
     <meta charset="utf-8">
     <title>{{ invoice.invoice_number }}</title>
     <style>
+        {% for weight in (400, 600, 700) %}
+        @font-face { font-family: "Hanken Grotesk"; font-weight: {{ weight }}; src: url("{{ font_dir }}/hanken-grotesk-latin-{{ weight }}-normal.woff2") format("woff2"); }
+        {% endfor %}
         @page { size: A4; margin: 20mm; }
         * { box-sizing: border-box; }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            color: #0f172a;
-            font-size: 11pt;
-        }
-        .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
-        .header img { max-width: 120px; max-height: 80px; }
-        .company { font-size: 9pt; color: #475569; line-height: 1.5; text-align: right; }
-        .title { font-size: 22pt; font-weight: 700; margin: 0 0 4px; }
-        .meta { font-size: 9pt; color: #475569; }
-        .bill-to { margin: 24px 0; }
-        .bill-to .eyebrow { font-size: 8pt; text-transform: uppercase; letter-spacing: 0.06em; color: #94a3b8; margin-bottom: 4px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-        th, td { padding: 6px 8px; text-align: left; font-size: 9.5pt; border-bottom: 1px solid #e2e8f0; }
-        th { text-transform: uppercase; font-size: 8pt; letter-spacing: 0.04em; color: #64748b; border-bottom: 2px solid #cbd5e1; }
-        .text-end { text-align: right; }
-        .totals { width: 260px; margin-left: auto; margin-top: 12px; }
-        .totals div { display: flex; justify-content: space-between; padding: 3px 0; font-size: 10pt; }
-        .totals .grand { font-weight: 700; font-size: 13pt; border-top: 1px solid #0f172a; margin-top: 4px; padding-top: 6px; }
-        .payment { margin-top: 32px; font-size: 9.5pt; color: #334155; }
+        body { font-family: "Hanken Grotesk", "DejaVu Sans", sans-serif; color: #2c152a; font-size: 11pt; line-height: 1.4; }
+        .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 32px; }
+        .header img { max-width: 140px; max-height: 80px; margin-bottom: 16px; }
+        .company { font-size: 9.5pt; color: #6a5467; line-height: 1.5; text-align: right; }
+        .company strong { color: #2c152a; font-size: 11pt; }
+        .title { font-size: 26pt; line-height: 1.1; font-weight: 700; color: #4a1f45; margin: 0 0 6px; }
+        .meta { font-size: 10pt; color: #6a5467; }
+        .bill-to { margin: 24px 0 28px; }
+        .label { font-size: 9.5pt; color: #6a5467; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 8px 0 8px 12px; text-align: left; font-size: 10pt; border-bottom: 1px solid #e6dae3; }
+        th:first-child, td:first-child { padding-left: 0; }
+        th { font-size: 9.5pt; font-weight: 600; color: #6a5467; border-bottom: 1.5px solid #4a1f45; }
+        td { font-variant-numeric: tabular-nums; }
+        th.text-end, td.text-end { text-align: right; }
+        .totals { width: 280px; margin-left: auto; margin-top: 14px; break-inside: avoid; }
+        .totals div { display: flex; justify-content: space-between; padding: 4px 0; font-size: 10pt; }
+        .totals .grand { font-weight: 700; font-size: 14pt; color: #4a1f45; border-top: 1.5px solid #4a1f45; margin-top: 6px; padding-top: 8px; }
+        .pre { white-space: pre-line; }
+        .payment { margin-top: 32px; font-size: 10pt; font-weight: 600; }
         .status-draft {
             position: fixed; top: 40%; left: 15%;
-            font-size: 72pt; color: rgba(239, 68, 68, 0.15);
+            font-size: 72pt; color: rgba(191, 52, 20, 0.15);
             transform: rotate(-25deg); font-weight: 700;
         }
-        .notes { margin-top: 20px; font-size: 9.5pt; color: #475569; }
+        .notes { margin-top: 20px; font-size: 9.5pt; color: #6a5467; }
     </style>
 </head>
 <body>
@@ -42,30 +45,30 @@
             {% if logo_data_uri %}<img src="{{ logo_data_uri }}" alt="">{% endif %}
             <div class="title">{{ _('Invoice') }}</div>
             <div class="meta">{{ invoice.invoice_number }}</div>
-            <div class="meta">{{ _('Issued') }} {{ invoice.issue_date.strftime('%d/%m/%Y') }}{% if invoice.due_date %} &middot; {{ _('Due') }} {{ invoice.due_date.strftime('%d/%m/%Y') }}{% endif %}</div>
+            <div class="meta">{{ _('Issued') }} {{ invoice.issue_date.strftime('%d/%m/%Y') }}{% if invoice.due_date %}<br>{{ _('Due') }} {{ invoice.due_date.strftime('%d/%m/%Y') }}{% endif %}</div>
         </div>
         <div class="company">
-            <strong>{{ settings.company_name or app_name }}</strong><br>
-            {% if settings.company_address %}{{ settings.company_address|e|replace('\n', '<br>')|safe }}<br>{% endif %}
-            {% if settings.company_phone %}{{ settings.company_phone }}<br>{% endif %}
-            {% if settings.company_vat_number %}{{ _('VAT') }} {{ settings.company_vat_number }}<br>{% endif %}
+            <strong>{{ settings.company_name or app_name }}</strong>
+            {% if settings.company_address %}<div class="pre">{{ settings.company_address }}</div>{% endif %}
+            {% if settings.company_phone %}<div>{{ settings.company_phone }}</div>{% endif %}
+            {% if settings.company_vat_number %}{{ _('VAT') }} {{ settings.company_vat_number }}{% endif %}
         </div>
     </div>
 
     <div class="bill-to">
-        <div class="eyebrow">{{ _('Bill to') }}</div>
-        <strong>{{ invoice.client.name }}</strong><br>
-        {% if invoice.client.address %}{{ invoice.client.address|e|replace('\n', '<br>')|safe }}<br>{% endif %}
-        {% if invoice.client.email %}{{ invoice.client.email }}{% endif %}
+        <div class="label">{{ _('Bill to') }}</div>
+        <strong>{{ invoice.client.name }}</strong>
+        {% if invoice.client.address %}<div class="pre">{{ invoice.client.address }}</div>{% endif %}
+        {% if invoice.client.email %}<div>{{ invoice.client.email }}</div>{% endif %}
     </div>
 
     <table>
         <thead>
             <tr>
                 <th>{{ _('Description') }}</th>
-                <th>{{ _('Qty') }}</th>
-                <th>{{ _('Unit price') }}</th>
-                <th>{{ _('VAT') }}</th>
+                <th class="text-end">{{ _('Qty') }}</th>
+                <th class="text-end">{{ _('Unit price') }}</th>
+                <th class="text-end">{{ _('VAT') }}</th>
                 <th class="text-end">{{ _('Total') }}</th>
             </tr>
         </thead>
@@ -73,9 +76,9 @@
             {% for line in invoice.lines %}
             <tr>
                 <td>{{ line.description }}</td>
-                <td>{{ line.quantity }}</td>
-                <td>{{ currency_symbol }}{{ "%.2f"|format(line.unit_price) }}</td>
-                <td>{{ "%.0f"|format(line.vat_rate) }}%</td>
+                <td class="text-end">{{ line.quantity }}</td>
+                <td class="text-end">{{ currency_symbol }}{{ "%.2f"|format(line.unit_price) }}</td>
+                <td class="text-end">{{ "%.0f"|format(line.vat_rate) }}%</td>
                 <td class="text-end">{{ currency_symbol }}{{ "%.2f"|format(line.line_total_with_vat) }}</td>
             </tr>
             {% endfor %}
@@ -97,7 +100,7 @@
     {% endif %}
 
     {% if invoice.notes %}
-    <div class="notes">{{ invoice.notes|e|replace('\n', '<br>')|safe }}</div>
+    <div class="notes pre">{{ invoice.notes }}</div>
     {% endif %}
 </body>
 </html>

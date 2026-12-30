@@ -1,11 +1,15 @@
 import base64
+from pathlib import Path
 
-from flask import render_template
+from flask import current_app, render_template
 from weasyprint import HTML
 
 
 def render_pdf(template_name, **context):
-    html_string = render_template(template_name, **context)
+    # WeasyPrint has no request to resolve /static against, so fonts are read
+    # straight from disk.
+    font_dir = Path(current_app.static_folder, "fonts", "hanken-grotesk").as_uri()
+    html_string = render_template(template_name, font_dir=font_dir, **context)
     return HTML(string=html_string).write_pdf()
 
 

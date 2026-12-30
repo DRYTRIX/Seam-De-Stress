@@ -840,7 +840,13 @@ def delete_line(order_id, garment_id, line_id):
 def garment_ticket(order_id, garment_id):
     order, garment = _get_order_garment(order_id, garment_id)
     qr = qr_data_uri(url_for("orders.view", order_id=order.id, _external=True))
-    return render_template("orders/ticket.html", order=order, garment=garment, qr_data_uri=qr)
+    return render_template(
+        "orders/ticket.html",
+        order=order,
+        garment=garment,
+        qr_data_uri=qr,
+        settings=Settings.get_solo(),
+    )
 
 
 @bp.route("/<int:order_id>/tickets")
@@ -848,7 +854,9 @@ def garment_ticket(order_id, garment_id):
 def order_tickets(order_id):
     order = _get_active_order(order_id)
     qr = qr_data_uri(url_for("orders.view", order_id=order.id, _external=True))
-    return render_template("orders/tickets_a4.html", order=order, qr_data_uri=qr)
+    return render_template(
+        "orders/tickets_a4.html", order=order, qr_data_uri=qr, settings=Settings.get_solo()
+    )
 
 
 @bp.route("/<int:order_id>/receipt")

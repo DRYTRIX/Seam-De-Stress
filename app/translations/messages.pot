@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 08:03+0100\n"
+"POT-Creation-Date: 2026-12-30 08:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -586,7 +586,7 @@ msgstr ""
 #: app/blueprints/catalog/forms.py:23 app/blueprints/inventory/forms.py:24
 #: app/blueprints/invoices/forms.py:13 app/blueprints/orders/forms.py:96
 #: app/blueprints/orders/forms.py:115 app/templates/inventory/view.html:78
-#: app/templates/invoices/pdf.html:65 app/templates/invoices/view.html:93
+#: app/templates/invoices/pdf.html:68 app/templates/invoices/view.html:93
 #: app/templates/orders/_garment_card.html:88
 #: app/templates/settings/api_keys.html:22
 #: app/templates/settings/api_keys.html:45
@@ -892,7 +892,7 @@ msgid "Due date"
 msgstr ""
 
 #: app/blueprints/invoices/forms.py:15 app/blueprints/orders/forms.py:116
-#: app/templates/invoices/pdf.html:66 app/templates/invoices/view.html:94
+#: app/templates/invoices/pdf.html:69 app/templates/invoices/view.html:94
 #: app/templates/orders/_garment_card.html:92
 msgid "Qty"
 msgstr ""
@@ -1152,7 +1152,7 @@ msgid "Material"
 msgstr ""
 
 #: app/blueprints/orders/forms.py:118 app/templates/inventory/list.html:34
-#: app/templates/invoices/pdf.html:67 app/templates/invoices/view.html:95
+#: app/templates/invoices/pdf.html:70 app/templates/invoices/view.html:95
 msgid "Unit price"
 msgstr ""
 
@@ -1299,73 +1299,73 @@ msgstr ""
 msgid "Alteration removed."
 msgstr ""
 
-#: app/blueprints/orders/routes.py:874
+#: app/blueprints/orders/routes.py:882
 msgid "Client portal link revoked."
 msgstr ""
 
-#: app/blueprints/orders/routes.py:885
+#: app/blueprints/orders/routes.py:893
 msgid "New client portal link generated — the old one no longer works."
 msgstr ""
 
-#: app/blueprints/orders/routes.py:900 app/blueprints/orders/routes.py:942
+#: app/blueprints/orders/routes.py:908 app/blueprints/orders/routes.py:950
 #: app/templates/orders/view.html:142
 #, python-format
 msgid "%(name)s has opted out of notifications."
 msgstr ""
 
-#: app/blueprints/orders/routes.py:903
+#: app/blueprints/orders/routes.py:911
 #, python-format
 msgid "%(name)s has no email address on file."
 msgstr ""
 
-#: app/blueprints/orders/routes.py:905
+#: app/blueprints/orders/routes.py:913
 #, python-format
 msgid "%(name)s has no phone number on file."
 msgstr ""
 
-#: app/blueprints/orders/routes.py:913
+#: app/blueprints/orders/routes.py:921
 #, python-format
 msgid "Notification accepted by provider for %(name)s (email)."
 msgstr ""
 
-#: app/blueprints/orders/routes.py:918
+#: app/blueprints/orders/routes.py:926
 #, python-format
 msgid "Notification accepted by provider for %(name)s (SMS)."
 msgstr ""
 
-#: app/blueprints/orders/routes.py:923
+#: app/blueprints/orders/routes.py:931
 #, python-format
 msgid "Notification accepted by provider for %(name)s (WhatsApp)."
 msgstr ""
 
-#: app/blueprints/orders/routes.py:927
+#: app/blueprints/orders/routes.py:935
 #, python-format
 msgid "Could not send the notification: %(error)s"
 msgstr ""
 
-#: app/blueprints/orders/routes.py:946
+#: app/blueprints/orders/routes.py:954
 msgid "No recipient on file for that channel."
 msgstr ""
 
-#: app/blueprints/orders/routes.py:950
+#: app/blueprints/orders/routes.py:958
 msgid "Notification resent — accepted by provider."
 msgstr ""
 
-#: app/blueprints/orders/routes.py:952
+#: app/blueprints/orders/routes.py:960
 #, python-format
 msgid "Resend failed: %(error)s"
 msgstr ""
 
-#: app/blueprints/orders/routes.py:970
+#: app/blueprints/orders/routes.py:978
 msgid "Reply sent."
 msgstr ""
 
-#: app/blueprints/orders/routes.py:972
+#: app/blueprints/orders/routes.py:980
 #, python-format
 msgid "New message about order %(code)s"
 msgstr ""
 
-#: app/blueprints/orders/routes.py:974
+#: app/blueprints/orders/routes.py:982
 #, python-format
 msgid ""
 "Hi %(name)s,\n"
@@ -1376,7 +1376,7 @@ msgid ""
 "\n"
 msgstr ""
 
-#: app/blueprints/orders/routes.py:984
+#: app/blueprints/orders/routes.py:992
 #, python-format
 msgid "Could not email the client: %(error)s"
 msgstr ""
@@ -2841,7 +2841,7 @@ msgid "Create item"
 msgstr ""
 
 #: app/templates/catalog/list.html:2 app/templates/catalog/list.html:7
-#: app/templates/catalog/print.html:6 app/templates/catalog/print.html:57
+#: app/templates/catalog/print.html:7 app/templates/catalog/print.html:20
 #: app/templates/partials/sidebar.html:27
 msgid "Price list"
 msgstr ""
@@ -2851,7 +2851,7 @@ msgstr ""
 msgid "%(count)s item(s)"
 msgstr ""
 
-#: app/templates/catalog/list.html:12 app/templates/catalog/print.html:50
+#: app/templates/catalog/list.html:12 app/templates/catalog/print.html:13
 msgid "Print price list"
 msgstr ""
 
@@ -2870,9 +2870,9 @@ msgid "Price"
 msgstr ""
 
 #: app/templates/catalog/list.html:37 app/templates/inventory/list.html:36
-#: app/templates/invoices/pdf.html:51 app/templates/invoices/pdf.html:68
-#: app/templates/invoices/pdf.html:87 app/templates/invoices/view.html:96
-#: app/templates/orders/receipt.html:77 app/templates/suppliers/po_view.html:57
+#: app/templates/invoices/pdf.html:54 app/templates/invoices/pdf.html:71
+#: app/templates/invoices/pdf.html:90 app/templates/invoices/view.html:96
+#: app/templates/orders/receipt.html:36 app/templates/suppliers/po_view.html:57
 msgid "VAT"
 msgstr ""
 
@@ -2946,19 +2946,11 @@ msgstr ""
 msgid "Ask an admin to add catalog items."
 msgstr ""
 
-#: app/templates/catalog/print.html:57 app/templates/saas/signup.html:22
+#: app/templates/catalog/print.html:21 app/templates/saas/signup.html:22
 msgid "Prices include VAT"
 msgstr ""
 
-#: app/templates/catalog/print.html:64
-msgid "Service"
-msgstr ""
-
-#: app/templates/catalog/print.html:65
-msgid "Price incl. VAT"
-msgstr ""
-
-#: app/templates/catalog/print.html:83
+#: app/templates/catalog/print.html:33
 msgid "No active catalog items."
 msgstr ""
 
@@ -3139,10 +3131,10 @@ msgid "Payment"
 msgstr ""
 
 #: app/templates/clients/view.html:114 app/templates/invoices/form.html:42
-#: app/templates/invoices/list.html:66 app/templates/invoices/pdf.html:69
-#: app/templates/invoices/pdf.html:90 app/templates/invoices/view.html:97
+#: app/templates/invoices/list.html:66 app/templates/invoices/pdf.html:72
+#: app/templates/invoices/pdf.html:93 app/templates/invoices/view.html:97
 #: app/templates/invoices/view.html:166 app/templates/orders/list.html:44
-#: app/templates/orders/receipt.html:81
+#: app/templates/orders/receipt.html:37
 msgid "Total"
 msgstr ""
 
@@ -3438,36 +3430,36 @@ msgstr ""
 msgid "Combine one or more orders into your first invoice."
 msgstr ""
 
-#: app/templates/invoices/pdf.html:38
+#: app/templates/invoices/pdf.html:41
 msgid "DRAFT"
 msgstr ""
 
-#: app/templates/invoices/pdf.html:43
+#: app/templates/invoices/pdf.html:46
 msgid "Invoice"
 msgstr ""
 
-#: app/templates/invoices/pdf.html:45
+#: app/templates/invoices/pdf.html:48
 msgid "Issued"
 msgstr ""
 
-#: app/templates/invoices/pdf.html:45
+#: app/templates/invoices/pdf.html:48
 msgid "Due"
 msgstr ""
 
-#: app/templates/invoices/pdf.html:56
+#: app/templates/invoices/pdf.html:59
 msgid "Bill to"
 msgstr ""
 
-#: app/templates/invoices/pdf.html:87
+#: app/templates/invoices/pdf.html:90
 msgid "on"
 msgstr ""
 
-#: app/templates/invoices/pdf.html:89 app/templates/invoices/view.html:162
-#: app/templates/orders/receipt.html:73
+#: app/templates/invoices/pdf.html:92 app/templates/invoices/view.html:162
+#: app/templates/orders/receipt.html:35
 msgid "Subtotal"
 msgstr ""
 
-#: app/templates/invoices/pdf.html:95
+#: app/templates/invoices/pdf.html:98
 #, python-format
 msgid "Please pay to %(iban)s, quoting invoice number %(number)s."
 msgstr ""
@@ -3826,6 +3818,33 @@ msgstr ""
 msgid "Take payment"
 msgstr ""
 
+#: app/templates/orders/_ticket.html:2
+msgid "No date"
+msgstr ""
+
+#: app/templates/orders/_ticket.html:9
+msgid "Ready by"
+msgstr ""
+
+#: app/templates/orders/_ticket.html:9 app/templates/orders/list.html:53
+#: app/templates/orders/receipt.html:21 app/templates/orders/view.html:13
+#: app/templates/planning/view.html:95
+msgid "Express"
+msgstr ""
+
+#: app/templates/orders/_ticket.html:19 app/templates/orders/receipt.html:30
+msgid "No alterations added yet"
+msgstr ""
+
+#: app/templates/orders/_ticket.html:23
+msgid "QR code linking to this order"
+msgstr ""
+
+#: app/templates/orders/_ticket.html:25
+#, python-format
+msgid "Garment %(number)s of %(total)s"
+msgstr ""
+
 #: app/templates/orders/_totals.html:2
 msgid "Estimated work"
 msgstr ""
@@ -3958,11 +3977,6 @@ msgstr ""
 msgid "Promised"
 msgstr ""
 
-#: app/templates/orders/list.html:53 app/templates/orders/view.html:13
-#: app/templates/planning/view.html:95
-msgid "Express"
-msgstr ""
-
 #: app/templates/orders/list.html:75
 msgid "No orders match your filters"
 msgstr ""
@@ -4000,69 +4014,53 @@ msgstr ""
 msgid "Send reply"
 msgstr ""
 
-#: app/templates/orders/receipt.html:6 app/templates/orders/view.html:38
+#: app/templates/orders/receipt.html:7 app/templates/orders/view.html:38
 msgid "Receipt"
 msgstr ""
 
-#: app/templates/orders/receipt.html:47
+#: app/templates/orders/receipt.html:13
 msgid "Print receipt"
 msgstr ""
 
-#: app/templates/orders/receipt.html:56
-msgid "Intake:"
+#: app/templates/orders/receipt.html:19
+#, python-format
+msgid "Ready by %(date)s"
 msgstr ""
 
-#: app/templates/orders/receipt.html:57
-msgid "Promised:"
+#: app/templates/orders/receipt.html:19 app/templates/portal/order.html:16
+msgid "We will confirm the date with you."
 msgstr ""
 
-#: app/templates/orders/receipt.html:57
-msgid "to be confirmed"
+#: app/templates/orders/receipt.html:22
+#, python-format
+msgid "Dropped off on %(date)s"
 msgstr ""
 
-#: app/templates/orders/receipt.html:57 app/templates/orders/ticket.html:49
-#: app/templates/orders/tickets_a4.html:64
-msgid "EXPRESS"
-msgstr ""
-
-#: app/templates/orders/receipt.html:68 app/templates/orders/ticket.html:56
-#: app/templates/orders/tickets_a4.html:71
-msgid "No alterations added yet"
-msgstr ""
-
-#: app/templates/orders/receipt.html:86
+#: app/templates/orders/receipt.html:41
 msgid "QR code to track this order online"
 msgstr ""
 
-#: app/templates/orders/receipt.html:87
-msgid "Scan to track your order online"
+#: app/templates/orders/receipt.html:42
+msgid "Follow your order"
 msgstr ""
 
-#: app/templates/orders/ticket.html:43
+#: app/templates/orders/receipt.html:42
+msgid "Scan the code to see when it is ready. No account needed."
+msgstr ""
+
+#: app/templates/orders/ticket.html:12
 msgid "Print"
-msgstr ""
-
-#: app/templates/orders/ticket.html:49 app/templates/orders/tickets_a4.html:64
-msgid "Due:"
-msgstr ""
-
-#: app/templates/orders/ticket.html:49 app/templates/orders/tickets_a4.html:64
-msgid "not set"
-msgstr ""
-
-#: app/templates/orders/ticket.html:61 app/templates/orders/tickets_a4.html:61
-msgid "QR code linking to this order"
 msgstr ""
 
 #: app/templates/orders/tickets_a4.html:6
 msgid "Tickets"
 msgstr ""
 
-#: app/templates/orders/tickets_a4.html:49
+#: app/templates/orders/tickets_a4.html:12
 msgid "Print all tickets"
 msgstr ""
 
-#: app/templates/orders/tickets_a4.html:78
+#: app/templates/orders/tickets_a4.html:21
 msgid "This order has no garments yet."
 msgstr ""
 
@@ -4400,10 +4398,6 @@ msgstr ""
 #: app/templates/portal/order.html:16
 #, python-format
 msgid "Ready by %(date)s."
-msgstr ""
-
-#: app/templates/portal/order.html:16
-msgid "We will confirm the date with you."
 msgstr ""
 
 #: app/templates/portal/order.html:41

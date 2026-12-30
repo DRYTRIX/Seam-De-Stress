@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 08:03+0100\n"
+"POT-Creation-Date: 2026-12-30 08:06+0100\n"
 "PO-Revision-Date: 2026-08-16 07:46+0200\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: nl\n"
@@ -607,7 +607,7 @@ msgstr "Categorie"
 #: app/blueprints/catalog/forms.py:23 app/blueprints/inventory/forms.py:24
 #: app/blueprints/invoices/forms.py:13 app/blueprints/orders/forms.py:96
 #: app/blueprints/orders/forms.py:115 app/templates/inventory/view.html:78
-#: app/templates/invoices/pdf.html:65 app/templates/invoices/view.html:93
+#: app/templates/invoices/pdf.html:68 app/templates/invoices/view.html:93
 #: app/templates/orders/_garment_card.html:88
 #: app/templates/settings/api_keys.html:22
 #: app/templates/settings/api_keys.html:45
@@ -923,7 +923,7 @@ msgid "Due date"
 msgstr "Vervaldatum"
 
 #: app/blueprints/invoices/forms.py:15 app/blueprints/orders/forms.py:116
-#: app/templates/invoices/pdf.html:66 app/templates/invoices/view.html:94
+#: app/templates/invoices/pdf.html:69 app/templates/invoices/view.html:94
 #: app/templates/orders/_garment_card.html:92
 msgid "Qty"
 msgstr "Aantal"
@@ -1185,7 +1185,7 @@ msgid "Material"
 msgstr "Materiaal"
 
 #: app/blueprints/orders/forms.py:118 app/templates/inventory/list.html:34
-#: app/templates/invoices/pdf.html:67 app/templates/invoices/view.html:95
+#: app/templates/invoices/pdf.html:70 app/templates/invoices/view.html:95
 msgid "Unit price"
 msgstr "Eenheidsprijs"
 
@@ -1334,73 +1334,73 @@ msgstr "Aanpassing bijgewerkt."
 msgid "Alteration removed."
 msgstr "Aanpassing verwijderd."
 
-#: app/blueprints/orders/routes.py:874
+#: app/blueprints/orders/routes.py:882
 msgid "Client portal link revoked."
 msgstr "Klantportaallink ingetrokken."
 
-#: app/blueprints/orders/routes.py:885
+#: app/blueprints/orders/routes.py:893
 msgid "New client portal link generated — the old one no longer works."
 msgstr "Nieuwe klantportaallink gegenereerd — de oude werkt niet meer."
 
-#: app/blueprints/orders/routes.py:900 app/blueprints/orders/routes.py:942
+#: app/blueprints/orders/routes.py:908 app/blueprints/orders/routes.py:950
 #: app/templates/orders/view.html:142
 #, python-format
 msgid "%(name)s has opted out of notifications."
 msgstr "%(name)s heeft zich afgemeld voor meldingen."
 
-#: app/blueprints/orders/routes.py:903
+#: app/blueprints/orders/routes.py:911
 #, python-format
 msgid "%(name)s has no email address on file."
 msgstr "Geen e-mailadres bekend voor %(name)s."
 
-#: app/blueprints/orders/routes.py:905
+#: app/blueprints/orders/routes.py:913
 #, python-format
 msgid "%(name)s has no phone number on file."
 msgstr "Geen telefoonnummer bekend voor %(name)s."
 
-#: app/blueprints/orders/routes.py:913
+#: app/blueprints/orders/routes.py:921
 #, python-format
 msgid "Notification accepted by provider for %(name)s (email)."
 msgstr "Melding voor %(name)s aanvaard door de provider (e-mail)."
 
-#: app/blueprints/orders/routes.py:918
+#: app/blueprints/orders/routes.py:926
 #, python-format
 msgid "Notification accepted by provider for %(name)s (SMS)."
 msgstr "Melding voor %(name)s aanvaard door de provider (SMS)."
 
-#: app/blueprints/orders/routes.py:923
+#: app/blueprints/orders/routes.py:931
 #, python-format
 msgid "Notification accepted by provider for %(name)s (WhatsApp)."
 msgstr "Melding voor %(name)s aanvaard door de provider (WhatsApp)."
 
-#: app/blueprints/orders/routes.py:927
+#: app/blueprints/orders/routes.py:935
 #, python-format
 msgid "Could not send the notification: %(error)s"
 msgstr "Kon de melding niet versturen: %(error)s"
 
-#: app/blueprints/orders/routes.py:946
+#: app/blueprints/orders/routes.py:954
 msgid "No recipient on file for that channel."
 msgstr "Geen ontvanger bekend voor dat kanaal."
 
-#: app/blueprints/orders/routes.py:950
+#: app/blueprints/orders/routes.py:958
 msgid "Notification resent — accepted by provider."
 msgstr "Melding opnieuw verzonden — aanvaard door de provider."
 
-#: app/blueprints/orders/routes.py:952
+#: app/blueprints/orders/routes.py:960
 #, python-format
 msgid "Resend failed: %(error)s"
 msgstr "Opnieuw verzenden mislukt: %(error)s"
 
-#: app/blueprints/orders/routes.py:970
+#: app/blueprints/orders/routes.py:978
 msgid "Reply sent."
 msgstr "Antwoord verzonden."
 
-#: app/blueprints/orders/routes.py:972
+#: app/blueprints/orders/routes.py:980
 #, python-format
 msgid "New message about order %(code)s"
 msgstr "Nieuw bericht over bestelling %(code)s"
 
-#: app/blueprints/orders/routes.py:974
+#: app/blueprints/orders/routes.py:982
 #, python-format
 msgid ""
 "Hi %(name)s,\n"
@@ -1417,7 +1417,7 @@ msgstr ""
 "%(message)s\n"
 "\n"
 
-#: app/blueprints/orders/routes.py:984
+#: app/blueprints/orders/routes.py:992
 #, python-format
 msgid "Could not email the client: %(error)s"
 msgstr "Kon de klant niet e-mailen: %(error)s"
@@ -2971,7 +2971,7 @@ msgid "Create item"
 msgstr "Item aanmaken"
 
 #: app/templates/catalog/list.html:2 app/templates/catalog/list.html:7
-#: app/templates/catalog/print.html:6 app/templates/catalog/print.html:57
+#: app/templates/catalog/print.html:7 app/templates/catalog/print.html:20
 #: app/templates/partials/sidebar.html:27
 msgid "Price list"
 msgstr "Prijslijst"
@@ -2981,7 +2981,7 @@ msgstr "Prijslijst"
 msgid "%(count)s item(s)"
 msgstr "%(count)s item(s)"
 
-#: app/templates/catalog/list.html:12 app/templates/catalog/print.html:50
+#: app/templates/catalog/list.html:12 app/templates/catalog/print.html:13
 msgid "Print price list"
 msgstr "Prijslijst afdrukken"
 
@@ -3000,9 +3000,9 @@ msgid "Price"
 msgstr "Prijs"
 
 #: app/templates/catalog/list.html:37 app/templates/inventory/list.html:36
-#: app/templates/invoices/pdf.html:51 app/templates/invoices/pdf.html:68
-#: app/templates/invoices/pdf.html:87 app/templates/invoices/view.html:96
-#: app/templates/orders/receipt.html:77 app/templates/suppliers/po_view.html:57
+#: app/templates/invoices/pdf.html:54 app/templates/invoices/pdf.html:71
+#: app/templates/invoices/pdf.html:90 app/templates/invoices/view.html:96
+#: app/templates/orders/receipt.html:36 app/templates/suppliers/po_view.html:57
 msgid "VAT"
 msgstr "BTW"
 
@@ -3076,19 +3076,11 @@ msgstr "Voeg je eerste dienst toe om te beginnen."
 msgid "Ask an admin to add catalog items."
 msgstr "Vraag een beheerder om items aan de prijslijst toe te voegen."
 
-#: app/templates/catalog/print.html:57 app/templates/saas/signup.html:22
+#: app/templates/catalog/print.html:21 app/templates/saas/signup.html:22
 msgid "Prices include VAT"
 msgstr "Prijzen inclusief btw"
 
-#: app/templates/catalog/print.html:64
-msgid "Service"
-msgstr "Dienst"
-
-#: app/templates/catalog/print.html:65
-msgid "Price incl. VAT"
-msgstr "Prijs incl. btw"
-
-#: app/templates/catalog/print.html:83
+#: app/templates/catalog/print.html:33
 msgid "No active catalog items."
 msgstr "Geen actieve prijslijstitems."
 
@@ -3273,10 +3265,10 @@ msgid "Payment"
 msgstr "Betaling"
 
 #: app/templates/clients/view.html:114 app/templates/invoices/form.html:42
-#: app/templates/invoices/list.html:66 app/templates/invoices/pdf.html:69
-#: app/templates/invoices/pdf.html:90 app/templates/invoices/view.html:97
+#: app/templates/invoices/list.html:66 app/templates/invoices/pdf.html:72
+#: app/templates/invoices/pdf.html:93 app/templates/invoices/view.html:97
 #: app/templates/invoices/view.html:166 app/templates/orders/list.html:44
-#: app/templates/orders/receipt.html:81
+#: app/templates/orders/receipt.html:37
 msgid "Total"
 msgstr "Totaal"
 
@@ -3574,36 +3566,36 @@ msgstr "Probeer de zoek-, status- of datumfilter te wissen."
 msgid "Combine one or more orders into your first invoice."
 msgstr "Combineer één of meer bestellingen tot uw eerste factuur."
 
-#: app/templates/invoices/pdf.html:38
+#: app/templates/invoices/pdf.html:41
 msgid "DRAFT"
 msgstr "CONCEPT"
 
-#: app/templates/invoices/pdf.html:43
+#: app/templates/invoices/pdf.html:46
 msgid "Invoice"
 msgstr "Factuur"
 
-#: app/templates/invoices/pdf.html:45
+#: app/templates/invoices/pdf.html:48
 msgid "Issued"
 msgstr "Opgemaakt op"
 
-#: app/templates/invoices/pdf.html:45
+#: app/templates/invoices/pdf.html:48
 msgid "Due"
 msgstr "Vervaldatum"
 
-#: app/templates/invoices/pdf.html:56
+#: app/templates/invoices/pdf.html:59
 msgid "Bill to"
 msgstr "Factuur aan"
 
-#: app/templates/invoices/pdf.html:87
+#: app/templates/invoices/pdf.html:90
 msgid "on"
 msgstr "op"
 
-#: app/templates/invoices/pdf.html:89 app/templates/invoices/view.html:162
-#: app/templates/orders/receipt.html:73
+#: app/templates/invoices/pdf.html:92 app/templates/invoices/view.html:162
+#: app/templates/orders/receipt.html:35
 msgid "Subtotal"
 msgstr "Subtotaal"
 
-#: app/templates/invoices/pdf.html:95
+#: app/templates/invoices/pdf.html:98
 #, python-format
 msgid "Please pay to %(iban)s, quoting invoice number %(number)s."
 msgstr ""
@@ -3970,6 +3962,33 @@ msgstr "Nog te betalen"
 msgid "Take payment"
 msgstr "Betaling ontvangen"
 
+#: app/templates/orders/_ticket.html:2
+msgid "No date"
+msgstr "Geen datum"
+
+#: app/templates/orders/_ticket.html:9
+msgid "Ready by"
+msgstr "Klaar tegen"
+
+#: app/templates/orders/_ticket.html:9 app/templates/orders/list.html:53
+#: app/templates/orders/receipt.html:21 app/templates/orders/view.html:13
+#: app/templates/planning/view.html:95
+msgid "Express"
+msgstr "Spoed"
+
+#: app/templates/orders/_ticket.html:19 app/templates/orders/receipt.html:30
+msgid "No alterations added yet"
+msgstr "Nog geen aanpassingen toegevoegd"
+
+#: app/templates/orders/_ticket.html:23
+msgid "QR code linking to this order"
+msgstr "QR-code die naar deze bestelling verwijst"
+
+#: app/templates/orders/_ticket.html:25
+#, python-format
+msgid "Garment %(number)s of %(total)s"
+msgstr "Kledingstuk %(number)s van %(total)s"
+
 #: app/templates/orders/_totals.html:2
 msgid "Estimated work"
 msgstr "Geschatte werktijd"
@@ -4108,11 +4127,6 @@ msgstr "Bestelcode of klant"
 msgid "Promised"
 msgstr "Beloofd"
 
-#: app/templates/orders/list.html:53 app/templates/orders/view.html:13
-#: app/templates/planning/view.html:95
-msgid "Express"
-msgstr "Spoed"
-
 #: app/templates/orders/list.html:75
 msgid "No orders match your filters"
 msgstr "Geen bestellingen komen overeen met uw filters"
@@ -4150,69 +4164,55 @@ msgstr "Nog geen berichten."
 msgid "Send reply"
 msgstr "Antwoord versturen"
 
-#: app/templates/orders/receipt.html:6 app/templates/orders/view.html:38
+#: app/templates/orders/receipt.html:7 app/templates/orders/view.html:38
 msgid "Receipt"
 msgstr "Ontvangstbewijs"
 
-#: app/templates/orders/receipt.html:47
+#: app/templates/orders/receipt.html:13
 msgid "Print receipt"
 msgstr "Ontvangstbewijs afdrukken"
 
-#: app/templates/orders/receipt.html:56
-msgid "Intake:"
-msgstr "Inname:"
+#: app/templates/orders/receipt.html:19
+#, python-format
+msgid "Ready by %(date)s"
+msgstr "Klaar tegen %(date)s"
 
-#: app/templates/orders/receipt.html:57
-msgid "Promised:"
-msgstr "Beloofd tegen:"
+#: app/templates/orders/receipt.html:19 app/templates/portal/order.html:16
+msgid "We will confirm the date with you."
+msgstr "We bevestigen de datum nog met je."
 
-#: app/templates/orders/receipt.html:57
-msgid "to be confirmed"
-msgstr "nog te bevestigen"
+#: app/templates/orders/receipt.html:22
+#, python-format
+msgid "Dropped off on %(date)s"
+msgstr "Afgegeven op %(date)s"
 
-#: app/templates/orders/receipt.html:57 app/templates/orders/ticket.html:49
-#: app/templates/orders/tickets_a4.html:64
-msgid "EXPRESS"
-msgstr "SPOED"
-
-#: app/templates/orders/receipt.html:68 app/templates/orders/ticket.html:56
-#: app/templates/orders/tickets_a4.html:71
-msgid "No alterations added yet"
-msgstr "Nog geen aanpassingen toegevoegd"
-
-#: app/templates/orders/receipt.html:86
+#: app/templates/orders/receipt.html:41
 msgid "QR code to track this order online"
 msgstr "QR-code om deze bestelling online te volgen"
 
-#: app/templates/orders/receipt.html:87
-msgid "Scan to track your order online"
-msgstr "Scan om uw bestelling online te volgen"
+#: app/templates/orders/receipt.html:42
+msgid "Follow your order"
+msgstr "Volg je bestelling"
 
-#: app/templates/orders/ticket.html:43
+#: app/templates/orders/receipt.html:42
+msgid "Scan the code to see when it is ready. No account needed."
+msgstr ""
+"Scan de code om te zien wanneer alles klaar is. Je hebt geen account "
+"nodig."
+
+#: app/templates/orders/ticket.html:12
 msgid "Print"
 msgstr "Afdrukken"
-
-#: app/templates/orders/ticket.html:49 app/templates/orders/tickets_a4.html:64
-msgid "Due:"
-msgstr "Verwacht:"
-
-#: app/templates/orders/ticket.html:49 app/templates/orders/tickets_a4.html:64
-msgid "not set"
-msgstr "niet ingesteld"
-
-#: app/templates/orders/ticket.html:61 app/templates/orders/tickets_a4.html:61
-msgid "QR code linking to this order"
-msgstr "QR-code die naar deze bestelling verwijst"
 
 #: app/templates/orders/tickets_a4.html:6
 msgid "Tickets"
 msgstr "Labels"
 
-#: app/templates/orders/tickets_a4.html:49
+#: app/templates/orders/tickets_a4.html:12
 msgid "Print all tickets"
 msgstr "Alle labels afdrukken"
 
-#: app/templates/orders/tickets_a4.html:78
+#: app/templates/orders/tickets_a4.html:21
 msgid "This order has no garments yet."
 msgstr "Deze bestelling heeft nog geen kledingstukken."
 
@@ -4553,10 +4553,6 @@ msgstr "Bestelling %(code)s."
 #, python-format
 msgid "Ready by %(date)s."
 msgstr "Klaar tegen %(date)s."
-
-#: app/templates/portal/order.html:16
-msgid "We will confirm the date with you."
-msgstr "We bevestigen de datum nog met je."
 
 #: app/templates/portal/order.html:41
 msgid "Estimate approval"
@@ -7640,4 +7636,31 @@ msgstr "Spoed, %(due)s"
 
 #~ msgid "Due tomorrow"
 #~ msgstr "Morgen klaar"
+
+#~ msgid "Service"
+#~ msgstr "Dienst"
+
+#~ msgid "Price incl. VAT"
+#~ msgstr "Prijs incl. btw"
+
+#~ msgid "Intake:"
+#~ msgstr "Inname:"
+
+#~ msgid "Promised:"
+#~ msgstr "Beloofd tegen:"
+
+#~ msgid "to be confirmed"
+#~ msgstr "nog te bevestigen"
+
+#~ msgid "EXPRESS"
+#~ msgstr "SPOED"
+
+#~ msgid "Scan to track your order online"
+#~ msgstr "Scan om uw bestelling online te volgen"
+
+#~ msgid "Due:"
+#~ msgstr "Verwacht:"
+
+#~ msgid "not set"
+#~ msgstr "niet ingesteld"
 
